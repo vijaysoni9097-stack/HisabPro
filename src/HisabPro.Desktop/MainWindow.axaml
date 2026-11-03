@@ -1,0 +1,254 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:HisabPro.Desktop.ViewModels"
+        xmlns:controls="using:HisabPro.Desktop.Controls"
+        x:Class="HisabPro.Desktop.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="HisabPro"
+        Width="1200"
+        Height="760"
+        MinWidth="900"
+        MinHeight="600">
+  <Window.DataContext>
+    <vm:MainWindowViewModel />
+  </Window.DataContext>
+  <Grid>
+    <Grid ColumnDefinitions="240,*" IsVisible="{Binding IsAuthenticated}">
+      <Border Grid.Column="0" Background="#172033" Padding="20">
+        <DockPanel>
+          <Border DockPanel.Dock="Bottom" Background="#202B40" CornerRadius="8"
+                  Padding="12,10" Margin="0,10,0,0">
+            <StackPanel Spacing="3">
+              <TextBlock Text="SIGNED IN AS" FontSize="9" FontWeight="SemiBold"
+                         Foreground="#94A3B8" />
+              <TextBlock Text="{Binding SignedInUsername}" FontSize="13"
+                         FontWeight="SemiBold" Foreground="White"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+          <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <controls:BrandLogo Margin="0,0,0,24" />
+            <Button Content="Overview" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Overview" />
+            <Button Content="Products &amp; stock" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Products &amp; stock" />
+            <Button Content="Sales &amp; billing" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Sales &amp; billing" />
+            <Button Content="Purchases" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Purchases" />
+            <Button Content="Customers &amp; suppliers" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Customers &amp; suppliers" />
+            <Button Content="Accounts &amp; reports" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Accounts &amp; reports" />
+            <Button Content="Business settings" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Business settings" />
+            <Border BorderBrush="#2A3853" BorderThickness="0,1,0,0"
+                    Padding="0,8,0,0" Margin="0,8,0,0">
+              <StackPanel Spacing="6">
+                <Button Classes="nav" Command="{Binding ToggleSystemSettingsCommand}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="System settings" />
+                    <TextBlock Grid.Column="1" Text="{Binding SystemSettingsExpandGlyph}"
+                               Margin="8,0,2,0" />
+                  </Grid>
+                </Button>
+                <StackPanel Spacing="6" IsVisible="{Binding IsSystemSettingsExpanded}">
+                <Button Content="Backup settings" Classes="nav system-nav"
+                        Command="{Binding NavigateCommand}" CommandParameter="Backup settings" />
+                <Button Content="Restore &amp; import" Classes="nav system-nav"
+                        Command="{Binding NavigateCommand}" CommandParameter="Restore &amp; import" />
+                <Button Content="License &amp; recovery" Classes="nav system-nav"
+                        Command="{Binding NavigateCommand}" CommandParameter="License &amp; recovery" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Background="#F5F7FB">
+        <Border Grid.Row="0" Background="White" Padding="28,20">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding PageTitle}" FontSize="24" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding License.LicenseMessage}" FontSize="12"
+                       Foreground="#B45309" TextWrapping="Wrap"
+                       IsVisible="{Binding License.IsLicenseExpiringSoon}" />
+            <TextBlock Text="{Binding License.LicenseMessage}" FontSize="12"
+                       Foreground="#B42318" TextWrapping="Wrap"
+                       IsVisible="{Binding License.IsLicenseReadOnly}" />
+          </StackPanel>
+        </Border>
+        <Grid Grid.Row="1" IsVisible="{Binding IsDashboard}">
+          <controls:OverviewView Margin="28" DataContext="{Binding Overview}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsSales}">
+          <controls:SalesView Margin="28" DataContext="{Binding Sales}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsProducts}">
+          <controls:ProductStockView Margin="28" DataContext="{Binding ProductStock}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsPurchases}">
+          <controls:PurchasesView Margin="28" DataContext="{Binding Purchases}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsCustomersSuppliers}">
+          <controls:CustomersAndSuppliersView Margin="28" DataContext="{Binding CustomersAndSuppliers}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsAccountsReports}">
+          <controls:AccountsReportsView Margin="28" DataContext="{Binding AccountsReports}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsBusinessSettings}">
+          <controls:BusinessSettingsView Margin="28" DataContext="{Binding BusinessSettings}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsBackupSettings}">
+          <controls:BackupImportView Margin="28" DataContext="{Binding BackupImport}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsRestoreImport}">
+          <controls:BackupImportView Margin="28" DataContext="{Binding BackupImport}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsLicenseAndRecovery}">
+          <controls:LicenseView Margin="28" DataContext="{Binding License}" />
+        </Grid>
+        <Border Grid.Row="2" Background="White" Padding="16,8">
+          <TextBlock Text="{Binding LegalNotice}" FontSize="10" Foreground="#526079"
+                     TextAlignment="Center" TextWrapping="Wrap" />
+        </Border>
+      </Grid>
+    </Grid>
+    <Grid ColumnDefinitions="*,*" RowDefinitions="*,Auto" IsVisible="{Binding !IsAuthenticated}">
+      <Border Grid.Row="0" Grid.Column="0" Background="#172033" Padding="48">
+        <StackPanel VerticalAlignment="Center" Spacing="28">
+          <controls:BrandLogo />
+          <StackPanel Spacing="12">
+            <TextBlock Text="Your business,&#10;in good order."
+                       FontSize="34" FontWeight="Bold" Foreground="White"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="Manage stock, billing, purchases, and accounts from one workspace."
+                       FontSize="15" Foreground="#C5CDDA" TextWrapping="Wrap"
+                       MaxWidth="390" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Grid.Row="0" Grid.Column="1" Background="#F5F7FB" Padding="40">
+        <Border Background="White" CornerRadius="14" Padding="36"
+                MaxWidth="420" VerticalAlignment="Center" HorizontalAlignment="Center">
+          <StackPanel Spacing="18">
+            <StackPanel Spacing="14" IsVisible="{Binding !License.IsLicenseActivated}">
+              <StackPanel Spacing="5">
+                <TextBlock Text="Activate HisabPro" FontSize="27" FontWeight="Bold"
+                           Foreground="#172033" />
+                <TextBlock Text="Share this installation ID with HisabPro support to receive a signed license file."
+                           FontSize="13" Foreground="#526079" TextWrapping="Wrap" />
+              </StackPanel>
+              <TextBox Text="{Binding License.InstallationId}" IsReadOnly="True"
+                       Watermark="Installation ID" />
+              <Button Content="Choose signed license file"
+                      Command="{Binding License.ImportLicenseCommand}"
+                      Background="#0F766E" Foreground="White" Padding="14,12" />
+              <TextBlock Text="{Binding License.LicenseMessage}" FontSize="12"
+                         Foreground="#526079" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="8" IsVisible="{Binding License.IsLicenseReadOnly}">
+              <TextBlock Text="This license has expired. Import a renewed signed file to restore editing."
+                         FontSize="12" Foreground="#B42318" TextWrapping="Wrap" />
+              <Button Content="Import renewed license"
+                      Command="{Binding License.ImportLicenseCommand}"
+                      HorizontalAlignment="Left" />
+            </StackPanel>
+            <StackPanel Spacing="14" IsVisible="{Binding License.IsLicenseActivated}">
+              <StackPanel Spacing="14" IsVisible="{Binding IsFirstRun}">
+              <StackPanel Spacing="5">
+                <TextBlock Text="Create your owner account" FontSize="27" FontWeight="Bold"
+                           Foreground="#172033" />
+                <TextBlock Text="Choose the sign-in details for this business."
+                           FontSize="13" Foreground="#526079" />
+              </StackPanel>
+              <StackPanel Spacing="7">
+                <TextBlock Text="Owner username" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding NewUsername}" Watermark="At least 3 characters" Padding="12" />
+              </StackPanel>
+              <StackPanel Spacing="7">
+                <TextBlock Text="Password" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding NewPassword}" PasswordChar="●" Watermark="At least 8 characters" Padding="12" />
+              </StackPanel>
+              <StackPanel Spacing="7">
+                <TextBlock Text="Confirm password" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding ConfirmPassword}" PasswordChar="●" Watermark="Enter password again" Padding="12" />
+              </StackPanel>
+              <Button Content="Create account" Command="{Binding LoginCommand}"
+                      Background="#0F766E" Foreground="White" Padding="14,12"
+                      HorizontalContentAlignment="Center" />
+              </StackPanel>
+              <StackPanel Spacing="14" IsVisible="{Binding !IsFirstRun}">
+              <StackPanel Spacing="5">
+                <TextBlock Text="Welcome back" FontSize="27" FontWeight="Bold"
+                           Foreground="#172033" />
+                <TextBlock Text="Sign in to continue to HisabPro."
+                           FontSize="13" Foreground="#526079" />
+              </StackPanel>
+              <StackPanel Spacing="7">
+                <TextBlock Text="Username" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding Username}" Watermark="Enter username" Padding="12" />
+              </StackPanel>
+              <StackPanel Spacing="7">
+                <TextBlock Text="Password" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding Password}" PasswordChar="●"
+                         Watermark="Enter password" Padding="12" />
+              </StackPanel>
+              <Button Content="Sign in" Command="{Binding LoginCommand}"
+                      Background="#0F766E" Foreground="White" Padding="14,12"
+                      HorizontalContentAlignment="Center" />
+                <Expander Header="Forgot owner sign-in?">
+                  <StackPanel Spacing="8" Margin="0,10,0,0">
+                    <TextBlock Text="Ask HisabPro support for a signed recovery file for this installation, then select it here."
+                               FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+                    <Button Content="Select recovery file"
+                            Command="{Binding License.SelectRecoveryFileCommand}"
+                            HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding License.RecoveryMessage}" FontSize="11"
+                               Foreground="#526079" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding License.RecoveryUsername}" Watermark="New owner username" />
+                    <TextBox Text="{Binding License.RecoveryPassword}" PasswordChar="●"
+                             Watermark="New password (at least 8 characters)" />
+                    <TextBox Text="{Binding License.RecoveryPasswordConfirmation}" PasswordChar="●"
+                             Watermark="Confirm new password" />
+                    <Button Content="Reset owner sign-in"
+                            Command="{Binding License.CompleteOwnerRecoveryCommand}"
+                            IsEnabled="{Binding License.HasValidRecoveryFile}" />
+                  </StackPanel>
+                </Expander>
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{Binding LoginError}" Foreground="#B42318"
+                       FontSize="12" IsVisible="{Binding !IsLoginErrorEmpty}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </Border>
+      <Border Grid.Row="1" Grid.ColumnSpan="2" Background="White" Padding="20,10">
+        <TextBlock Text="{Binding LegalNotice}" FontSize="10" Foreground="#526079"
+                   TextAlignment="Center" TextWrapping="Wrap" />
+      </Border>
+    </Grid>
+  </Grid>
+  <Window.Styles>
+    <Style Selector="Button.nav">
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Padding" Value="12,10" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Padding="{TemplateBinding Padding}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.nav:pointerover">
+      <Setter Property="Background" Value="#3B4B68" />
+    </Style>
+    <Style Selector="Button.system-nav">
+      <Setter Property="Padding" Value="20,8" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </Window.Styles>
+</Window>

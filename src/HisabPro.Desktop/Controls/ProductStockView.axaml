@@ -1,0 +1,268 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.ProductStockView"
+             x:DataType="vm:ProductStockViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16">
+      <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+        <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="16">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Active products" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding TotalProductCount}" FontSize="26" FontWeight="Bold" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="16">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Low-stock items" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding LowStockCount}" FontSize="26" FontWeight="Bold"
+                       Foreground="#B45309" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Background="White" CornerRadius="10" Padding="16">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Categories" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding CategoryCount}" FontSize="26" FontWeight="Bold" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Grid ColumnDefinitions="1.15*,*" ColumnSpacing="16">
+        <StackPanel Grid.Column="0" Spacing="14">
+          <Border Background="White" CornerRadius="10" Padding="16">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="Product catalog" FontSize="18" FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" />
+                <Button Grid.Column="2" Content="Edit selected"
+                        Command="{Binding EditProductCommand}"
+                        CommandParameter="{Binding SelectedStockItem}"
+                        IsEnabled="{Binding HasSelectedProduct}" />
+              </Grid>
+              <Grid ColumnDefinitions="*,180" ColumnSpacing="8">
+                <TextBox Text="{Binding SearchText}" Watermark="Search name, SKU, barcode, category" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding ProductFilters}"
+                          SelectedItem="{Binding SelectedFilter}" />
+              </Grid>
+              <Grid ColumnDefinitions="1.35*,0.75*,0.8*,0.8*,0.65*" Margin="0,6,0,4">
+                <TextBlock Text="PRODUCT" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+                <TextBlock Grid.Column="1" Text="CATEGORY" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+                <TextBlock Grid.Column="2" Text="PRICE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+                <TextBlock Grid.Column="3" Text="ON HAND" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+                <TextBlock Grid.Column="4" Text="GST" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+              </Grid>
+              <ListBox ItemsSource="{Binding FilteredProducts}"
+                       SelectedItem="{Binding SelectedStockItem}"
+                       MaxHeight="390"
+                       BorderThickness="0">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProductStockRow">
+                    <Grid ColumnDefinitions="1.35*,0.75*,0.8*,0.8*,0.65*" ColumnSpacing="6" Margin="2,6">
+                      <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Sku}" FontSize="10" Foreground="#64748B" />
+                        <TextBlock Text="{Binding AttributesSummary}" FontSize="10" Foreground="#526079"
+                                   TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding CategoryName}" FontSize="11"
+                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding SellingPrice, StringFormat='{}{0:N2}'}"
+                                 FontSize="11" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="3" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StockOnHand, StringFormat='{}{0:N2}'}"
+                                   FontSize="12" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding UnitCode}" FontSize="10" Foreground="#64748B" />
+                        <TextBlock Text="LOW" FontSize="9" FontWeight="Bold" Foreground="#B45309"
+                                   IsVisible="{Binding IsLowStock}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="4" Text="{Binding GstRatePercent, StringFormat='{}{0:0.###}%'}"
+                                 FontSize="11" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock Text="No matching products. Create a category, then add your first product."
+                         IsVisible="{Binding HasNoProducts}"
+                         Foreground="#64748B" TextWrapping="Wrap" Margin="4,8" />
+              <Button Content="{Binding ProductActiveActionText}"
+                      Command="{Binding SetProductActiveCommand}"
+                      CommandParameter="{Binding SelectedStockItem}"
+                      IsEnabled="{Binding HasSelectedProduct}"
+                      HorizontalAlignment="Left"
+                      ToolTip.Tip="Archived products are hidden from active product lists but remain in invoice history." />
+            </StackPanel>
+          </Border>
+
+          <Border Background="White" CornerRadius="10" Padding="16">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Adjust stock" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="Record a signed stock change. Positive adds stock; negative removes it. Every adjustment is saved in the stock ledger."
+                         FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+              <ComboBox ItemsSource="{Binding AdjustmentProducts}"
+                        SelectedItem="{Binding AdjustmentProduct}"
+                        PlaceholderText="Select product"
+                        MaxDropDownHeight="260">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProductStockRow">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Text="{Binding AdjustmentAvailableStock, StringFormat='{}{0:N2}'}"
+                         FontSize="11" Foreground="#64748B" />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <NumericUpDown Value="{Binding StockAdjustmentQuantity}"
+                               Minimum="-10000000" Maximum="10000000"
+                               Increment="1" FormatString="0.####" />
+                <TextBox Grid.Column="1" Text="{Binding StockAdjustmentNote}"
+                         Watermark="Reason / reference" />
+              </Grid>
+              <Button Content="Record adjustment"
+                      Command="{Binding RecordStockAdjustmentCommand}"
+                      HorizontalAlignment="Left"
+                      Background="#0F766E"
+                      Foreground="White" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Spacing="14">
+          <Border Background="White" CornerRadius="10" Padding="16">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Text="{Binding ProductFormTitle}" FontSize="18" FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="New product"
+                        Command="{Binding StartNewProductCommand}" />
+              </Grid>
+              <StackPanel Spacing="5">
+                <TextBlock Text="Category" FontSize="11" Foreground="#526079" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" />
+                  <Button Grid.Column="1" Content="Manage categories"
+                          Command="{Binding ToggleCategoryEditorCommand}" />
+                </Grid>
+              </StackPanel>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="8" RowDefinitions="Auto,Auto,Auto">
+                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                  <TextBlock Text="Product name *" FontSize="11" Foreground="#526079" />
+                  <TextBox Text="{Binding ProductName}" Watermark="e.g. Item" />
+                </StackPanel>
+                <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
+                  <TextBlock Text="SKU / item code *" FontSize="11" Foreground="#526079" />
+                  <TextBox Text="{Binding Sku}" Watermark="e.g. ITEM-01" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
+                  <TextBlock Text="Barcode" FontSize="11" Foreground="#526079" />
+                  <TextBox Text="{Binding Barcode}" Watermark="Optional" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                  <TextBlock Text="Base unit *" FontSize="11" Foreground="#526079" />
+                  <TextBox Text="{Binding BaseUnitCode}" Watermark="each, kg, meter, bag" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
+                  <TextBlock Text="HSN / SAC" FontSize="11" Foreground="#526079" />
+                  <TextBox Text="{Binding HsnSac}" Watermark="Optional" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+                  <TextBlock Text="GST rate (%)" FontSize="11" Foreground="#526079" />
+                  <NumericUpDown Value="{Binding GstRatePercent}" Minimum="0" Maximum="100"
+                                 Increment="1" FormatString="0.###" />
+                </StackPanel>
+              </Grid>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Description" FontSize="11" Foreground="#526079" />
+                <TextBox Text="{Binding Description}" Watermark="Optional product details"
+                         AcceptsReturn="True" MinHeight="52" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="8" IsVisible="{Binding HasAttributeFields}">
+                <TextBlock Text="Category details" FontSize="13" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding AttributeFields}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProductAttributeFieldViewModel">
+                      <Grid ColumnDefinitions="130,*" ColumnSpacing="8" Margin="0,2">
+                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="12" />
+                        <TextBox Grid.Column="1" Text="{Binding Value}" Watermark="{Binding DataType}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Purchase cost" FontSize="11" Foreground="#526079" />
+                  <NumericUpDown Value="{Binding PurchasePrice}" Minimum="0"
+                                 Maximum="100000000" Increment="1" FormatString="0.00##" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                  <TextBlock Text="Selling price" FontSize="11" Foreground="#526079" />
+                  <NumericUpDown Value="{Binding SellingPrice}" Minimum="0"
+                                 Maximum="100000000" Increment="1" FormatString="0.00##" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Reorder alert at" FontSize="11" Foreground="#526079" />
+                  <NumericUpDown Value="{Binding ReorderLevel}" Minimum="0"
+                                 Maximum="10000000" Increment="1" FormatString="0.####" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding IsNewProduct}">
+                  <TextBlock Text="Opening stock" FontSize="11" Foreground="#526079" />
+                  <NumericUpDown Value="{Binding OpeningStock}" Minimum="0"
+                                 Maximum="10000000" Increment="1" FormatString="0.####" />
+                </StackPanel>
+              </Grid>
+              <Button Content="{Binding SaveProductButtonText}"
+                      Command="{Binding SaveProductCommand}"
+                      HorizontalAlignment="Left"
+                      Background="#0F766E"
+                      Foreground="White"
+                      Padding="18,9" />
+            </StackPanel>
+          </Border>
+
+          <Border Background="White" CornerRadius="10" Padding="16"
+                  IsVisible="{Binding ShowCategoryEditor}">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Text="Manage product categories" FontSize="16" FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="New category"
+                        Command="{Binding StartNewCategoryCommand}" />
+              </Grid>
+              <ListBox ItemsSource="{Binding Categories}"
+                       SelectedItem="{Binding SelectedManagedCategory}"
+                       MaxHeight="150">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProductCategoryOption">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock Text="Select an existing category to edit it, or choose New category."
+                         FontSize="11" Foreground="#64748B" />
+              <TextBox Text="{Binding CategoryEditorName}" Watermark="Category name, e.g. Clothing or Grains" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Custom fields (comma-separated)" FontSize="11" Foreground="#526079" />
+                <TextBox Text="{Binding CategoryEditorAttributes}"
+                         Watermark="Clothing: Size!, Color · Grains: Grade, Moisture:number" />
+              </StackPanel>
+              <TextBlock Text="Separate fields with commas. Add :number, :date, or :yes/no to set a type; add ! after a name to make it required."
+                         FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+              <Button Content="{Binding CategorySaveButtonText}" Command="{Binding SaveCategoryCommand}"
+                      HorizontalAlignment="Left" Background="#0F766E" Foreground="White" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <Border Background="#FEF2F2" CornerRadius="8" Padding="12" IsVisible="{Binding HasError}">
+        <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap" />
+      </Border>
+      <Border Background="#ECFDF3" CornerRadius="8" Padding="12" IsVisible="{Binding HasStatus}">
+        <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap" />
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

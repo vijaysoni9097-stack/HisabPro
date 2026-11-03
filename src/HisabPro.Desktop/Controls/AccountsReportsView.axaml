@@ -1,0 +1,202 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.AccountsReportsView"
+             x:DataType="vm:AccountsReportsViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+        <StackPanel Grid.Column="0" Spacing="4">
+          <TextBlock Text="Business financial overview" FontSize="26" FontWeight="Bold" />
+          <TextBlock Text="{Binding ReportPeriodLabel}" FontSize="13" Foreground="#526079" />
+        </StackPanel>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding ReportPeriods}" SelectedItem="{Binding SelectedPeriod}"
+                  MinWidth="170" VerticalAlignment="Center" />
+        <Button Grid.Column="2" Content="Refresh" Command="{Binding RefreshCommand}"
+                VerticalAlignment="Center" Padding="16,9" />
+      </Grid>
+
+      <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"
+                 IsVisible="{Binding HasError}" />
+      <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
+                 IsVisible="{Binding HasStatus}" />
+
+      <UniformGrid Columns="3">
+        <Border Background="White" CornerRadius="10" Padding="18" Margin="0,0,10,10">
+          <StackPanel Spacing="5">
+            <TextBlock Text="Sales billed" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding SalesTotal, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="Bold" />
+            <TextBlock Text="{Binding SalesInvoiceCount, StringFormat='{}{0} invoices'}"
+                       FontSize="11" Foreground="#526079" />
+          </StackPanel>
+        </Border>
+        <Border Background="White" CornerRadius="10" Padding="18" Margin="5,0,5,10">
+          <StackPanel Spacing="5">
+            <TextBlock Text="Collected from sales" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding SalesCollected, StringFormat='{}{0:N2}'}" FontSize="23"
+                       FontWeight="Bold" Foreground="#0F766E" />
+            <TextBlock Text="Payments recorded on invoices" FontSize="11" Foreground="#526079" />
+          </StackPanel>
+        </Border>
+        <Border Background="White" CornerRadius="10" Padding="18" Margin="10,0,0,10">
+          <StackPanel Spacing="5">
+            <TextBlock Text="Customer receivables" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding CustomerReceivables, StringFormat='{}{0:N2}'}" FontSize="23"
+                       FontWeight="Bold" Foreground="#B45309" />
+            <TextBlock Text="Unpaid balance on sales invoices" FontSize="11" Foreground="#526079" />
+          </StackPanel>
+        </Border>
+        <Border Background="White" CornerRadius="10" Padding="18" Margin="0,0,10,0">
+          <StackPanel Spacing="5">
+            <TextBlock Text="Purchases billed" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding PurchaseTotal, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="Bold" />
+            <TextBlock Text="{Binding PurchaseInvoiceCount, StringFormat='{}{0} invoices'}"
+                       FontSize="11" Foreground="#526079" />
+          </StackPanel>
+        </Border>
+        <Border Background="White" CornerRadius="10" Padding="18" Margin="5,0">
+          <StackPanel Spacing="5">
+            <TextBlock Text="Paid to suppliers" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding PurchasePaid, StringFormat='{}{0:N2}'}" FontSize="23"
+                       FontWeight="Bold" Foreground="#0F766E" />
+            <TextBlock Text="Payments recorded on invoices" FontSize="11" Foreground="#526079" />
+          </StackPanel>
+        </Border>
+        <Border Background="White" CornerRadius="10" Padding="18" Margin="10,0,0,0">
+          <StackPanel Spacing="5">
+            <TextBlock Text="Supplier payables" FontSize="12" Foreground="#526079" />
+            <TextBlock Text="{Binding SupplierPayables, StringFormat='{}{0:N2}'}" FontSize="23"
+                       FontWeight="Bold" Foreground="#B45309" />
+            <TextBlock Text="Unpaid balance on purchase invoices" FontSize="11" Foreground="#526079" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+        <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="18">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="GST summary" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="Tax amounts stored on invoices in the selected period."
+                         FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                  ColumnSpacing="12" RowSpacing="10">
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="Tax component" FontSize="11"
+                         FontWeight="SemiBold" Foreground="#526079" />
+              <TextBlock Grid.Row="0" Grid.Column="1" Text="Output tax" FontSize="11"
+                         FontWeight="SemiBold" Foreground="#526079" HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="0" Grid.Column="2" Text="Purchase tax" FontSize="11"
+                         FontWeight="SemiBold" Foreground="#526079" HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="CGST" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SalesCgst, StringFormat='{}{0:N2}'}"
+                         HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding PurchaseCgst, StringFormat='{}{0:N2}'}"
+                         HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="SGST" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SalesSgst, StringFormat='{}{0:N2}'}"
+                         HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding PurchaseSgst, StringFormat='{}{0:N2}'}"
+                         HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="3" Grid.Column="0" Text="IGST" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SalesIgst, StringFormat='{}{0:N2}'}"
+                         HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding PurchaseIgst, StringFormat='{}{0:N2}'}"
+                         HorizontalAlignment="Right" />
+              <TextBlock Grid.Row="4" Grid.Column="0" Text="Indicative net tax*" Foreground="#526079" />
+              <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2"
+                         Text="{Binding IndicativeNetTax, StringFormat='{}{0:N2}'}"
+                         FontWeight="SemiBold" HorizontalAlignment="Right" />
+              <Separator Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" />
+            </Grid>
+            <TextBlock Text="*Simple output less purchase tax from recorded invoices only. This is not a GST return or tax payable calculation; eligibility, reversals, credits, and statutory rules are not included."
+                       FontSize="11" Foreground="#8A5A00" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="18">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Inventory snapshot" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="Current on-hand quantity and estimated value at each product's latest purchase price."
+                         FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+              <TextBlock Grid.Row="0" Text="Estimated stock value" Foreground="#526079" />
+              <TextBlock Grid.Row="0" Grid.Column="1"
+                         Text="{Binding EstimatedStockValue, StringFormat='{}{0:N2}'}"
+                         FontWeight="SemiBold" />
+              <TextBlock Grid.Row="1" Text="Products with stock" Foreground="#526079" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ActiveStockItems}" />
+              <TextBlock Grid.Row="2" Text="At / below reorder level" Foreground="#526079" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LowStockItems}" Foreground="#B45309" />
+            </Grid>
+            <TextBlock Text="This is an estimate, not a weighted-average or FIFO valuation. Choose a costing method before using it for financial statements."
+                       FontSize="11" Foreground="#8A5A00" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding InventoryValuation}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:InventoryValuationRow">
+                  <Grid ColumnDefinitions="1.5*,Auto,Auto" Margin="0,3">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                      <TextBlock Text="{Binding ProductName}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Sku}" FontSize="10" Foreground="#526079" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding QuantityOnHand, StringFormat='{}{0:N2}'}"
+                               FontSize="11" VerticalAlignment="Center" Margin="4,0" />
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding EstimatedValue, StringFormat='{}{0:N2}'}"
+                               FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="No products currently have stock." IsVisible="{Binding !HasInventory}"
+                       FontSize="11" Foreground="#526079" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Border Background="White" CornerRadius="10" Padding="18">
+        <StackPanel Spacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Sales and purchase activity" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="Latest 20 invoices for the selected period. Balances are invoice totals less the amount paid at entry."
+                       FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+          </StackPanel>
+          <Grid ColumnDefinitions="0.9*,0.8*,1.2*,1.5*,1*,1*,1*" Margin="0,0,0,4">
+            <TextBlock Grid.Column="0" Text="DATE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+            <TextBlock Grid.Column="1" Text="TYPE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+            <TextBlock Grid.Column="2" Text="REFERENCE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+            <TextBlock Grid.Column="3" Text="PARTY" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
+            <TextBlock Grid.Column="4" Text="TOTAL" FontSize="10" FontWeight="SemiBold" Foreground="#526079" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="5" Text="PAID" FontSize="10" FontWeight="SemiBold" Foreground="#526079" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="6" Text="BALANCE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" HorizontalAlignment="Right" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding RecentActivity}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AccountActivityRow">
+                <Grid ColumnDefinitions="0.9*,0.8*,1.2*,1.5*,1*,1*,1*" Margin="0,4">
+                  <TextBlock Grid.Column="0" Text="{Binding DateLabel}" FontSize="11" />
+                  <TextBlock Grid.Column="1" Text="{Binding Type}" FontSize="11" />
+                  <TextBlock Grid.Column="2" Text="{Binding Reference}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="3" Text="{Binding PartyName}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="4" Text="{Binding Total, StringFormat='{}{0:N2}'}"
+                             FontSize="11" HorizontalAlignment="Right" />
+                  <TextBlock Grid.Column="5" Text="{Binding Paid, StringFormat='{}{0:N2}'}"
+                             FontSize="11" HorizontalAlignment="Right" />
+                  <TextBlock Grid.Column="6" Text="{Binding Balance, StringFormat='{}{0:N2}'}"
+                             FontSize="11" HorizontalAlignment="Right" Foreground="#B45309" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="No invoices found for this period." IsVisible="{Binding !HasRecentActivity}"
+                     Foreground="#526079" Margin="0,8" />
+          <TextBlock Text="This overview is based on invoice-level amount-paid fields. A true cash/bank book, later payment allocation, expenses, and posted ledgers are not yet recorded in the app."
+                     FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

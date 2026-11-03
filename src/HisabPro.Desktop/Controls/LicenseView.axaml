@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.LicenseView"
+             x:DataType="vm:LicenseViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16">
+      <StackPanel Spacing="4">
+        <TextBlock Text="License &amp; recovery" FontSize="26" FontWeight="Bold" />
+        <TextBlock Text="{Binding LicenseMessage}" FontSize="13" Foreground="#526079"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Border Background="White" CornerRadius="10" Padding="20">
+        <StackPanel Spacing="12">
+          <TextBlock Text="This installation" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="Share this installation ID with HisabPro support when requesting a license or renewal file."
+                     FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <TextBox Text="{Binding InstallationId}" IsReadOnly="True" />
+          <Button Content="Import or renew signed license"
+                  Command="{Binding ImportLicenseCommand}"
+                  Background="#0F766E" Foreground="White" Padding="12,9"
+                  HorizontalAlignment="Left" />
+          <TextBlock Text="The app verifies licenses offline. Renewals and transfers require a newly issued signed file. The customer should retain the original installation ID."
+                     FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="White" CornerRadius="10" Padding="20">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Owner account recovery" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="Contact HisabPro support with this installation ID. After verifying ownership, support can send a signed, single-use recovery file."
+                     FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <Button Content="Select signed recovery file"
+                  Command="{Binding SelectRecoveryFileCommand}"
+                  HorizontalAlignment="Left" />
+          <TextBlock Text="{Binding RecoveryMessage}" FontSize="12" Foreground="#526079"
+                     TextWrapping="Wrap" />
+          <TextBlock Text="New owner username" FontSize="12" FontWeight="SemiBold" />
+          <TextBox Text="{Binding RecoveryUsername}" Watermark="At least 3 characters" />
+          <TextBlock Text="New password" FontSize="12" FontWeight="SemiBold" />
+          <TextBox Text="{Binding RecoveryPassword}" PasswordChar="●"
+                   Watermark="At least 8 characters" />
+          <TextBlock Text="Confirm new password" FontSize="12" FontWeight="SemiBold" />
+          <TextBox Text="{Binding RecoveryPasswordConfirmation}" PasswordChar="●"
+                   Watermark="Enter password again" />
+          <Button Content="Reset owner credentials"
+                  Command="{Binding CompleteOwnerRecoveryCommand}"
+                  IsEnabled="{Binding HasValidRecoveryFile}"
+                  Background="#0F766E" Foreground="White" Padding="12,9"
+                  HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

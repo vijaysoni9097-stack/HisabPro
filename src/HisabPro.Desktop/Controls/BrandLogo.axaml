@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HisabPro.Desktop.Controls.BrandLogo">
+  <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+    <Border Width="40" Height="40" CornerRadius="11" Background="#0F766E">
+      <Canvas Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Path Data="M 4,3 L 16,3 L 22,9 L 22,25 L 4,25 Z"
+              Fill="#F8FAFC"
+              Stroke="#F8FAFC"
+              StrokeThickness="1.5" />
+        <Path Data="M 16,3 L 16,9 L 22,9 M 8,13 L 18,13 M 8,17 L 13,17"
+              Stroke="#0F766E"
+              StrokeThickness="1.8"
+              StrokeLineCap="Round" />
+        <Rectangle Canvas.Left="8" Canvas.Top="20" Width="4" Height="4" Fill="#F4B942" />
+        <Rectangle Canvas.Left="14" Canvas.Top="18" Width="4" Height="6" Fill="#F4B942" />
+        <Rectangle Canvas.Left="20" Canvas.Top="15" Width="3" Height="9" Fill="#F4B942" />
+      </Canvas>
+    </Border>
+    <StackPanel Spacing="0" VerticalAlignment="Center">
+      <TextBlock FontSize="22" FontWeight="Bold" LetterSpacing="0.2">
+        <Run Text="Hisab" Foreground="White" />
+        <Run Text="Pro" Foreground="#F4B942" />
+      </TextBlock>
+      <TextBlock Text="BILLING · STOCK · ACCOUNTS"
+                 FontSize="8"
+                 FontWeight="SemiBold"
+                 LetterSpacing="0.8"
+                 Foreground="#AAB4C8" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

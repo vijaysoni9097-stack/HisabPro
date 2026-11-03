@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/HisabPro.Core/HisabPro.Core.csproj" />
+  <Project Path="src/HisabPro.Infrastructure/HisabPro.Infrastructure.csproj" />
+  <Project Path="src/HisabPro.Desktop/HisabPro.Desktop.csproj" />
+  <Project Path="tools/HisabPro.LicenseIssuer/HisabPro.LicenseIssuer.csproj" />
+  <Project Path="tests/HisabPro.Core.Tests/HisabPro.Core.Tests.csproj" />
+</Solution>

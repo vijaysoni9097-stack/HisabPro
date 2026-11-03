@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.BackupImportView"
+             x:DataType="vm:BackupImportViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Backup settings" FontSize="26" FontWeight="Bold"
+                   IsVisible="{Binding IsBackupSettings}" />
+        <TextBlock Text="Restore &amp; import" FontSize="26" FontWeight="Bold"
+                   IsVisible="{Binding IsRestoreImport}" />
+        <TextBlock Text="Choose a separate backup folder, schedule automatic backups, and choose how many copies to retain."
+                   FontSize="13" Foreground="#526079" TextWrapping="Wrap"
+                   IsVisible="{Binding IsBackupSettings}" />
+        <TextBlock Text="Restore a HisabPro database backup or import data one module at a time from CSV."
+                   FontSize="13" Foreground="#526079" TextWrapping="Wrap"
+                   IsVisible="{Binding IsRestoreImport}" />
+      </StackPanel>
+
+      <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"
+                 IsVisible="{Binding HasError}" />
+      <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
+                 IsVisible="{Binding HasStatus}" />
+
+      <Border Background="White" CornerRadius="10" Padding="20"
+              IsVisible="{Binding IsBackupSettings}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Automatic backup plan" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="Use an external drive or a folder managed by your cloud-sync app. Keep the drive connected for scheduled backups."
+                     FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0" Text="{Binding BackupDirectory}" Watermark="Choose a backup folder" />
+            <Button Grid.Column="1" Content="Choose folder" Command="{Binding ChooseBackupFolderCommand}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="5">
+              <TextBlock Text="Back up every (days)" FontSize="12" FontWeight="SemiBold" />
+              <TextBox Text="{Binding BackupIntervalDays}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="5">
+              <TextBlock Text="Keep this many backups" FontSize="12" FontWeight="SemiBold" />
+              <TextBox Text="{Binding RetentionCount}" />
+            </StackPanel>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Save backup plan" Command="{Binding SaveBackupSettingsCommand}" />
+            <Button Content="Back up now" Command="{Binding BackupNowCommand}"
+                    Background="#0F766E" Foreground="White" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Background="White" CornerRadius="10" Padding="20"
+              IsVisible="{Binding IsRestoreImport}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Restore a HisabPro database" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="Restore is available only after signing in with this business's owner account. HisabPro does not use a shared support or developer login."
+                     FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <TextBlock Text="Restoring first saves a safety copy in the backup folder, then replaces this computer's current business data."
+                     FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Choose backup file…" Command="{Binding ChooseBackupFileCommand}" />
+            <Button Content="Restore selected backup" Command="{Binding RestoreBackupCommand}"
+                    Background="#0F766E" Foreground="White" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Background="White" CornerRadius="10" Padding="20"
+              IsVisible="{Binding IsRestoreImport}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Import CSV data by module" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="Choose one shared folder for templates and completed CSVs. Import each module separately; Products &amp; stock must be imported before sales or purchases. Each module can be imported only once."
+                     FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0" Text="{Binding CsvDirectory}" Watermark="Choose a folder for templates or completed CSV files" />
+            <Button Grid.Column="1" Content="Choose folder" Command="{Binding ChooseCsvFolderCommand}" />
+          </Grid>
+          <TextBlock Text="Module" FontSize="12" FontWeight="SemiBold" />
+          <ComboBox ItemsSource="{Binding CsvModules}" SelectedItem="{Binding SelectedCsvModule}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="{Binding SelectedCsvModule.Description}"
+                     FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Download CSV template" Command="{Binding ExportCsvTemplatesCommand}" />
+            <Button Content="Import CSV" Command="{Binding ImportCsvCommand}"
+                    Background="#0F766E" Foreground="White" />
+          </StackPanel>
+          <TextBlock Text="Opening stock represents the migration cutoff; importing historical stock movements again can double-count inventory. Dates use ISO 8601 and decimal numbers use a dot."
+                     FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

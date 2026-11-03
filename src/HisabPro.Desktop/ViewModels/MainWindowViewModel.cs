@@ -1,0 +1,289 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using HisabPro.Infrastructure.Licensing;
+using HisabPro.Infrastructure.Persistence;
+
+namespace HisabPro.Desktop.ViewModels;
+
+public partial class MainWindowViewModel : ObservableObject
+{
+    public string LegalNotice { get; } =
+        "Licensed software. Use requires a valid license. Unauthorized use, copying, or distribution, or unlawful handling of personal data, may result in legal action under applicable law. (c) EngineerSquare.";
+
+    private static readonly IReadOnlyDictionary<string, string> SectionDescriptions =
+        new Dictionary<string, string>
+        {
+            ["Overview"] = "Choose a section from the navigation to begin setting up your business.",
+            ["Products & stock"] = "Manage products, category-specific attributes, units, and stock movements.",
+            ["Sales & billing"] = "Create sales invoices, record payments, and manage GST billing.",
+            ["Purchases"] = "Record supplier purchases, purchase returns, and related payments.",
+            ["Customers & suppliers"] = "Maintain party details, ledgers, and outstanding balances.",
+            ["Accounts & reports"] = "Review business accounts, tax summaries, and management reports.",
+            ["Business settings"] = "Configure your business profile and invoice preferences.",
+            ["Backup settings"] = "Choose where automatic and manual business data backups are stored.",
+            ["Restore & import"] = "Restore a database backup or import CSV data by module.",
+            ["License & recovery"] = "View license status, import renewal files, or reset the owner sign-in."
+        };
+
+    [ObservableProperty]
+    private string pageTitle = "Overview";
+
+    [ObservableProperty]
+    private string pageDescription = SectionDescriptions["Overview"];
+
+    [ObservableProperty]
+    private bool isDashboard = true;
+
+    [ObservableProperty]
+    private bool isSales;
+
+    [ObservableProperty]
+    private bool isProducts;
+
+    [ObservableProperty]
+    private bool isPurchases;
+
+    [ObservableProperty]
+    private bool isCustomersSuppliers;
+
+    [ObservableProperty]
+    private bool isAccountsReports;
+
+    [ObservableProperty]
+    private bool isBusinessSettings;
+
+    [ObservableProperty]
+    private bool isAuthenticated;
+
+    [ObservableProperty]
+    private string signedInUsername = string.Empty;
+
+    [ObservableProperty]
+    private bool isFirstRun = !LocalOwnerCredentialStore.Exists;
+
+    [ObservableProperty]
+    private bool isBackupSettings;
+
+    [ObservableProperty]
+    private bool isRestoreImport;
+
+    [ObservableProperty]
+    private bool isLicenseAndRecovery;
+
+    [ObservableProperty]
+    private bool isSystemSettingsExpanded = true;
+
+    [ObservableProperty]
+    private string username = string.Empty;
+
+    [ObservableProperty]
+    private string password = string.Empty;
+
+    [ObservableProperty]
+    private string loginError = string.Empty;
+
+    [ObservableProperty]
+    private string newUsername = string.Empty;
+
+    [ObservableProperty]
+    private string newPassword = string.Empty;
+
+    [ObservableProperty]
+    private string confirmPassword = string.Empty;
+
+    public bool IsLoginErrorEmpty => string.IsNullOrEmpty(LoginError);
+    public string SystemSettingsExpandGlyph => IsSystemSettingsExpanded ? "⌃" : "⌄";
+
+    partial void OnIsSystemSettingsExpandedChanged(bool value) =>
+        OnPropertyChanged(nameof(SystemSettingsExpandGlyph));
+
+    [RelayCommand]
+    private void ToggleSystemSettings() =>
+        IsSystemSettingsExpanded = !IsSystemSettingsExpanded;
+
+    public OverviewViewModel Overview { get; }
+    public SalesViewModel Sales { get; } = new();
+    public ProductStockViewModel ProductStock { get; } = new();
+    public PurchasesViewModel Purchases { get; } = new();
+    public CustomersAndSuppliersViewModel CustomersAndSuppliers { get; } = new();
+    public AccountsReportsViewModel AccountsReports { get; } = new();
+    public BusinessSettingsViewModel BusinessSettings { get; } = new();
+    public BackupImportViewModel BackupImport { get; } = new();
+    public LicenseViewModel License { get; } = new();
+
+    public MainWindowViewModel()
+    {
+        Overview = new OverviewViewModel(section => NavigateAsync(section));
+    }
+
+    partial void OnLoginErrorChanged(string value) => OnPropertyChanged(nameof(IsLoginErrorEmpty));
+
+    [RelayCommand]
+    private async Task LoginAsync()
+    {
+        var license = LicenseService.GetCurrentValidation();
+        if (!license.IsSignatureValid || license.Payload?.Kind != "license")
+        {
+            LoginError = "Import a valid signed HisabPro license file before signing in.";
+            return;
+        }
+
+        if (IsFirstRun)
+        {
+            if (license.IsExpired)
+            {
+                LoginError = "This license has expired. Import a renewed license before creating the owner account.";
+                return;
+            }
+            await CreateOwnerAccountAsync();
+            return;
+        }
+        else if (await Task.Run(() => LocalOwnerCredentialStore.Verify(Username, Password)))
+        {
+            LoginError = string.Empty;
+            SignedInUsername = Username;
+            Password = string.Empty;
+            LicenseRuntime.SetLicense(true, license.Payload!.ExpiresAtUtc);
+            IsAuthenticated = true;
+            await BackupImport.StartAutomaticBackupsAsync();
+            await Overview.LoadAsync();
+        }
+        else
+        {
+            LoginError = "Incorrect username or password.";
+            Password = string.Empty;
+        }
+    }
+
+    private async Task CreateOwnerAccountAsync()
+    {
+        if (!LicenseRuntime.CanWrite)
+        {
+            LoginError = LicenseRuntime.ReadOnlyMessage;
+            return;
+        }
+
+        if (!ValidateNewCredentials(NewUsername, NewPassword, ConfirmPassword, out var error))
+        {
+            LoginError = error;
+            return;
+        }
+
+        await Task.Run(() => LocalOwnerCredentialStore.Save(NewUsername.Trim(), NewPassword));
+        IsFirstRun = false;
+        SignedInUsername = NewUsername.Trim();
+        IsAuthenticated = true;
+        LicenseRuntime.SetLicense(true, LicenseService.GetCurrentValidation().Payload!.ExpiresAtUtc);
+        LoginError = string.Empty;
+        NewPassword = string.Empty;
+        ConfirmPassword = string.Empty;
+        await BackupImport.StartAutomaticBackupsAsync();
+        await Overview.LoadAsync();
+        await NavigateAsync("Backup settings");
+    }
+
+    private static bool ValidateNewCredentials(string username, string password, string confirmation,
+        out string error)
+    {
+        if (string.IsNullOrWhiteSpace(username) || username.Trim().Length < 3)
+        {
+            error = "Choose a username with at least 3 characters.";
+            return false;
+        }
+        if (string.Equals(username.Trim(), "admin", StringComparison.OrdinalIgnoreCase))
+        {
+            error = "The username 'admin' is reserved.";
+            return false;
+        }
+        if (password.Length < 8)
+        {
+            error = "Choose a password with at least 8 characters.";
+            return false;
+        }
+        if (!string.Equals(password, confirmation, StringComparison.Ordinal))
+        {
+            error = "The passwords do not match.";
+            return false;
+        }
+        error = string.Empty;
+        return true;
+    }
+
+    public void ConfigureStoragePickers(Func<Task<string?>> chooseBackupFolder,
+        Func<Task<string?>> chooseCsvFolder, Func<Task<string?>> chooseBackupFile)
+    {
+        BackupImport.ConfigureStoragePickers(chooseBackupFolder, chooseCsvFolder, chooseBackupFile,
+            ReloadAfterRestoreAsync);
+    }
+
+    public void ConfigureLicensePickers(Func<Task<string?>> chooseLicenseFile,
+        Func<Task<string?>> chooseRecoveryFile) =>
+        License.ConfigurePickers(chooseLicenseFile, chooseRecoveryFile);
+
+    private async Task ReloadAfterRestoreAsync()
+    {
+        await Overview.LoadAsync();
+        await NavigateAsync("Overview");
+    }
+
+    [RelayCommand]
+    private async Task NavigateAsync(string? section)
+    {
+        if (section is null || !SectionDescriptions.TryGetValue(section, out var description))
+        {
+            return;
+        }
+
+        PageTitle = section;
+        PageDescription = description;
+        IsSales = section == "Sales & billing";
+        IsProducts = section == "Products & stock";
+        IsPurchases = section == "Purchases";
+        IsCustomersSuppliers = section == "Customers & suppliers";
+        IsAccountsReports = section == "Accounts & reports";
+        IsBusinessSettings = section == "Business settings";
+        IsBackupSettings = section == "Backup settings";
+        IsRestoreImport = section == "Restore & import";
+        BackupImport.SetViewMode(IsBackupSettings, IsRestoreImport);
+        IsLicenseAndRecovery = section == "License & recovery";
+        IsDashboard = !IsSales && !IsProducts && !IsPurchases && !IsCustomersSuppliers &&
+                      !IsAccountsReports && !IsBusinessSettings && !IsBackupSettings && !IsRestoreImport &&
+                      !IsLicenseAndRecovery;
+        if (IsSales)
+        {
+            await Sales.LoadAsync();
+        }
+        else if (IsProducts)
+        {
+            await ProductStock.LoadAsync();
+        }
+        else if (IsPurchases)
+        {
+            await Purchases.LoadAsync();
+        }
+        else if (IsCustomersSuppliers)
+        {
+            await CustomersAndSuppliers.LoadAsync();
+        }
+        else if (IsAccountsReports)
+        {
+            await AccountsReports.LoadAsync();
+        }
+        else if (IsBusinessSettings)
+        {
+            await BusinessSettings.LoadAsync();
+        }
+        else if (IsBackupSettings || IsRestoreImport)
+        {
+            BackupImport.ReloadSettings();
+        }
+        else if (IsLicenseAndRecovery)
+        {
+            License.RefreshLicenseStatus();
+        }
+        else if (section == "Overview")
+        {
+            await Overview.LoadAsync();
+        }
+    }
+}

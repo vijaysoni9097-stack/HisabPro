@@ -1,0 +1,195 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.SalesView"
+             x:DataType="vm:SalesViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16">
+      <Border Background="White" CornerRadius="10" Padding="18">
+        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Spacing="5">
+            <TextBlock Text="Select saved customer (optional)" FontSize="12" Foreground="#526079" />
+            <ComboBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}"
+                      PlaceholderText="Search by selecting a customer from the directory">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SalesCustomerOption">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5">
+            <TextBlock Text="Customer / business name" FontSize="12" Foreground="#526079" />
+            <TextBox Text="{Binding CustomerName}" Watermark="Walk-in customer" />
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="1" Spacing="5">
+            <TextBlock Text="Customer GSTIN (optional)" FontSize="12" Foreground="#526079" />
+            <TextBox Text="{Binding CustomerGstin}" Watermark="15-character GSTIN" />
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="2" Spacing="5">
+            <TextBlock Text="Payment mode" FontSize="12" Foreground="#526079" />
+            <ComboBox ItemsSource="{Binding AvailablePaymentModes}" SelectedItem="{Binding SelectedPaymentMode}" />
+          </StackPanel>
+          <StackPanel Grid.Row="2" Grid.Column="0" Spacing="5">
+            <TextBlock Text="Seller state code" FontSize="12" Foreground="#526079" />
+            <TextBox Text="{Binding SellerStateCode}" Watermark="2 digits, e.g. 27" MaxLength="2" />
+          </StackPanel>
+          <StackPanel Grid.Row="2" Grid.Column="1" Spacing="5">
+            <TextBlock Text="Place of supply state code" FontSize="12" Foreground="#526079" />
+            <TextBox Text="{Binding PlaceOfSupplyStateCode}" Watermark="2 digits, e.g. 27" MaxLength="2" />
+          </StackPanel>
+          <CheckBox Grid.Row="2" Grid.Column="2"
+                    Content="Prices already include GST"
+                    IsChecked="{Binding PricesIncludeGst}"
+                    VerticalAlignment="Center" />
+          <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3"
+                     Text="{Binding GstClassificationHint}"
+                     FontSize="11" Foreground="#526079" />
+        </Grid>
+      </Border>
+
+      <Border Background="White" CornerRadius="10" Padding="18">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Add items" FontSize="18" FontWeight="SemiBold" />
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <ComboBox Grid.Column="0"
+                      ItemsSource="{Binding Products}"
+                      SelectedItem="{Binding SelectedProduct}"
+                      PlaceholderText="Select a catalog product to deduct stock">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ProductOption">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="1" Content="Add catalog item" Command="{Binding AddSelectedProductCommand}" />
+            <Button Grid.Column="2" Content="Add manual item" Command="{Binding AddManualLineCommand}" />
+          </Grid>
+          <TextBlock Text="Catalog items are stock-tracked. Manual lines are for services or non-inventory charges."
+                     FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="White" CornerRadius="10" Padding="18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Invoice lines" FontSize="18" FontWeight="SemiBold" />
+          <Grid ColumnDefinitions="2.2*,0.75*,0.8*,0.85*,0.7*,0.75*,0.8*,0.7*,36"
+                ColumnSpacing="6" Margin="0,0,0,4">
+            <TextBlock Grid.Column="0" Text="Item / unit" FontSize="11" Foreground="#526079" />
+            <TextBlock Grid.Column="1" Text="Qty" FontSize="11" Foreground="#526079" />
+            <TextBlock Grid.Column="2" Text="Rate" FontSize="11" Foreground="#526079" />
+            <TextBlock Grid.Column="3" Text="GST %" FontSize="11" Foreground="#526079" />
+            <TextBlock Grid.Column="4" Text="Disc %" FontSize="11" Foreground="#526079" />
+            <TextBlock Grid.Column="5" Text="HSN/SAC" FontSize="11" Foreground="#526079" />
+            <TextBlock Grid.Column="6" Text="Taxable" FontSize="11" Foreground="#526079" />
+            <TextBlock Grid.Column="7" Text="Total" FontSize="11" Foreground="#526079" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Lines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SalesLineViewModel">
+                <Grid ColumnDefinitions="2.2*,0.75*,0.8*,0.85*,0.7*,0.75*,0.8*,0.7*,36"
+                      ColumnSpacing="6" Margin="0,0,0,8">
+                  <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBox Text="{Binding ItemName}" Watermark="Item or service" />
+                    <TextBox Text="{Binding UnitCode}" Watermark="Unit" FontSize="11" />
+                  </StackPanel>
+                  <NumericUpDown Grid.Column="1" Value="{Binding Quantity}" Minimum="0.0001"
+                                 Maximum="10000000" Increment="1" FormatString="0.####" />
+                  <NumericUpDown Grid.Column="2" Value="{Binding UnitPrice}" Minimum="0"
+                                 Maximum="100000000" Increment="1" FormatString="0.00##" />
+                  <NumericUpDown Grid.Column="3" Value="{Binding GstRatePercent}" Minimum="0"
+                                 Maximum="100" Increment="1" FormatString="0.###" />
+                  <NumericUpDown Grid.Column="4" Value="{Binding DiscountPercent}" Minimum="0"
+                                 Maximum="100" Increment="1" FormatString="0.##" />
+                  <TextBox Grid.Column="5" Text="{Binding HsnSac}" Watermark="HSN" />
+                  <TextBlock Grid.Column="6" Text="{Binding TaxableAmount, StringFormat='{}{0:N2}'}"
+                             VerticalAlignment="Center" FontSize="12" />
+                  <TextBlock Grid.Column="7" Text="{Binding LineTotal, StringFormat='{}{0:N2}'}"
+                             VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" />
+                  <Button Grid.Column="8" Content="×" Command="{Binding RemoveCommand}"
+                          VerticalAlignment="Center" ToolTip.Tip="Remove line" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="No items yet. Add a catalog product or a manual line."
+                     IsVisible="{Binding HasNoLines}" />
+        </StackPanel>
+      </Border>
+
+      <Border Background="White" CornerRadius="10" Padding="18">
+        <Grid ColumnDefinitions="*,300" ColumnSpacing="24">
+          <StackPanel Grid.Column="0" Spacing="8">
+            <TextBlock Text="Payment received" FontSize="12" Foreground="#526079" />
+            <NumericUpDown Value="{Binding AmountPaid}" Minimum="0" Maximum="100000000"
+                           Increment="100" FormatString="0.00" Width="180" HorizontalAlignment="Left" />
+            <TextBlock Text="Leave at zero to record the full invoice as outstanding."
+                       FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"
+                       IsVisible="{Binding HasError}" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
+                       IsVisible="{Binding HasStatus}" />
+            <Button Content="Save invoice" Command="{Binding SaveInvoiceCommand}"
+                    HorizontalAlignment="Left" Background="#0F766E" Foreground="White"
+                    Padding="18,10" Margin="0,8,0,0" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Taxable amount" Foreground="#526079" />
+              <TextBlock Grid.Column="1" Text="{Binding TaxableTotal, StringFormat='{}{0:N2}'}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Discount" Foreground="#526079" />
+              <TextBlock Grid.Column="1" Text="{Binding DiscountTotal, StringFormat='{}{0:N2}'}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="CGST" Foreground="#526079" />
+              <TextBlock Grid.Column="1" Text="{Binding CgstTotal, StringFormat='{}{0:N2}'}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="SGST" Foreground="#526079" />
+              <TextBlock Grid.Column="1" Text="{Binding SgstTotal, StringFormat='{}{0:N2}'}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="IGST" Foreground="#526079" />
+              <TextBlock Grid.Column="1" Text="{Binding IgstTotal, StringFormat='{}{0:N2}'}" />
+            </Grid>
+            <Separator Margin="0,4" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Invoice total" FontSize="18" FontWeight="Bold" />
+              <TextBlock Grid.Column="1" Text="{Binding GrandTotal, StringFormat='{}{0:N2}'}"
+                         FontSize="18" FontWeight="Bold" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Balance due" Foreground="#526079" />
+              <TextBlock Grid.Column="1" Text="{Binding BalanceDue, StringFormat='{}{0:N2}'}"
+                         Foreground="#B45309" FontWeight="SemiBold" />
+            </Grid>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Background="White" CornerRadius="10" Padding="18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Recent invoices" FontSize="18" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding RecentInvoices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RecentInvoiceRow">
+                <Grid ColumnDefinitions="1.1*,1.5*,1.2*,1.2*,1.2*" Margin="0,4">
+                  <TextBlock Grid.Column="0" Text="{Binding InvoiceNumber}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1" Text="{Binding CustomerName}" />
+                  <TextBlock Grid.Column="2" Text="{Binding GrandTotal, StringFormat='{}{0:N2}'}"
+                             HorizontalAlignment="Right" />
+                  <TextBlock Grid.Column="3" Text="{Binding AmountPaid, StringFormat='{}{0:N2}'}"
+                             HorizontalAlignment="Right" />
+                  <TextBlock Grid.Column="4" Text="{Binding BalanceDue, StringFormat='{}{0:N2}'}"
+                             HorizontalAlignment="Right" Foreground="#B45309" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

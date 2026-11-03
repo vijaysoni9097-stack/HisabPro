@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.BusinessSettingsView"
+             x:DataType="vm:BusinessSettingsViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Business profile &amp; preferences" FontSize="26" FontWeight="Bold" />
+        <TextBlock Text="Set the details that appear across your business workflows and invoice numbering."
+                   FontSize="13" Foreground="#526079" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Border Background="White" CornerRadius="10" Padding="20">
+        <StackPanel Spacing="14">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Business identity" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="Use the registered name for records. Trade name and owner are optional."
+                       FontSize="11" Foreground="#526079" />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
+            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+              <TextBlock Text="Registered business name *" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding BusinessName}" Watermark="Legal / registered name" />
+            </StackPanel>
+            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
+              <TextBlock Text="Trade / display name" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding TradeName}" Watermark="Name shown to customers (optional)" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
+              <TextBlock Text="Owner / proprietor" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding OwnerName}" Watermark="Owner or authorized contact" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+              <TextBlock Text="Business GSTIN" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding Gstin}" Watermark="15-character GSTIN (optional)" MaxLength="15" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
+              <TextBlock Text="Primary phone" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding PhoneNumber}" Watermark="Business contact number" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+              <TextBlock Text="Alternate phone" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding AlternatePhoneNumber}" Watermark="Optional" />
+            </StackPanel>
+          </Grid>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Business email" FontSize="12" Foreground="#526079" />
+            <TextBox Text="{Binding EmailAddress}" Watermark="business@example.com" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+        <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="20">
+          <StackPanel Spacing="14">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Business address" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="Your address and state code are used as the default seller details in billing."
+                         FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Address line 1" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding AddressLine1}" Watermark="Building, street, area" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Address line 2" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding AddressLine2}" Watermark="Landmark, suite, etc. (optional)" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+              <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="City" FontSize="12" Foreground="#526079" />
+                <TextBox Text="{Binding City}" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="State / region" FontSize="12" Foreground="#526079" />
+                <TextBox Text="{Binding State}" />
+              </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+              <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="State code" FontSize="12" Foreground="#526079" />
+                <TextBox Text="{Binding StateCode}" Watermark="2 digits, e.g. 27" MaxLength="2" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="Postal / PIN code" FontSize="12" Foreground="#526079" />
+                <TextBox Text="{Binding PostalCode}" />
+              </StackPanel>
+            </Grid>
+            <Border Background="#F5F7FB" CornerRadius="6" Padding="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Profile preview" FontSize="11" FontWeight="SemiBold" Foreground="#526079" />
+                <TextBlock Text="{Binding BusinessName}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding AddressPreview}" FontSize="12" Foreground="#526079"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding GstRegistrationSummary}" FontSize="12" Foreground="#526079" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="20">
+          <StackPanel Spacing="14">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Financial year &amp; document numbers" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="These defaults apply to new reports and newly created documents. Existing records remain unchanged."
+                         FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Financial year starts in" FontSize="12" Foreground="#526079" />
+              <ComboBox ItemsSource="{Binding FinancialYearMonths}"
+                        SelectedItem="{Binding SelectedFinancialYearMonth}" />
+            </StackPanel>
+            <Separator />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Sales invoice prefix" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding SalesInvoicePrefix}" Watermark="HP" MaxLength="12" />
+              <TextBlock Text="Example: HP-2026-000001" FontSize="11" Foreground="#526079" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Purchase number prefix" FontSize="12" Foreground="#526079" />
+              <TextBox Text="{Binding PurchaseNumberPrefix}" Watermark="PUR" MaxLength="12" />
+              <TextBlock Text="Example: PUR-2026-000001" FontSize="11" Foreground="#526079" />
+            </StackPanel>
+            <Border Background="#FFF8E8" CornerRadius="6" Padding="12">
+              <TextBlock Text="Changing a prefix affects newly created numbers only. Invoice sequences currently use a single increasing record number; financial-year-specific resets and multi-user numbering are not enabled."
+                         FontSize="11" Foreground="#8A5A00" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"
+                       IsVisible="{Binding HasError}" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
+                       IsVisible="{Binding HasStatus}" />
+            <Button Content="Save business settings" Command="{Binding SaveCommand}"
+                    HorizontalAlignment="Left" Background="#0F766E" Foreground="White"
+                    Padding="18,10" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
