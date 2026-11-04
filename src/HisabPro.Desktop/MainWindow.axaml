@@ -52,6 +52,8 @@
                         Command="{Binding NavigateCommand}" CommandParameter="Restore &amp; import" />
                 <Button Content="License &amp; recovery" Classes="nav system-nav"
                         Command="{Binding NavigateCommand}" CommandParameter="License &amp; recovery" />
+                <Button Content="WhatsApp settings" Classes="nav system-nav"
+                        Command="{Binding NavigateCommand}" CommandParameter="WhatsApp settings" />
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -99,6 +101,9 @@
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsLicenseAndRecovery}">
           <controls:LicenseView Margin="28" DataContext="{Binding License}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsWhatsAppSettings}">
+          <controls:WhatsAppSettingsView Margin="28" DataContext="{Binding WhatsAppSettings}" />
         </Grid>
         <Border Grid.Row="2" Background="White" Padding="16,8">
           <TextBlock Text="{Binding LegalNotice}" FontSize="10" Foreground="#526079"

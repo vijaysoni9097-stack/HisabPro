@@ -6,6 +6,7 @@ using HisabPro.Core.Inventory;
 using HisabPro.Core.Sales;
 using HisabPro.Infrastructure.Persistence;
 using HisabPro.Infrastructure.Licensing;
+using HisabPro.Infrastructure.Messaging;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,7 +28,9 @@ public sealed record SalesCustomerOption(
     int Id,
     string Name,
     string? Gstin,
-    string? StateCode)
+    string? StateCode,
+    string? PhoneNumber,
+    bool HasWhatsAppConsent)
 {
     public string DisplayName => Gstin is null ? Name : $"{Name} · {Gstin}";
 }
@@ -40,6 +43,20 @@ public sealed record RecentInvoiceRow(
     decimal AmountPaid)
 {
     public decimal BalanceDue => GrandTotal - AmountPaid;
+}
+
+public sealed record RecentCreditNoteRow(
+    int Id,
+    string InvoiceNumber,
+    DateTime CreatedAtUtc,
+    string CustomerName,
+    decimal AmountDue,
+    string NotificationStatus,
+    string? LastNotificationError,
+    bool CanRetryNotification,
+    System.Windows.Input.ICommand RetryCommand)
+{
+    public bool HasNotificationError => !string.IsNullOrEmpty(LastNotificationError);
 }
 
 public partial class SalesLineViewModel : ObservableObject
@@ -184,6 +201,7 @@ public partial class SalesViewModel : ObservableObject
     public ObservableCollection<SalesCustomerOption> Customers { get; } = [];
     public ObservableCollection<string> AvailablePaymentModes { get; } = new(PaymentModes);
     public ObservableCollection<RecentInvoiceRow> RecentInvoices { get; } = [];
+    public ObservableCollection<RecentCreditNoteRow> RecentCreditNotes { get; } = [];
     public string CurrencySymbol => "₹";
     public decimal BalanceDue => GstCalculator.RoundCurrency(GrandTotal - AmountPaid);
     public bool HasNoLines => Lines.Count == 0;
@@ -269,7 +287,9 @@ public partial class SalesViewModel : ObservableObject
                 customer.Id,
                 customer.Name,
                 customer.Gstin,
-                customer.StateCode))
+                customer.StateCode,
+                customer.PhoneNumber,
+                customer.HasWhatsAppConsent))
             .ToListAsync();
         Customers.Clear();
         foreach (var customer in customers)
@@ -293,6 +313,38 @@ public partial class SalesViewModel : ObservableObject
         foreach (var invoice in invoices)
         {
             RecentInvoices.Add(invoice);
+        }
+
+        var creditNotes = await database.CustomerCreditNotes
+            .AsNoTracking()
+            .OrderByDescending(note => note.Id)
+            .Take(20)
+            .Select(note => new
+            {
+                note.Id,
+                note.CreatedAtUtc,
+                note.CustomerName,
+                note.AmountDue,
+                note.NotificationStatus,
+                note.LastNotificationError,
+                CanRetryNotification = note.NotificationStatus != "Accepted",
+                InvoiceNumber = note.SalesInvoice!.InvoiceNumber
+            })
+            .ToListAsync();
+
+        RecentCreditNotes.Clear();
+        foreach (var note in creditNotes)
+        {
+            RecentCreditNotes.Add(new RecentCreditNoteRow(
+                note.Id,
+                note.InvoiceNumber,
+                note.CreatedAtUtc,
+                note.CustomerName,
+                note.AmountDue,
+                note.NotificationStatus,
+                note.LastNotificationError,
+                note.CanRetryNotification,
+                new AsyncRelayCommand(() => RetryCreditNotificationAsync(note.Id))));
         }
     }
 
@@ -356,6 +408,8 @@ public partial class SalesViewModel : ObservableObject
 
         await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
         await using var transaction = await database.Database.BeginTransactionAsync();
+        int? creditNoteId = null;
+        var invoiceCommitted = false;
 
         try
         {
@@ -413,6 +467,33 @@ public partial class SalesViewModel : ObservableObject
                 PaymentMode = SelectedPaymentMode
             };
 
+            CustomerCreditNote? creditNote = null;
+            if (BalanceDue > 0 && SelectedCustomer is not null)
+            {
+                var creditCustomer = await database.Customers
+                    .SingleOrDefaultAsync(customer => customer.Id == SelectedCustomer.Id);
+                if (creditCustomer is null)
+                {
+                    ErrorMessage = "The selected customer no longer exists. Reload the customer list and try again.";
+                    await transaction.RollbackAsync();
+                    return;
+                }
+
+                creditNote = new CustomerCreditNote
+                {
+                    SalesInvoice = invoice,
+                    Customer = creditCustomer,
+                    CustomerName = creditCustomer.Name,
+                    PhoneNumber = creditCustomer.PhoneNumber ?? string.Empty,
+                    AmountDue = BalanceDue,
+                    CreatedAtUtc = invoiceDate,
+                    NotificationStatus = creditCustomer.HasWhatsAppConsent ? "Pending" : "Not sent",
+                    LastNotificationError = creditCustomer.HasWhatsAppConsent
+                        ? null
+                        : "The customer has not opted in to WhatsApp notifications."
+                };
+            }
+
             foreach (var line in Lines)
             {
                 invoice.Lines.Add(new SalesInvoiceLine
@@ -448,8 +529,14 @@ public partial class SalesViewModel : ObservableObject
             }
 
             database.SalesInvoices.Add(invoice);
+            if (creditNote is not null)
+            {
+                database.CustomerCreditNotes.Add(creditNote);
+            }
             await database.SaveChangesAsync();
             await transaction.CommitAsync();
+            invoiceCommitted = true;
+            creditNoteId = creditNote?.Id;
 
             StatusMessage = $"Invoice {invoice.InvoiceNumber} saved.";
             Lines.Clear();
@@ -459,23 +546,131 @@ public partial class SalesViewModel : ObservableObject
             SelectedCustomer = null;
             AmountPaid = 0;
             Recalculate();
+            if (creditNoteId.HasValue)
+            {
+                await SendCreditNotificationAsync(creditNoteId.Value);
+            }
             await LoadAsync();
         }
         catch (DbUpdateException exception)
         {
-            await transaction.RollbackAsync();
-            ErrorMessage = $"Could not save invoice. Check that the selected products and invoice details are still valid. {exception.GetBaseException().Message}";
+            if (invoiceCommitted)
+            {
+                ErrorMessage = $"Invoice was saved, but its WhatsApp credit status could not be updated. {exception.GetBaseException().Message}";
+            }
+            else
+            {
+                await transaction.RollbackAsync();
+                ErrorMessage = $"Could not save invoice. Check that the selected products and invoice details are still valid. {exception.GetBaseException().Message}";
+            }
         }
         catch (InvalidOperationException exception)
         {
-            await transaction.RollbackAsync();
-            ErrorMessage = $"Could not save invoice: {exception.Message}";
+            if (invoiceCommitted)
+            {
+                ErrorMessage = $"Invoice was saved, but a follow-up step failed: {exception.Message}";
+            }
+            else
+            {
+                await transaction.RollbackAsync();
+                ErrorMessage = $"Could not save invoice: {exception.Message}";
+            }
         }
         catch (SqliteException exception)
         {
-            await transaction.RollbackAsync();
-            ErrorMessage = $"Could not save the invoice to storage: {exception.Message}";
+            if (invoiceCommitted)
+            {
+                ErrorMessage = $"Invoice was saved, but a follow-up database step failed: {exception.Message}";
+            }
+            else
+            {
+                await transaction.RollbackAsync();
+                ErrorMessage = $"Could not save the invoice to storage: {exception.Message}";
+            }
         }
+    }
+
+    [RelayCommand]
+    private async Task RetryCreditNotificationAsync(int creditNoteId)
+    {
+        ErrorMessage = string.Empty;
+        try
+        {
+            await SendCreditNotificationAsync(creditNoteId);
+            await LoadAsync();
+        }
+        catch (DbUpdateException exception)
+        {
+            ErrorMessage = $"Could not update the credit notification record: {exception.GetBaseException().Message}";
+        }
+        catch (SqliteException exception)
+        {
+            ErrorMessage = $"Could not access the credit notification record: {exception.Message}";
+        }
+        catch (InvalidOperationException exception)
+        {
+            ErrorMessage = $"Could not retry the credit notification: {exception.Message}";
+        }
+    }
+
+    private async Task SendCreditNotificationAsync(int creditNoteId)
+    {
+        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        var note = await database.CustomerCreditNotes
+            .Include(item => item.Customer)
+            .Include(item => item.SalesInvoice)
+            .SingleOrDefaultAsync(item => item.Id == creditNoteId);
+        if (note is null)
+        {
+            ErrorMessage = "The credit record could not be found.";
+            return;
+        }
+
+        if (note.Customer is null || !note.Customer.HasWhatsAppConsent)
+        {
+            note.NotificationStatus = "Not sent";
+            note.LastNotificationError = "Record the customer's WhatsApp opt-in before sending a credit notification.";
+            await database.SaveChangesAsync();
+            StatusMessage = $"Credit record for invoice {note.SalesInvoice?.InvoiceNumber ?? "(unknown)"} saved; WhatsApp was not sent because customer consent is missing.";
+            return;
+        }
+
+        WhatsAppSendResult sendResult;
+        try
+        {
+            note.PhoneNumber = note.Customer.PhoneNumber ?? string.Empty;
+            var settings = DesktopSettingsStore.Load().WhatsApp;
+            using var whatsappClient = new WhatsAppCloudApiClient();
+            sendResult = await whatsappClient.SendCreditMessageAsync(
+                settings,
+                new WhatsAppCreditMessage(
+                    note.PhoneNumber,
+                    note.CustomerName,
+                    note.SalesInvoice!.InvoiceNumber,
+                    note.SalesInvoice.GrandTotal,
+                    note.SalesInvoice.AmountPaid,
+                    note.AmountDue));
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or HttpRequestException or TaskCanceledException or
+                IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            note.NotificationStatus = "Failed";
+            note.LastNotificationError = exception.Message.Length <= 1000
+                ? exception.Message
+                : exception.Message[..1000];
+            note.LastNotificationAttemptAtUtc = DateTime.UtcNow;
+            await database.SaveChangesAsync();
+            StatusMessage = $"Credit record for invoice {note.SalesInvoice!.InvoiceNumber} is saved, but WhatsApp could not send the notification. Check settings or the error below and retry.";
+            return;
+        }
+
+        note.NotificationStatus = "Accepted";
+        note.WhatsAppMessageId = sendResult.MessageId;
+        note.LastNotificationError = null;
+        note.LastNotificationAttemptAtUtc = DateTime.UtcNow;
+        await database.SaveChangesAsync();
+        StatusMessage = $"WhatsApp accepted the credit notification for invoice {note.SalesInvoice!.InvoiceNumber}. This does not confirm delivery.";
     }
 
     private SalesLineViewModel NewLine()
@@ -593,6 +788,12 @@ public partial class SalesViewModel : ObservableObject
         if (AmountPaid != GstCalculator.RoundCurrency(AmountPaid))
         {
             message = "Amount received can have at most two decimal places.";
+            return false;
+        }
+
+        if (GrandTotal > AmountPaid && SelectedCustomer is null)
+        {
+            message = "Select a saved customer before recording an unpaid balance so the credit record can be tracked.";
             return false;
         }
 

@@ -14,6 +14,7 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
     public DbSet<SalesInvoiceLine> SalesInvoiceLines => Set<SalesInvoiceLine>();
+    public DbSet<CustomerCreditNote> CustomerCreditNotes => Set<CustomerCreditNote>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<PurchaseInvoice> PurchaseInvoices => Set<PurchaseInvoice>();
     public DbSet<PurchaseInvoiceLine> PurchaseInvoiceLines => Set<PurchaseInvoiceLine>();
@@ -124,6 +125,26 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<CustomerCreditNote>(entity =>
+        {
+            entity.HasKey(note => note.Id);
+            entity.HasIndex(note => note.SalesInvoiceId).IsUnique();
+            entity.Property(note => note.CustomerName).HasMaxLength(200).IsRequired();
+            entity.Property(note => note.PhoneNumber).HasMaxLength(30).IsRequired();
+            entity.Property(note => note.AmountDue).HasPrecision(18, 2);
+            entity.Property(note => note.NotificationStatus).HasMaxLength(24).IsRequired();
+            entity.Property(note => note.WhatsAppMessageId).HasMaxLength(120);
+            entity.Property(note => note.LastNotificationError).HasMaxLength(1000);
+            entity.HasOne(note => note.SalesInvoice)
+                .WithOne()
+                .HasForeignKey<CustomerCreditNote>(note => note.SalesInvoiceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(note => note.Customer)
+                .WithMany()
+                .HasForeignKey(note => note.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Customer>(entity =>
         {
             entity.HasKey(customer => customer.Id);
@@ -136,6 +157,7 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
             entity.Property(customer => customer.Gstin).HasMaxLength(15);
             entity.Property(customer => customer.PhoneNumber).HasMaxLength(30);
             entity.Property(customer => customer.AlternatePhoneNumber).HasMaxLength(30);
+            entity.Property(customer => customer.HasWhatsAppConsent).IsRequired();
             entity.Property(customer => customer.EmailAddress).HasMaxLength(254);
             entity.Property(customer => customer.AddressLine1).HasMaxLength(200);
             entity.Property(customer => customer.AddressLine2).HasMaxLength(200);

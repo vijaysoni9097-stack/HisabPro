@@ -20,6 +20,7 @@ public sealed record CustomerRow(
     string AddressSummary,
     string? StateCode,
     decimal CreditLimit,
+    bool HasWhatsAppConsent,
     bool IsActive)
 {
     public bool IsArchived => !IsActive;
@@ -46,6 +47,9 @@ public partial class CustomersViewModel : ObservableObject
 
     [ObservableProperty]
     private string phoneNumber = string.Empty;
+
+    [ObservableProperty]
+    private bool hasWhatsAppConsent;
 
     [ObservableProperty]
     private string alternatePhoneNumber = string.Empty;
@@ -147,6 +151,7 @@ public partial class CustomersViewModel : ObservableObject
                 }.Where(part => !string.IsNullOrWhiteSpace(part))),
                 customer.StateCode,
                 customer.CreditLimit,
+                customer.HasWhatsAppConsent,
                 customer.IsActive)).ToList();
 
             Customers.Clear();
@@ -205,6 +210,7 @@ public partial class CustomersViewModel : ObservableObject
             ContactPerson = customer.ContactPerson ?? string.Empty;
             Gstin = customer.Gstin ?? string.Empty;
             PhoneNumber = customer.PhoneNumber ?? string.Empty;
+            HasWhatsAppConsent = customer.HasWhatsAppConsent;
             AlternatePhoneNumber = customer.AlternatePhoneNumber ?? string.Empty;
             EmailAddress = customer.EmailAddress ?? string.Empty;
             AddressLine1 = customer.AddressLine1 ?? string.Empty;
@@ -271,6 +277,7 @@ public partial class CustomersViewModel : ObservableObject
             customer.ContactPerson = NormalizeOptional(ContactPerson);
             customer.Gstin = normalizedGstin;
             customer.PhoneNumber = NormalizeOptional(PhoneNumber);
+            customer.HasWhatsAppConsent = HasWhatsAppConsent;
             customer.AlternatePhoneNumber = NormalizeOptional(AlternatePhoneNumber);
             customer.EmailAddress = NormalizeOptional(EmailAddress)?.ToLowerInvariant();
             customer.AddressLine1 = NormalizeOptional(AddressLine1);
@@ -444,6 +451,7 @@ public partial class CustomersViewModel : ObservableObject
         ContactPerson = string.Empty;
         Gstin = string.Empty;
         PhoneNumber = string.Empty;
+        HasWhatsAppConsent = false;
         AlternatePhoneNumber = string.Empty;
         EmailAddress = string.Empty;
         AddressLine1 = string.Empty;

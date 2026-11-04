@@ -42,17 +42,21 @@ public partial class ProductAttributeFieldViewModel : ObservableObject
         string name,
         string dataType,
         string? value = null,
-        bool isRequired = false)
+        bool isRequired = false,
+        IReadOnlyList<string>? options = null)
     {
         Name = name;
         DataType = dataType;
         IsRequired = isRequired;
+        Options = new ObservableCollection<string>(options ?? []);
         this.value = value ?? string.Empty;
     }
 
     public string Name { get; }
     public string DataType { get; }
     public bool IsRequired { get; }
+    public ObservableCollection<string> Options { get; }
+    public bool HasOptions => Options.Count > 0;
     public string Label => IsRequired ? $"{Name} *" : Name;
 
     [ObservableProperty]
@@ -252,6 +256,7 @@ public partial class ProductStockViewModel : ObservableObject
     private async Task LoadDataAsync()
     {
         await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        var selectedCategoryId = SelectedCategory?.Id;
         var categories = await database.ProductCategories
             .AsNoTracking()
             .OrderBy(category => category.Name)
@@ -331,9 +336,11 @@ public partial class ProductStockViewModel : ObservableObject
 
         TotalProductCount = rows.Count(row => row.IsActive);
         LowStockCount = rows.Count(row => row.IsActive && row.ReorderLevel > 0 && row.StockOnHand <= row.ReorderLevel);
-        if (!IsEditing && SelectedCategory is null)
+        if (!IsEditing)
         {
-            SelectedCategory = Categories.FirstOrDefault();
+            SelectedCategory = selectedCategoryId is int categoryId
+                ? Categories.FirstOrDefault(category => category.Id == categoryId)
+                : null;
         }
         UpdateAdjustmentProducts();
         ApplyFilters();
@@ -355,22 +362,12 @@ public partial class ProductStockViewModel : ObservableObject
             return;
         }
 
-        var definitions = ParseAttributeDefinitions(CategoryEditorAttributes, out var parseError);
+        var definitions = ProductAttributeDefinitions.Parse(CategoryEditorAttributes, out var parseError);
         if (parseError is not null)
         {
             ErrorMessage = parseError;
             return;
         }
-        if (SelectedManagedCategory is not null)
-        {
-            var existingDefinitions = ReadDefinitions(SelectedManagedCategory.AttributeDefinitionsJson)
-                .ToDictionary(definition => definition.Name, StringComparer.OrdinalIgnoreCase);
-            definitions = definitions.Select(definition =>
-                existingDefinitions.TryGetValue(definition.Name, out var existing)
-                    ? definition with { Options = existing.Options }
-                    : definition).ToArray();
-        }
-
         await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
         try
         {
@@ -717,7 +714,14 @@ public partial class ProductStockViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ToggleCategoryEditor() => ShowCategoryEditor = !ShowCategoryEditor;
+    private void ToggleCategoryEditor()
+    {
+        ShowCategoryEditor = !ShowCategoryEditor;
+        if (ShowCategoryEditor)
+        {
+            SelectedManagedCategory = null;
+        }
+    }
 
     private bool ValidateProduct(out string message)
     {
@@ -807,6 +811,14 @@ public partial class ProductStockViewModel : ObservableObject
                 message = $"{definition.Name} must be yes or no.";
                 return false;
             }
+
+            if (definition.Options is { Count: > 0 } options &&
+                !string.IsNullOrWhiteSpace(field?.Value) &&
+                !options.Contains(field.Value, StringComparer.OrdinalIgnoreCase))
+            {
+                message = $"Select a listed {definition.Name} option.";
+                return false;
+            }
         }
 
         message = string.Empty;
@@ -830,7 +842,8 @@ public partial class ProductStockViewModel : ObservableObject
                 definition.Name,
                 definition.DataType,
                 value,
-                definition.IsRequired));
+                definition.IsRequired,
+                definition.Options));
         }
 
         OnPropertyChanged(nameof(AttributeFields));
@@ -906,7 +919,7 @@ public partial class ProductStockViewModel : ObservableObject
         SellingPrice = 0;
         ReorderLevel = 0;
         OpeningStock = 0;
-        SelectedCategory = Categories.FirstOrDefault();
+        SelectedCategory = null;
         LoadCategoryAttributes(SelectedCategory, null);
     }
 
@@ -914,54 +927,6 @@ public partial class ProductStockViewModel : ObservableObject
     {
         ErrorMessage = string.Empty;
         StatusMessage = string.Empty;
-    }
-
-    private static IReadOnlyList<ProductAttributeDefinition> ParseAttributeDefinitions(
-        string input,
-        out string? error)
-    {
-        var definitions = new List<ProductAttributeDefinition>();
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var rawName in input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var parts = rawName.Split(':', 2, StringSplitOptions.TrimEntries);
-            var name = parts[0].Trim();
-            var isRequired = name.EndsWith('!');
-            if (isRequired)
-            {
-                name = name[..^1].Trim();
-            }
-
-            var dataType = parts.Length == 2 ? parts[1].Trim().ToLowerInvariant() : "text";
-            if (dataType is not ("text" or "number" or "date" or "yes/no"))
-            {
-                error = $"Unsupported type “{dataType}” for {name}. Use text, number, date, or yes/no.";
-                return [];
-            }
-
-            if (name.Length > 60)
-            {
-                error = "Category attribute names must be 60 characters or fewer.";
-                return [];
-            }
-
-            if (name.Length == 0)
-            {
-                error = "Category attribute names cannot be empty.";
-                return [];
-            }
-
-            if (!names.Add(name))
-            {
-                error = $"The attribute “{name}” is listed more than once.";
-                return [];
-            }
-
-            definitions.Add(new ProductAttributeDefinition(name, dataType, isRequired));
-        }
-
-        error = null;
-        return definitions;
     }
 
     private static IReadOnlyList<ProductAttributeDefinition> ReadDefinitions(string json)
@@ -977,9 +942,7 @@ public partial class ProductStockViewModel : ObservableObject
     }
 
     private static string FormatAttributeDefinitions(string json) =>
-        string.Join(", ", ReadDefinitions(json).Select(definition =>
-            $"{definition.Name}{(definition.IsRequired ? "!" : string.Empty)}" +
-            (definition.DataType == "text" ? string.Empty : $":{definition.DataType}")));
+        ProductAttributeDefinitions.Format(ReadDefinitions(json));
 
     private static Dictionary<string, string> DeserializeValues(string? json)
     {

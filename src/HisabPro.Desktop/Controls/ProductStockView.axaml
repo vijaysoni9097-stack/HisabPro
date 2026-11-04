@@ -137,12 +137,16 @@
                         Command="{Binding StartNewProductCommand}" />
               </Grid>
               <StackPanel Spacing="5">
-                <TextBlock Text="Category" FontSize="11" Foreground="#526079" />
+                <TextBlock Text="Product category" FontSize="11" Foreground="#526079" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" />
+                  <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                            PlaceholderText="Choose a category" />
                   <Button Grid.Column="1" Content="Manage categories"
-                          Command="{Binding ToggleCategoryEditorCommand}" />
+                          Command="{Binding ToggleCategoryEditorCommand}"
+                          ToolTip.Tip="Create a category or edit its category-specific fields." />
                 </Grid>
+                <TextBlock Text="Choose the product type here. Use Manage categories to create types or edit their fields."
+                           FontSize="10" Foreground="#64748B" TextWrapping="Wrap" />
               </StackPanel>
               <Grid ColumnDefinitions="*,*" ColumnSpacing="8" RowDefinitions="Auto,Auto,Auto">
                 <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
@@ -183,7 +187,12 @@
                     <DataTemplate x:DataType="vm:ProductAttributeFieldViewModel">
                       <Grid ColumnDefinitions="130,*" ColumnSpacing="8" Margin="0,2">
                         <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="12" />
-                        <TextBox Grid.Column="1" Text="{Binding Value}" Watermark="{Binding DataType}" />
+                        <TextBox Grid.Column="1" Text="{Binding Value}" Watermark="{Binding DataType}"
+                                 IsVisible="{Binding !HasOptions}" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding Options}"
+                                  SelectedItem="{Binding Value}"
+                                  PlaceholderText="Select option"
+                                  IsVisible="{Binding HasOptions}" />
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -240,15 +249,17 @@
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
-              <TextBlock Text="Select an existing category to edit it, or choose New category."
-                         FontSize="11" Foreground="#64748B" />
-              <TextBox Text="{Binding CategoryEditorName}" Watermark="Category name, e.g. Clothing or Grains" />
+              <TextBlock Text="Categories classify products and define which extra fields appear on the product form. Select one to edit it, or choose New category."
+                         FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+              <TextBox Text="{Binding CategoryEditorName}"
+                       Watermark="e.g. Saree, Shirt, Jeans, Grains" />
               <StackPanel Spacing="4">
-                <TextBlock Text="Custom fields (comma-separated)" FontSize="11" Foreground="#526079" />
+                <TextBlock Text="Fields for this category (one per line)" FontSize="11" Foreground="#526079" />
                 <TextBox Text="{Binding CategoryEditorAttributes}"
-                         Watermark="Clothing: Size!, Color · Grains: Grade, Moisture:number" />
+                         Watermark="Brand=FabIndia|Biba|Other&#10;Size!=S|M|L|XL&#10;Color=Red|Blue|Black&#10;Material"
+                         AcceptsReturn="True" MinHeight="90" TextWrapping="Wrap" />
               </StackPanel>
-              <TextBlock Text="Separate fields with commas. Add :number, :date, or :yes/no to set a type; add ! after a name to make it required."
+              <TextBlock Text="Use Name=Option1|Option2 for dropdown fields; add ! before = to require a selection. Use Name:number, Name:date, or Name:yes/no for typed fields. Example for grains: Grade=Premium|Standard, Moisture:number."
                          FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
               <Button Content="{Binding CategorySaveButtonText}" Command="{Binding SaveCategoryCommand}"
                       HorizontalAlignment="Left" Background="#0F766E" Foreground="White" />

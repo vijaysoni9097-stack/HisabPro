@@ -504,6 +504,9 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .HasMaxLength(15)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("HasWhatsAppConsent")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
@@ -541,6 +544,61 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                     b.HasIndex("Name");
 
                     b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Sales.CustomerCreditNote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("AmountDue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastNotificationAttemptAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastNotificationError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NotificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SalesInvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("WhatsAppMessageId")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("SalesInvoiceId")
+                        .IsUnique();
+
+                    b.ToTable("CustomerCreditNotes");
                 });
 
             modelBuilder.Entity("HisabPro.Core.Sales.SalesInvoice", b =>
@@ -725,6 +783,25 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PurchaseInvoiceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Sales.CustomerCreditNote", b =>
+                {
+                    b.HasOne("HisabPro.Core.Sales.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HisabPro.Core.Sales.SalesInvoice", "SalesInvoice")
+                        .WithOne()
+                        .HasForeignKey("HisabPro.Core.Sales.CustomerCreditNote", "SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("SalesInvoice");
                 });
 
             modelBuilder.Entity("HisabPro.Core.Sales.SalesInvoiceLine", b =>

@@ -12,6 +12,16 @@ public sealed class DesktopSettings
     public DateTime? LastAutomaticBackupUtc { get; set; }
     public bool HasCompletedInitialImport { get; set; }
     public List<string> ConsumedRecoveryIds { get; set; } = [];
+    public WhatsAppIntegrationSettings WhatsApp { get; set; } = new();
+}
+
+public sealed class WhatsAppIntegrationSettings
+{
+    public string PhoneNumberId { get; set; } = string.Empty;
+    public string AccessToken { get; set; } = string.Empty;
+    public string TemplateName { get; set; } = string.Empty;
+    public string LanguageCode { get; set; } = "en";
+    public string GraphApiVersion { get; set; } = "v23.0";
 }
 
 public static class DesktopSettingsStore
@@ -34,7 +44,22 @@ public static class DesktopSettingsStore
     {
         var path = SettingsPath;
         var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        File.WriteAllText(temporaryPath, JsonSerializer.Serialize(settings, JsonOptions));
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None
+        };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        using (var stream = new FileStream(temporaryPath, options))
+        {
+            JsonSerializer.Serialize(stream, settings, JsonOptions);
+            stream.Flush(flushToDisk: true);
+        }
         File.Move(temporaryPath, path, overwrite: true);
     }
 }

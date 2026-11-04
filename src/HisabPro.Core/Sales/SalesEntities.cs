@@ -21,6 +21,23 @@ public sealed class SalesInvoice
     public ICollection<SalesInvoiceLine> Lines { get; } = new List<SalesInvoiceLine>();
 }
 
+public sealed class CustomerCreditNote
+{
+    public int Id { get; set; }
+    public int SalesInvoiceId { get; set; }
+    public int CustomerId { get; set; }
+    public required string CustomerName { get; set; }
+    public required string PhoneNumber { get; set; }
+    public decimal AmountDue { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public string NotificationStatus { get; set; } = "Pending";
+    public DateTime? LastNotificationAttemptAtUtc { get; set; }
+    public string? WhatsAppMessageId { get; set; }
+    public string? LastNotificationError { get; set; }
+    public SalesInvoice? SalesInvoice { get; set; }
+    public Customer? Customer { get; set; }
+}
+
 public sealed class SalesInvoiceLine
 {
     public int Id { get; set; }

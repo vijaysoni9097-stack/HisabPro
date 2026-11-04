@@ -22,7 +22,8 @@ public partial class MainWindowViewModel : ObservableObject
             ["Business settings"] = "Configure your business profile and invoice preferences.",
             ["Backup settings"] = "Choose where automatic and manual business data backups are stored.",
             ["Restore & import"] = "Restore a database backup or import CSV data by module.",
-            ["License & recovery"] = "View license status, import renewal files, or reset the owner sign-in."
+            ["License & recovery"] = "View license status, import renewal files, or reset the owner sign-in.",
+            ["WhatsApp settings"] = "Configure automatic WhatsApp credit-balance notifications."
         };
 
     [ObservableProperty]
@@ -71,6 +72,9 @@ public partial class MainWindowViewModel : ObservableObject
     private bool isLicenseAndRecovery;
 
     [ObservableProperty]
+    private bool isWhatsAppSettings;
+
+    [ObservableProperty]
     private bool isSystemSettingsExpanded = true;
 
     [ObservableProperty]
@@ -110,7 +114,7 @@ public partial class MainWindowViewModel : ObservableObject
     public BusinessSettingsViewModel BusinessSettings { get; } = new();
     public BackupImportViewModel BackupImport { get; } = new();
     public LicenseViewModel License { get; } = new();
-
+    public WhatsAppSettingsViewModel WhatsAppSettings { get; } = new();
     public MainWindowViewModel()
     {
         Overview = new OverviewViewModel(section => NavigateAsync(section));
@@ -246,9 +250,10 @@ public partial class MainWindowViewModel : ObservableObject
         IsRestoreImport = section == "Restore & import";
         BackupImport.SetViewMode(IsBackupSettings, IsRestoreImport);
         IsLicenseAndRecovery = section == "License & recovery";
+        IsWhatsAppSettings = section == "WhatsApp settings";
         IsDashboard = !IsSales && !IsProducts && !IsPurchases && !IsCustomersSuppliers &&
                       !IsAccountsReports && !IsBusinessSettings && !IsBackupSettings && !IsRestoreImport &&
-                      !IsLicenseAndRecovery;
+                      !IsLicenseAndRecovery && !IsWhatsAppSettings;
         if (IsSales)
         {
             await Sales.LoadAsync();
@@ -280,6 +285,10 @@ public partial class MainWindowViewModel : ObservableObject
         else if (IsLicenseAndRecovery)
         {
             License.RefreshLicenseStatus();
+        }
+        else if (IsWhatsAppSettings)
+        {
+            WhatsAppSettings.Load();
         }
         else if (section == "Overview")
         {

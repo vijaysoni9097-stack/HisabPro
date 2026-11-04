@@ -190,6 +190,34 @@
           </ItemsControl>
         </StackPanel>
       </Border>
+
+      <Border Background="White" CornerRadius="10" Padding="18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Customer credit records" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="Notifications send automatically through the configured WhatsApp Business Cloud API. An accepted API request does not confirm delivery."
+                     FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding RecentCreditNotes}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RecentCreditNoteRow">
+                <Grid ColumnDefinitions="1.1*,1.2*,0.8*,0.8*,Auto" RowDefinitions="Auto,Auto"
+                      Margin="0,6" ColumnSpacing="10">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding InvoiceNumber}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CustomerName}" />
+                  <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding AmountDue, StringFormat='{}{0:N2}'}"
+                             HorizontalAlignment="Right" />
+                  <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding NotificationStatus}"
+                             HorizontalAlignment="Right" />
+                  <Button Grid.Row="0" Grid.Column="4" Content="Send / retry"
+                          Command="{Binding RetryCommand}" IsEnabled="{Binding CanRetryNotification}" />
+                  <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5"
+                             Text="{Binding LastNotificationError}" FontSize="11" Foreground="#B42318"
+                             TextWrapping="Wrap" IsVisible="{Binding HasNotificationError}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
