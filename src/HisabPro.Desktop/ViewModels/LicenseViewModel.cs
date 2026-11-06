@@ -42,6 +42,16 @@ public partial class LicenseViewModel : ObservableObject
 
     private string? recoveryId;
 
+    public void ClearRecoveryForm()
+    {
+        RecoveryUsername = string.Empty;
+        RecoveryPassword = string.Empty;
+        RecoveryPasswordConfirmation = string.Empty;
+        RecoveryMessage = string.Empty;
+        HasValidRecoveryFile = false;
+        recoveryId = null;
+    }
+
     public LicenseViewModel() => RefreshLicenseStatus();
 
     public void ConfigurePickers(Func<Task<string?>> pickLicenseFile,

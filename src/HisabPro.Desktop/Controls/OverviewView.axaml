@@ -33,7 +33,7 @@
           <TextBlock Text="Invoices in selected period" Classes="muted" TextWrapping="Wrap" />
         </StackPanel></Border>
         <Border Classes="card" Padding="18" Margin="0,0,10,10"><StackPanel Spacing="8">
-          <TextBlock Text="Customer receivables" Classes="field-label" TextWrapping="Wrap" />
+          <TextBlock Text="Customer se lena hai" Classes="field-label" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Receivables, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#B45309" />
           <TextBlock Text="Unpaid invoices in selected period" Classes="muted" TextWrapping="Wrap" />
         </StackPanel></Border>
@@ -43,7 +43,7 @@
           <TextBlock Text="After returns and supplier notes" Classes="muted" TextWrapping="Wrap" />
         </StackPanel></Border>
         <Border Classes="card" Padding="18" Margin="0,0,10,10"><StackPanel Spacing="8">
-          <TextBlock Text="Supplier payables" Classes="field-label" TextWrapping="Wrap" />
+          <TextBlock Text="Supplier ko dena hai" Classes="field-label" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Payables, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#B45309" />
           <TextBlock Text="Current · all saved purchases" Classes="muted" TextWrapping="Wrap" />
         </StackPanel></Border>

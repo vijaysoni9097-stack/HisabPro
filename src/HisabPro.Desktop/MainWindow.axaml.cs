@@ -1,7 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using HisabPro.Desktop.ViewModels;
+using System.ComponentModel;
 
 namespace HisabPro.Desktop;
 
@@ -14,6 +16,14 @@ public sealed partial class MainWindow : Window
         Icon = new WindowIcon(iconStream);
         if (DataContext is MainWindowViewModel viewModel)
         {
+            ConfigureLowStockTicker(viewModel);
+            void OnSessionChanged(object? sender, PropertyChangedEventArgs args)
+            {
+                if (args.PropertyName == nameof(viewModel.IsAuthenticated) && !viewModel.IsAuthenticated)
+                    Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("LoginUsernameInput")?.Focus(), DispatcherPriority.Loaded);
+            }
+            viewModel.PropertyChanged += OnSessionChanged;
+            Closed += (_, _) => viewModel.PropertyChanged -= OnSessionChanged;
             viewModel.ConfigureStoragePickers(
                 () => PickFolderAsync("Choose a backup folder"),
                 () => PickFolderAsync("Choose a folder for CSV files"),

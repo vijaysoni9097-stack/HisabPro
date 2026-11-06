@@ -103,7 +103,7 @@
               <ItemsControl ItemsSource="{Binding Lines}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:PurchaseLineViewModel">
-                    <Border Background="#FAFBFD" BorderBrush="#E8EDF2" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,0,0,10">
+                    <Border Name="PurchaseItemCard" Background="#FAFBFD" BorderBrush="#E8EDF2" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,0,0,10">
                       <StackPanel Spacing="10">
                         <TextBlock Text="{Binding StockEffectLabel}" Classes="muted" TextWrapping="Wrap" />
                         <Grid ColumnDefinitions="*,66,28" ColumnSpacing="8">
@@ -229,7 +229,7 @@
                 <TextBlock Grid.Column="1" Text="{Binding GrandTotal, StringFormat='{}{0:N2}'}" FontSize="20" FontWeight="SemiBold" />
               </Grid>
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="Balance payable" Classes="muted" />
+                <TextBlock Text="Supplier ko dena hai" Classes="muted" TextWrapping="Wrap" />
                 <TextBlock Grid.Column="1" Text="{Binding BalanceDue, StringFormat='{}{0:N2}'}" Foreground="#0F766E" FontWeight="SemiBold" />
               </Grid>
               <Button Name="SavePurchaseButton" Content="Save purchase" Classes="primary" Command="{Binding SavePurchaseCommand}" HorizontalAlignment="Stretch" />
@@ -248,7 +248,7 @@
         </Border>
         <Border Grid.Column="1" Classes="card" Padding="16">
           <StackPanel Spacing="6">
-            <TextBlock Text="Supplier outstanding" Classes="muted" />
+            <TextBlock Text="Supplier ko dena hai" Classes="muted" TextWrapping="Wrap" />
             <TextBlock Text="{Binding TotalOutstanding, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="SemiBold" Foreground="#B45309" />
           </StackPanel>
         </Border>

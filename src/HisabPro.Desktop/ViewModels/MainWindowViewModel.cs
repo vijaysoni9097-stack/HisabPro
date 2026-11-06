@@ -58,6 +58,7 @@ public partial class MainWindowViewModel : ObservableObject
     private bool isBusinessSettings;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LogoutCommand))]
     private bool isAuthenticated;
 
     [ObservableProperty]
@@ -110,6 +111,7 @@ public partial class MainWindowViewModel : ObservableObject
         IsSystemSettingsExpanded = !IsSystemSettingsExpanded;
 
     public OverviewViewModel Overview { get; }
+    public LowStockTickerViewModel LowStock { get; } = new();
     public SalesViewModel Sales { get; } = new();
     public ProductStockViewModel ProductStock { get; } = new();
     public PurchasesViewModel Purchases { get; } = new();
@@ -123,9 +125,33 @@ public partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel()
     {
         Overview = new OverviewViewModel(section => NavigateAsync(section));
+        License.CompleteOwnerRecoveryCommand.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(License.CompleteOwnerRecoveryCommand.IsRunning))
+                LogoutCommand.NotifyCanExecuteChanged();
+        };
     }
 
     partial void OnLoginErrorChanged(string value) => OnPropertyChanged(nameof(IsLoginErrorEmpty));
+
+    private bool CanLogout() => IsAuthenticated && !License.CompleteOwnerRecoveryCommand.IsRunning;
+
+    [RelayCommand(CanExecute = nameof(CanLogout))]
+    private void Logout()
+    {
+        if (!CanLogout()) return;
+        IsAuthenticated = false;
+        SignedInUsername = string.Empty;
+        Username = string.Empty;
+        Password = string.Empty;
+        NewUsername = string.Empty;
+        NewPassword = string.Empty;
+        ConfirmPassword = string.Empty;
+        LoginError = string.Empty;
+        IsSystemSettingsExpanded = false;
+        License.ClearRecoveryForm();
+        // Keep unfinished business forms in memory for the owner to resume after sign-in.
+    }
 
     [RelayCommand]
     private async Task LoginAsync()
@@ -238,7 +264,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task NavigateAsync(string? section)
     {
-        if (section is null || !SectionDescriptions.TryGetValue(section, out var description))
+        if (!IsAuthenticated || section is null || !SectionDescriptions.TryGetValue(section, out var description))
         {
             return;
         }

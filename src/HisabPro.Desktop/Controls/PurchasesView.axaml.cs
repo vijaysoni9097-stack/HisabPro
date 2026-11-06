@@ -29,7 +29,9 @@ public sealed partial class PurchasesView : UserControl
             var name = line.IsCatalogItem ? "PurchaseItemQuantityInput" : "PurchaseItemNameInput";
             var control = this.GetVisualDescendants().OfType<Control>()
                 .FirstOrDefault(control => control.Name == name && control.DataContext == line);
-            control?.BringIntoView();
+            var card = this.GetVisualDescendants().OfType<Border>()
+                .FirstOrDefault(border => border.Name == "PurchaseItemCard" && border.DataContext == line);
+            (card ?? control)?.BringIntoView();
             if (control is NumericUpDown numeric)
                 numeric.GetVisualDescendants().OfType<TextBox>().FirstOrDefault()?.Focus();
             else control?.Focus();

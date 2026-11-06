@@ -17,10 +17,18 @@
       <Border Grid.Column="0" Background="White" BorderBrush="#E5EAF0" BorderThickness="0,0,1,0" Padding="14,22,14,14">
         <DockPanel>
           <Border DockPanel.Dock="Bottom" Background="#F6F8FB" CornerRadius="10" Padding="10" Margin="0,14,0,0">
-            <Grid ColumnDefinitions="32,*" ColumnSpacing="9">
-              <Border Background="#DCEEE8" CornerRadius="9" Width="32" Height="32"><TextBlock Text="H" FontWeight="SemiBold" Foreground="#0F766E" VerticalAlignment="Center" HorizontalAlignment="Center" /></Border>
-              <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center"><TextBlock Text="{Binding SignedInUsername}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock Text="Owner account" FontSize="10" Foreground="#98A2B3" /></StackPanel>
-            </Grid>
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="32,*" ColumnSpacing="9">
+                <Border Background="#DCEEE8" CornerRadius="9" Width="32" Height="32"><TextBlock Text="H" FontWeight="SemiBold" Foreground="#0F766E" VerticalAlignment="Center" HorizontalAlignment="Center" /></Border>
+                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center"><TextBlock Text="{Binding SignedInUsername}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock Text="Owner account" FontSize="10" Foreground="#98A2B3" /></StackPanel>
+              </Grid>
+              <Button Name="LogoutButton" Command="{Binding LogoutCommand}" HorizontalAlignment="Stretch" FontSize="12" Padding="10,7" MinHeight="34" ToolTip.Tip="Return to the login screen" AutomationProperties.Name="Log out">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Data="M 10,4 L 4,4 L 4,20 L 10,20 M 10,12 L 21,12 M 17,8 L 21,12 L 17,16" Stroke="#66788A" StrokeThickness="1.6" Width="18" Height="18" VerticalAlignment="Center" />
+                  <TextBlock Text="Log out" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
           </Border>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="4">
@@ -112,10 +120,13 @@
         <Grid Grid.Row="1" IsVisible="{Binding IsWhatsAppSettings}">
           <controls:WhatsAppSettingsView Margin="24" DataContext="{Binding WhatsAppSettings}" />
         </Grid>
-        <Border Grid.Row="2" Background="#F5F7FA" Padding="24,7">
-          <TextBlock Text="{Binding LegalNotice}" FontSize="9" Foreground="#526079"
-                     TextAlignment="Center" TextWrapping="Wrap" />
-        </Border>
+        <StackPanel Grid.Row="2">
+          <controls:LowStockTicker Name="FooterLowStockTicker" DataContext="{Binding LowStock}" IsVisible="{Binding HasLowStockItems}" />
+          <Border Background="#F5F7FA" Padding="24,7">
+            <TextBlock Text="{Binding LegalNotice}" FontSize="9" Foreground="#526079"
+                       TextAlignment="Center" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
       </Grid>
     </Grid>
     <Grid ColumnDefinitions="*,*" RowDefinitions="*,Auto" IsVisible="{Binding !IsAuthenticated}">
@@ -191,12 +202,16 @@
               </StackPanel>
               <StackPanel Spacing="7">
                 <TextBlock Text="Username" FontSize="12" FontWeight="SemiBold" />
-                <TextBox Text="{Binding Username}" Watermark="Enter username" Padding="12" />
+                <TextBox Name="LoginUsernameInput" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" Watermark="Enter username" Padding="12">
+                  <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LoginCommand}" /></TextBox.KeyBindings>
+                </TextBox>
               </StackPanel>
               <StackPanel Spacing="7">
                 <TextBlock Text="Password" FontSize="12" FontWeight="SemiBold" />
-                <TextBox Text="{Binding Password}" PasswordChar="●"
-                         Watermark="Enter password" Padding="12" />
+                <TextBox Name="LoginPasswordInput" Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}" PasswordChar="●"
+                         Watermark="Enter password" Padding="12">
+                  <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LoginCommand}" /></TextBox.KeyBindings>
+                </TextBox>
               </StackPanel>
               <Button Classes="primary" Content="Sign in" Command="{Binding LoginCommand}"
                       Background="#0F766E" Foreground="White" Padding="14,12"
