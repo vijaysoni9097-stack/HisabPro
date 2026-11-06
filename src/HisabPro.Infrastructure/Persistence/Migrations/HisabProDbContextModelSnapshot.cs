@@ -17,6 +17,77 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
 
+            modelBuilder.Entity("HisabPro.Core.Accounting.BusinessExpense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExpenseNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsVoided")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("PaidAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Payee")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaymentMode")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaymentReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("VoidedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseNumber")
+                        .IsUnique();
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("PaidAtUtc", "Category");
+
+                    b.ToTable("BusinessExpenses");
+                });
+
             modelBuilder.Entity("HisabPro.Core.Business.BusinessConfiguration", b =>
                 {
                     b.Property<int>("Id")
@@ -463,6 +534,145 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                     b.ToTable("Suppliers");
                 });
 
+            modelBuilder.Entity("HisabPro.Core.Purchasing.SupplierNote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("CgstAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DocumentDateUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("IgstAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NoteNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PurchaseInvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("RelatedReturnNoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("SgstAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SupplierDocumentNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TaxableAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NoteNumber")
+                        .IsUnique();
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("RelatedReturnNoteId")
+                        .IsUnique()
+                        .HasFilter("\"RelatedReturnNoteId\" IS NOT NULL");
+
+                    b.HasIndex("PurchaseInvoiceId", "DocumentDateUtc");
+
+                    b.ToTable("SupplierNotes");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Purchasing.SupplierNoteLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("CgstAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HsnSac")
+                        .HasMaxLength(12)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("IgstAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PurchaseInvoiceLineId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SgstAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SupplierNoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("TaxableAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UnitCode")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("PurchaseInvoiceLineId");
+
+                    b.HasIndex("SupplierNoteId");
+
+                    b.ToTable("SupplierNoteLines");
+                });
+
             modelBuilder.Entity("HisabPro.Core.Sales.Customer", b =>
                 {
                     b.Property<int>("Id")
@@ -579,6 +789,10 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .HasMaxLength(24)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("OriginalAmountDue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -586,6 +800,9 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("SalesInvoiceId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("SettledAtUtc")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("WhatsAppMessageId")
                         .HasMaxLength(120)
@@ -599,6 +816,101 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("CustomerCreditNotes");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Sales.CustomerPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("AmountReceived")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ChangeGiven")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaymentMode")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaymentNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SourceSalesInvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("PaymentNumber")
+                        .IsUnique();
+
+                    b.HasIndex("SourceSalesInvoiceId");
+
+                    b.HasIndex("CustomerId", "ReceivedAtUtc");
+
+                    b.ToTable("CustomerPayments");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Sales.CustomerPaymentAllocation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("AppliedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FundingPaymentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SalesInvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SettlementPaymentId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FundingPaymentId");
+
+                    b.HasIndex("SalesInvoiceId");
+
+                    b.HasIndex("SettlementPaymentId", "SalesInvoiceId", "FundingPaymentId")
+                        .IsUnique();
+
+                    b.ToTable("CustomerPaymentAllocations");
                 });
 
             modelBuilder.Entity("HisabPro.Core.Sales.SalesInvoice", b =>
@@ -619,9 +931,16 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .HasMaxLength(15)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CustomerName")
                         .IsRequired()
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerPhoneNumber")
+                        .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("DiscountAmount")
@@ -662,6 +981,9 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("SettledAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("SgstAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
@@ -671,6 +993,8 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
@@ -785,6 +1109,49 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("HisabPro.Core.Purchasing.SupplierNote", b =>
+                {
+                    b.HasOne("HisabPro.Core.Purchasing.PurchaseInvoice", "PurchaseInvoice")
+                        .WithMany()
+                        .HasForeignKey("PurchaseInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HisabPro.Core.Purchasing.SupplierNote", "RelatedReturnNote")
+                        .WithMany()
+                        .HasForeignKey("RelatedReturnNoteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PurchaseInvoice");
+
+                    b.Navigation("RelatedReturnNote");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Purchasing.SupplierNoteLine", b =>
+                {
+                    b.HasOne("HisabPro.Core.Inventory.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HisabPro.Core.Purchasing.PurchaseInvoiceLine", "PurchaseInvoiceLine")
+                        .WithMany()
+                        .HasForeignKey("PurchaseInvoiceLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HisabPro.Core.Purchasing.SupplierNote", "SupplierNote")
+                        .WithMany("Lines")
+                        .HasForeignKey("SupplierNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PurchaseInvoiceLine");
+
+                    b.Navigation("SupplierNote");
+                });
+
             modelBuilder.Entity("HisabPro.Core.Sales.CustomerCreditNote", b =>
                 {
                     b.HasOne("HisabPro.Core.Sales.Customer", "Customer")
@@ -802,6 +1169,61 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("SalesInvoice");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Sales.CustomerPayment", b =>
+                {
+                    b.HasOne("HisabPro.Core.Sales.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HisabPro.Core.Sales.SalesInvoice", "SourceSalesInvoice")
+                        .WithMany()
+                        .HasForeignKey("SourceSalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("SourceSalesInvoice");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Sales.CustomerPaymentAllocation", b =>
+                {
+                    b.HasOne("HisabPro.Core.Sales.CustomerPayment", "FundingPayment")
+                        .WithMany("FundedAllocations")
+                        .HasForeignKey("FundingPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HisabPro.Core.Sales.SalesInvoice", "SalesInvoice")
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HisabPro.Core.Sales.CustomerPayment", "SettlementPayment")
+                        .WithMany("AppliedAllocations")
+                        .HasForeignKey("SettlementPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FundingPayment");
+
+                    b.Navigation("SalesInvoice");
+
+                    b.Navigation("SettlementPayment");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Sales.SalesInvoice", b =>
+                {
+                    b.HasOne("HisabPro.Core.Sales.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("HisabPro.Core.Sales.SalesInvoiceLine", b =>
@@ -833,6 +1255,18 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("HisabPro.Core.Purchasing.PurchaseInvoice", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Purchasing.SupplierNote", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Sales.CustomerPayment", b =>
+                {
+                    b.Navigation("AppliedAllocations");
+
+                    b.Navigation("FundedAllocations");
                 });
 
             modelBuilder.Entity("HisabPro.Core.Sales.SalesInvoice", b =>

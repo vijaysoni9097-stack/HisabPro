@@ -7,7 +7,7 @@
     <StackPanel Spacing="16">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
         <StackPanel Grid.Column="0" Spacing="4">
-          <TextBlock Text="Business financial overview" FontSize="26" FontWeight="Bold" />
+          <TextBlock Text="Business financial overview" FontSize="22" FontWeight="Bold" />
           <TextBlock Text="{Binding ReportPeriodLabel}" FontSize="13" Foreground="#526079" />
         </StackPanel>
         <ComboBox Grid.Column="1" ItemsSource="{Binding ReportPeriods}" SelectedItem="{Binding SelectedPeriod}"
@@ -22,7 +22,7 @@
                  IsVisible="{Binding HasStatus}" />
 
       <UniformGrid Columns="3">
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="0,0,10,10">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="18" Margin="0,0,10,10">
           <StackPanel Spacing="5">
             <TextBlock Text="Sales billed" FontSize="12" Foreground="#526079" />
             <TextBlock Text="{Binding SalesTotal, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="Bold" />
@@ -30,23 +30,24 @@
                        FontSize="11" Foreground="#526079" />
           </StackPanel>
         </Border>
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="5,0,5,10">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="18" Margin="5,0,5,10">
           <StackPanel Spacing="5">
             <TextBlock Text="Collected from sales" FontSize="12" Foreground="#526079" />
             <TextBlock Text="{Binding SalesCollected, StringFormat='{}{0:N2}'}" FontSize="23"
                        FontWeight="Bold" Foreground="#0F766E" />
-            <TextBlock Text="Payments recorded on invoices" FontSize="11" Foreground="#526079" />
+            <TextBlock Text="Receipts in this period, including advances" TextWrapping="Wrap" FontSize="11" Foreground="#526079" />
           </StackPanel>
         </Border>
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="10,0,0,10">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="18" Margin="10,0,0,10">
           <StackPanel Spacing="5">
             <TextBlock Text="Customer receivables" FontSize="12" Foreground="#526079" />
             <TextBlock Text="{Binding CustomerReceivables, StringFormat='{}{0:N2}'}" FontSize="23"
                        FontWeight="Bold" Foreground="#B45309" />
-            <TextBlock Text="Unpaid balance on sales invoices" FontSize="11" Foreground="#526079" />
+            <TextBlock TextWrapping="Wrap" Text="Unpaid balance on sales invoices" FontSize="11" Foreground="#526079" />
+            <TextBlock Text="{Binding CustomerAdvanceAvailable, StringFormat='Current customer advance held: {0:N2}'}" TextWrapping="Wrap" FontSize="11" Foreground="#0F766E" />
           </StackPanel>
         </Border>
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="0,0,10,0">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="18" Margin="0,0,10,0">
           <StackPanel Spacing="5">
             <TextBlock Text="Purchases billed" FontSize="12" Foreground="#526079" />
             <TextBlock Text="{Binding PurchaseTotal, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="Bold" />
@@ -54,7 +55,7 @@
                        FontSize="11" Foreground="#526079" />
           </StackPanel>
         </Border>
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="5,0">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="18" Margin="5,0">
           <StackPanel Spacing="5">
             <TextBlock Text="Paid to suppliers" FontSize="12" Foreground="#526079" />
             <TextBlock Text="{Binding PurchasePaid, StringFormat='{}{0:N2}'}" FontSize="23"
@@ -62,22 +63,39 @@
             <TextBlock Text="Payments recorded on invoices" FontSize="11" Foreground="#526079" />
           </StackPanel>
         </Border>
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="10,0,0,0">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="18" Margin="10,0,0,0">
           <StackPanel Spacing="5">
             <TextBlock Text="Supplier payables" FontSize="12" Foreground="#526079" />
             <TextBlock Text="{Binding SupplierPayables, StringFormat='{}{0:N2}'}" FontSize="23"
                        FontWeight="Bold" Foreground="#B45309" />
-            <TextBlock Text="Unpaid balance on purchase invoices" FontSize="11" Foreground="#526079" />
+            <TextBlock Text="Current balance across all saved documents" TextWrapping="Wrap" FontSize="11" Foreground="#526079" />
           </StackPanel>
         </Border>
       </UniformGrid>
 
+      <UniformGrid Columns="3">
+        <Border Classes="card" Padding="18" Margin="0,0,8,0"><StackPanel Spacing="5">
+          <TextBlock Text="Business expenses" Classes="muted" />
+          <TextBlock Text="{Binding ExpenseTotal, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="SemiBold" />
+          <TextBlock Text="Payments in the selected period" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel></Border>
+        <Border Classes="card" Padding="18" Margin="4,0"><StackPanel Spacing="5">
+          <TextBlock Text="Supplier credit available" Classes="muted" />
+          <TextBlock Text="{Binding SupplierCreditAvailable, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="SemiBold" Foreground="#0F766E" />
+          <TextBlock Text="Current credit across all suppliers" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel></Border>
+        <Border Classes="card" Padding="18" Margin="8,0,0,0"><StackPanel Spacing="5">
+          <TextBlock Text="Recorded cash movement" Classes="muted" />
+          <TextBlock Text="{Binding RecordedCashMovement, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="SemiBold" />
+          <TextBlock Text="Sales collections less purchase payments and expenses" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel></Border>
+      </UniformGrid>
       <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-        <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="18">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Grid.Column="0" Background="White" CornerRadius="12" Padding="18">
           <StackPanel Spacing="12">
             <StackPanel Spacing="4">
               <TextBlock Text="GST summary" FontSize="18" FontWeight="SemiBold" />
-              <TextBlock Text="Tax amounts stored on invoices in the selected period."
+              <TextBlock Text="Invoice tax and supplier-issued credit/debit notes in the selected period. Internal return debit notes do not change this summary."
                          FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
             </StackPanel>
             <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
@@ -109,12 +127,12 @@
                          FontWeight="SemiBold" HorizontalAlignment="Right" />
               <Separator Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" />
             </Grid>
-            <TextBlock Text="*Simple output less purchase tax from recorded invoices only. This is not a GST return or tax payable calculation; eligibility, reversals, credits, and statutory rules are not included."
+            <TextBlock Text="*Simple output tax less recorded purchase tax after supplier-issued notes. This is not a GST return or tax payable calculation; eligibility, reversals, credits, and statutory rules are not included."
                        FontSize="11" Foreground="#8A5A00" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 
-        <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="18">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Grid.Column="1" Background="White" CornerRadius="12" Padding="18">
           <StackPanel Spacing="12">
             <StackPanel Spacing="4">
               <TextBlock Text="Inventory snapshot" FontSize="18" FontWeight="SemiBold" />
@@ -151,17 +169,17 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="No products currently have stock." IsVisible="{Binding !HasInventory}"
+            <TextBlock TextWrapping="Wrap" Text="No products currently have stock." IsVisible="{Binding !HasInventory}"
                        FontSize="11" Foreground="#526079" />
           </StackPanel>
         </Border>
       </Grid>
 
-      <Border Background="White" CornerRadius="10" Padding="18">
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="18">
         <StackPanel Spacing="10">
           <StackPanel Spacing="4">
-            <TextBlock Text="Sales and purchase activity" FontSize="18" FontWeight="SemiBold" />
-            <TextBlock Text="Latest 20 invoices for the selected period. Balances are invoice totals less the amount paid at entry."
+            <TextBlock Text="Business activity" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="Latest 20 invoices, supplier notes, and expenses in the selected period. Purchase balances include saved notes; supplier balances above include all periods."
                        FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
           </StackPanel>
           <Grid ColumnDefinitions="0.9*,0.8*,1.2*,1.5*,1*,1*,1*" Margin="0,0,0,4">
@@ -178,7 +196,7 @@
               <DataTemplate x:DataType="vm:AccountActivityRow">
                 <Grid ColumnDefinitions="0.9*,0.8*,1.2*,1.5*,1*,1*,1*" Margin="0,4">
                   <TextBlock Grid.Column="0" Text="{Binding DateLabel}" FontSize="11" />
-                  <TextBlock Grid.Column="1" Text="{Binding Type}" FontSize="11" />
+                  <TextBlock Grid.Column="1" Text="{Binding Type}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Type}" FontSize="11" />
                   <TextBlock Grid.Column="2" Text="{Binding Reference}" FontSize="11" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="3" Text="{Binding PartyName}" FontSize="11" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="4" Text="{Binding Total, StringFormat='{}{0:N2}'}"
@@ -193,7 +211,7 @@
           </ItemsControl>
           <TextBlock Text="No invoices found for this period." IsVisible="{Binding !HasRecentActivity}"
                      Foreground="#526079" Margin="0,8" />
-          <TextBlock Text="This overview is based on invoice-level amount-paid fields. A true cash/bank book, later payment allocation, expenses, and posted ledgers are not yet recorded in the app."
+          <TextBlock Text="Cash movement uses invoice payments and recorded expenses. Supplier notes adjust balances but do not record cash refunds. Later payments, refunds, and a full cash/bank book remain separate workflows."
                      FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
         </StackPanel>
       </Border>

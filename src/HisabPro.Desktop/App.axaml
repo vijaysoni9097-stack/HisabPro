@@ -1,8 +1,13 @@
-<Application xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="HisabPro.Desktop.App"
-             RequestedThemeVariant="Light">
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HisabPro.Desktop.App" Name="HisabPro" RequestedThemeVariant="Light">
+  <Application.Resources>
+    <ResourceDictionary>
+      <Color x:Key="SystemAccentColor">#0F766E</Color>
+      <ResourceDictionary.MergedDictionaries><ResourceInclude Source="avares://HisabPro.Desktop/Themes/Controls.axaml" /></ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://HisabPro.Desktop/Themes/Workspace.axaml" />
   </Application.Styles>
 </Application>

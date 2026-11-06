@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:HisabPro.Desktop.Controls"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels" xmlns:purchase="using:HisabPro.Core.Purchasing"
+             x:Class="HisabPro.Desktop.Controls.SupplierNotesView" x:DataType="vm:SupplierNotesViewModel">
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+    <Border Background="#EAF6F3" CornerRadius="12" Padding="14,10">
+      <TextBlock Text="{Binding PendingCreditLabel}" Foreground="#0F766E" FontWeight="SemiBold" />
+    </Border>
+    <StackPanel Grid.Row="1" Spacing="6">
+      <Border Classes="error" IsVisible="{Binding HasError}"><TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" /></Border>
+      <Border Classes="success" IsVisible="{Binding HasStatus}"><TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" /></Border>
+      <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+    </StackPanel>
+    <Grid Grid.Row="2" ColumnDefinitions="0.95*,1.15*" ColumnSpacing="14" IsEnabled="{Binding !IsBusy}">
+      <Border Classes="card">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <StackPanel Margin="16" Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBlock Text="Supplier notes" Classes="section-title" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" /></Grid>
+            <TextBox Text="{Binding SearchText}" Watermark="Search supplier or document" />
+          </StackPanel>
+          <Grid Grid.Row="1">
+            <ListBox ItemsSource="{Binding RecentNotes}" SelectedItem="{Binding SelectedNote}" BorderThickness="0"
+                     Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate><DataTemplate x:DataType="vm:SupplierNoteRow">
+                <Border BorderBrush="#EEF2F7" BorderThickness="0,0,0,1" Padding="8,10">
+                  <StackPanel Spacing="5">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"><TextBlock Text="{Binding Number}" FontWeight="SemiBold" />
+                      <TextBlock Grid.Column="1" Text="{Binding Total, StringFormat='{}{0:N2}'}" FontWeight="SemiBold" /></Grid>
+                    <TextBlock Text="{Binding Supplier}" TextTrimming="CharacterEllipsis" FontSize="12" />
+                    <TextBlock Text="{Binding Type}" Classes="muted" />
+                    <TextBlock Text="{Binding Status}" FontSize="10" Foreground="#0F766E" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding DateLabel}" Classes="muted" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="No supplier notes yet. Select a purchase on the right to start."
+                       Margin="20" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="{Binding HasNoNotes}" />
+          </Grid>
+          <Border Grid.Row="2" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" IsVisible="{Binding HasSelectedNote}">
+            <ScrollViewer MaxHeight="230"><StackPanel Margin="16" Spacing="7">
+              <TextBlock Text="{Binding SelectedNote.PurchaseNumber}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding SelectedNote.Reference}" Classes="muted" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SelectedNote.Reason}" FontSize="12" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SelectedNote.BalanceChange, StringFormat='Supplier balance change: {0:N2}'}" FontSize="12" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding SelectedNote.Note.Lines}">
+                <ItemsControl.ItemTemplate><DataTemplate x:DataType="purchase:SupplierNoteLine">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,3">
+                    <TextBlock Text="{Binding ItemName}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Quantity, StringFormat='{}{0:0.####} returned'}" FontSize="11" />
+                  </Grid>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel></ScrollViewer>
+          </Border>
+        </Grid>
+      </Border>
+      <Border Grid.Column="1" Classes="card">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border Padding="14" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
+            <WrapPanel>
+              <Button Content="Return stock" Classes="pill" Classes.active="{Binding IsReturnMode}" Command="{Binding ShowReturnsCommand}" Margin="0,0,8,0" />
+              <Button Content="Supplier credit / debit" Classes="pill" Classes.active="{Binding IsAdjustmentMode}" Command="{Binding ShowSupplierNotesCommand}" />
+            </WrapPanel>
+          </Border>
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14" Margin="16">
+              <StackPanel Spacing="6"><TextBlock Text="Original purchase *" Classes="field-label" />
+                <ComboBox ItemsSource="{Binding Purchases}" SelectedItem="{Binding SelectedPurchase}" PlaceholderText="Select purchase &amp; supplier" />
+                <TextBlock Text="{Binding BalanceHint}" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="6"><TextBlock Text="Document date *" Classes="field-label" />
+                <controls:DateField SelectedDate="{Binding NoteDate}" HorizontalAlignment="Stretch" /></StackPanel>
+              <StackPanel Spacing="12" IsVisible="{Binding IsReturnMode}">
+                <TextBlock Text="Enter quantities going back to this supplier. Leave other items at zero."
+                           Classes="muted" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding ReturnLines}">
+                  <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:SupplierReturnLineViewModel">
+                    <Border Background="#F7F9FC" CornerRadius="10" Padding="12" Margin="0,0,0,10">
+                      <StackPanel Spacing="7">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Availability}" Classes="muted" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                          <NumericUpDown Value="{Binding Quantity}" Minimum="0" Maximum="{Binding Remaining}" FormatString="0.####" />
+                          <TextBlock Grid.Column="1" Text="{Binding EstimatedAmount, StringFormat='{}{0:N2}'}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="No stock lines remain returnable on this purchase." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding HasNoReturnLines}" />
+                <TextBlock Text="{Binding ReturnTotal, StringFormat='Estimated return total: {0:N2}'}" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Posting creates an internal return debit note, removes stock, and reduces the supplier balance. Add the supplier's credit note when it arrives."
+                           Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="12" IsVisible="{Binding IsAdjustmentMode}">
+                <StackPanel Spacing="6"><TextBlock Text="Document type *" Classes="field-label" />
+                  <ComboBox ItemsSource="{Binding NoteTypes}" SelectedItem="{Binding SelectedNoteType}" /></StackPanel>
+                <StackPanel Spacing="6" IsVisible="{Binding IsSupplierCredit}">
+                  <TextBlock Text="Match to an existing return" Classes="field-label" />
+                  <ComboBox ItemsSource="{Binding ReturnOptions}" SelectedItem="{Binding SelectedReturn}" />
+                </StackPanel>
+                <StackPanel Spacing="6"><TextBlock Text="Supplier document number *" Classes="field-label" />
+                  <TextBox Text="{Binding SupplierReference}" Watermark="Number printed on the supplier's note" MaxLength="80" /></StackPanel>
+                <TextBlock Text="The amounts below must match the supplier document. Linked return credits copy the original return value and do not move stock or reduce the balance again."
+                           Classes="muted" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10" IsEnabled="{Binding CanEnterAmounts}">
+                  <StackPanel Spacing="6"><TextBlock Text="Taxable / net amount" Classes="field-label" />
+                    <NumericUpDown Value="{Binding TaxableAmount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="IGST" Classes="field-label" />
+                    <NumericUpDown Value="{Binding IgstAmount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
+                  <StackPanel Grid.Row="1" Spacing="6"><TextBlock Text="CGST" Classes="field-label" />
+                    <NumericUpDown Value="{Binding CgstAmount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
+                  <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6"><TextBlock Text="SGST" Classes="field-label" />
+                    <NumericUpDown Value="{Binding SgstAmount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding AdjustmentTotal, StringFormat='Note total: {0:N2}'}" FontSize="16" FontWeight="SemiBold" />
+              </StackPanel>
+              <StackPanel Spacing="6"><TextBlock Text="Reason *" Classes="field-label" />
+                <TextBox Text="{Binding Reason}" Watermark="e.g. Damaged goods, wrong item, price adjustment"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" MaxLength="1000" /></StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+          <Border Grid.Row="2" Padding="16" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0">
+            <Button Content="{Binding SaveButtonText}" Classes="primary" Command="{Binding SaveCommand}" HorizontalAlignment="Left" />
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

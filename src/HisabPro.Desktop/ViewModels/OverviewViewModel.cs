@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HisabPro.Core.Inventory;
+using HisabPro.Core.Purchasing;
 using HisabPro.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -32,8 +33,22 @@ public sealed record OverviewStockAlert(
 public partial class OverviewViewModel : ObservableObject
 {
     private readonly Func<string, Task> navigateAsync;
+    private readonly Func<HisabProDbContext> createDatabase;
+    private bool dateRangeInitialized;
+    private bool resetDateRange;
+    [ObservableProperty] private DateTime? fromDate;
+    [ObservableProperty] private DateTime? toDate;
+    [ObservableProperty] private bool isBusy;
+    [ObservableProperty] private decimal expenseTotal;
+    [ObservableProperty] private decimal supplierCreditAvailable;
 
-    public OverviewViewModel(Func<string, Task> navigateAsync) => this.navigateAsync = navigateAsync;
+    public OverviewViewModel(Func<string, Task> navigateAsync)
+        : this(navigateAsync, () => new HisabProDbContext(LocalDatabase.CreateOptions())) { }
+    public OverviewViewModel(Func<string, Task> navigateAsync, Func<HisabProDbContext> createDatabase)
+    {
+        this.navigateAsync = navigateAsync;
+        this.createDatabase = createDatabase;
+    }
 
     [ObservableProperty]
     private string businessName = "Your business";
@@ -83,11 +98,13 @@ public partial class OverviewViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        if (IsBusy) return;
+        IsBusy = true;
         ErrorMessage = string.Empty;
         StatusMessage = string.Empty;
         try
         {
-            await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+            await using var database = createDatabase();
             var settings = await database.BusinessConfigurations
                 .AsNoTracking()
                 .SingleOrDefaultAsync(configuration => configuration.Id == 1);
@@ -98,13 +115,37 @@ public partial class OverviewViewModel : ObservableObject
                     : "Your business";
 
             var today = DateTime.Today;
-            var startMonth = settings?.FinancialYearStartMonth ?? 4;
+            var startMonth = settings?.FinancialYearStartMonth is >= 1 and <= 12
+                ? settings.FinancialYearStartMonth : 4;
             var localStart = today.Month >= startMonth
                 ? new DateTime(today.Year, startMonth, 1)
                 : new DateTime(today.Year - 1, startMonth, 1);
-            var startUtc = DateTime.SpecifyKind(localStart, DateTimeKind.Local).ToUniversalTime();
-            var endUtc = DateTime.SpecifyKind(localStart.AddYears(1), DateTimeKind.Local).ToUniversalTime();
-            PeriodLabel = $"Financial year · {localStart:dd MMM yyyy} – {localStart.AddYears(1).AddDays(-1):dd MMM yyyy}";
+            if (resetDateRange || (!dateRangeInitialized && FromDate is null && ToDate is null))
+            {
+                FromDate = localStart;
+                ToDate = localStart.AddYears(1).AddDays(-1);
+            }
+            dateRangeInitialized = true;
+            resetDateRange = false;
+            if (FromDate is null || ToDate is null)
+            {
+                ErrorMessage = "Choose both From and To dates, then select Apply dates.";
+                return;
+            }
+            var from = FromDate.Value.Date;
+            var to = ToDate.Value.Date;
+            if (from > to)
+            {
+                ErrorMessage = "From date must be on or before To date.";
+                return;
+            }
+            if (to == DateTime.MaxValue.Date)
+            {
+                ErrorMessage = "Choose a To date earlier than 31 Dec 9999.";
+                return;
+            }
+            var startUtc = DateTime.SpecifyKind(from, DateTimeKind.Local).ToUniversalTime();
+            var endUtc = DateTime.SpecifyKind(to.AddDays(1), DateTimeKind.Local).ToUniversalTime();
 
             var sales = await database.SalesInvoices
                 .AsNoTracking()
@@ -125,6 +166,7 @@ public partial class OverviewViewModel : ObservableObject
                 .OrderByDescending(invoice => invoice.PurchasedAtUtc)
                 .Select(invoice => new
                 {
+                    invoice.Id,
                     invoice.PurchasedAtUtc,
                     invoice.PurchaseNumber,
                     invoice.SupplierName,
@@ -133,10 +175,22 @@ public partial class OverviewViewModel : ObservableObject
                 })
                 .ToListAsync();
 
+            var allPurchases = await database.PurchaseInvoices.AsNoTracking().ToListAsync();
+            var allNotes = await database.SupplierNotes.AsNoTracking().Include(note => note.PurchaseInvoice).ToListAsync();
+            var periodNotes = allNotes.Where(note => note.DocumentDateUtc >= startUtc && note.DocumentDateUtc < endUtc).ToList();
+            var expenses = await database.BusinessExpenses.AsNoTracking()
+                .Where(expense => !expense.IsVoided && expense.PaidAtUtc >= startUtc && expense.PaidAtUtc < endUtc).ToListAsync();
+            var payments = await database.CustomerPayments.AsNoTracking()
+                .Where(payment => payment.ReceivedAtUtc >= startUtc && payment.ReceivedAtUtc < endUtc).ToListAsync();
+            var supplierBalances = SupplierBalances.Calculate(allPurchases, allNotes);
+            var changesByInvoice = allNotes.GroupBy(note => note.PurchaseInvoiceId)
+                .ToDictionary(group => group.Key, group => group.Sum(note => note.PayableChange));
+            SupplierCreditAvailable = supplierBalances.Sum(balance => Math.Max(0, -balance.Balance));
+            ExpenseTotal = expenses.Sum(expense => expense.Amount);
             SalesTotal = sales.Sum(invoice => invoice.GrandTotal);
             Receivables = sales.Sum(invoice => Math.Max(0, invoice.GrandTotal - invoice.AmountPaid));
-            PurchaseTotal = purchases.Sum(invoice => invoice.GrandTotal);
-            Payables = purchases.Sum(invoice => Math.Max(0, invoice.GrandTotal - invoice.AmountPaid));
+            PurchaseTotal = purchases.Sum(invoice => invoice.GrandTotal) + periodNotes.Sum(note => note.PayableChange);
+            Payables = supplierBalances.Sum(balance => Math.Max(0, balance.Balance));
 
             var products = await database.Products
                 .AsNoTracking()
@@ -190,7 +244,13 @@ public partial class OverviewViewModel : ObservableObject
                     invoice.PurchaseNumber,
                     invoice.SupplierName,
                     invoice.GrandTotal,
-                    Math.Max(0, invoice.GrandTotal - invoice.AmountPaid))))
+                    invoice.GrandTotal - invoice.AmountPaid + changesByInvoice.GetValueOrDefault(invoice.Id))))
+                .Concat(periodNotes.Select(note => new OverviewActivityRow(note.DocumentDateUtc, note.KindLabel,
+                    note.NoteNumber, note.PurchaseInvoice!.SupplierName, note.TotalAmount, note.PayableChange)))
+                .Concat(expenses.Select(expense => new OverviewActivityRow(expense.PaidAtUtc, "Expense",
+                    expense.ExpenseNumber, expense.Payee, expense.Amount, 0)))
+                .Concat(payments.Select(payment => new OverviewActivityRow(payment.ReceivedAtUtc, "Customer payment",
+                    payment.PaymentNumber, payment.CustomerName, payment.AmountReceived, 0)))
                 .OrderByDescending(row => row.OccurredAtUtc)
                 .Take(8)
                 .ToList();
@@ -202,6 +262,9 @@ public partial class OverviewViewModel : ObservableObject
 
             OnPropertyChanged(nameof(HasRecentActivity));
             OnPropertyChanged(nameof(HasLowStockProducts));
+            var prefix = from == localStart && to == localStart.AddYears(1).AddDays(-1)
+                ? "Financial year" : "Selected period";
+            PeriodLabel = $"{prefix} · {from:dd MMM yyyy} – {to:dd MMM yyyy}";
         }
         catch (SqliteException exception)
         {
@@ -211,6 +274,18 @@ public partial class OverviewViewModel : ObservableObject
         {
             ErrorMessage = $"Could not load the business overview: {exception.Message}";
         }
+        finally { IsBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task ApplyDateRangeAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private async Task ThisFinancialYearAsync()
+    {
+        if (IsBusy) return;
+        resetDateRange = true;
+        await LoadAsync();
     }
 
     [RelayCommand]
@@ -233,8 +308,11 @@ public partial class OverviewViewModel : ObservableObject
     private async Task ManageProductsAsync() => await navigateAsync("Products & stock");
 
     [RelayCommand]
-    private async Task ManagePartiesAsync() => await navigateAsync("Customers & suppliers");
+    private async Task ManagePartiesAsync() => await navigateAsync("Suppliers");
 
     [RelayCommand]
     private async Task OpenReportsAsync() => await navigateAsync("Accounts & reports");
+
+    [RelayCommand]
+    private async Task OpenExpensesAsync() => await navigateAsync("Expenses");
 }

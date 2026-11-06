@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels" x:Class="HisabPro.Desktop.Controls.SalesInvoiceDetailsView"
+             x:DataType="vm:SalesInvoiceDetailsViewModel">
+  <UserControl.KeyBindings><KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" /></UserControl.KeyBindings>
+  <Grid RowDefinitions="Auto,*" RowSpacing="14" Background="#F5F7FA">
+    <Border Classes="card" Padding="18">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Spacing="5">
+          <TextBlock Text="{Binding InvoiceNumber}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <WrapPanel><TextBlock Text="{Binding InvoiceDate}" Classes="muted" Margin="0,0,12,0" /><TextBlock Text="{Binding PaymentStatus}" Foreground="#0F766E" FontWeight="SemiBold" FontSize="12" /></WrapPanel>
+        </StackPanel>
+        <Button Name="BackToInvoiceHistory" Grid.Column="1" Content="← Back to bills" Command="{Binding CloseCommand}" VerticalAlignment="Center" FontSize="12" />
+      </Grid>
+    </Border>
+    <ScrollViewer Name="InvoiceDetailsScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="14" Margin="0,0,3,3">
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="10">
+            <TextBlock Text="{Binding CustomerName}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PhoneNumber}" Classes="muted" />
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowCurrentCustomerCredit}"><TextBlock Text="Credit available for the next bill" Classes="muted" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{Binding CurrentCustomerCreditBalance, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Foreground="#0F766E" FontWeight="SemiBold" /></Grid>
+            <Expander Header="GST &amp; billing details">
+              <StackPanel Spacing="10" Margin="0,10,0,0">
+                <WrapPanel>
+                  <StackPanel Spacing="5" Width="180" Margin="0,0,12,10"><TextBlock Text="Customer GSTIN" Classes="field-label" /><TextBlock Text="{Binding CustomerGstin}" TextWrapping="Wrap" /></StackPanel>
+                  <StackPanel Spacing="5" Width="150" Margin="0,0,12,10"><TextBlock Text="Business state code" Classes="field-label" /><TextBlock Text="{Binding SellerStateCode}" /></StackPanel>
+                  <StackPanel Spacing="5" Width="150" Margin="0,0,12,10"><TextBlock Text="Place of supply code" Classes="field-label" /><TextBlock Text="{Binding PlaceOfSupplyStateCode}" /></StackPanel>
+                  <StackPanel Spacing="5" Width="180" Margin="0,0,12,10"><TextBlock Text="Payment method when billed" Classes="field-label" /><TextBlock Text="{Binding PaymentMethodLabel}" /></StackPanel>
+                </WrapPanel>
+                <TextBlock Text="{Binding PriceBasis}" Classes="muted" />
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Items on this bill" Classes="section-title" />
+            <ItemsControl ItemsSource="{Binding Items}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:InvoiceItemDetails">
+              <Border Background="#FAFBFD" BorderBrush="#E8EDF2" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,0,0,8">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><TextBlock Text="{Binding ItemName}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{Binding LineTotal, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" FontSize="16" FontWeight="SemiBold" /></Grid>
+                  <TextBlock Text="{Binding QuantityAndRate}" FontSize="13" />
+                  <TextBlock Text="{Binding ChargesSummary}" IsVisible="{Binding HasCharges}" Classes="muted" />
+                  <Expander Header="Item details" IsVisible="{Binding HasMoreDetails}">
+                    <StackPanel Spacing="8" Margin="0,10,0,0">
+                      <TextBlock Text="{Binding HsnLabel}" Classes="muted" />
+                      <TextBlock Text="{Binding TaxableAmount, StringFormat='Amount before GST: {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" />
+                      <WrapPanel><TextBlock Text="{Binding CgstAmount, StringFormat='CGST {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" Margin="0,0,16,5" /><TextBlock Text="{Binding SgstAmount, StringFormat='SGST {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" Margin="0,0,16,5" /><TextBlock Text="{Binding IgstAmount, StringFormat='IGST {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" Margin="0,0,16,5" /></WrapPanel>
+                    </StackPanel>
+                  </Expander>
+                </StackPanel>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <TextBlock Text="Item details were not recorded for this older bill." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasItems}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="13">
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Bill total" FontSize="17" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding GrandTotal, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" FontSize="21" FontWeight="SemiBold" /></Grid>
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasCreditApplied}"><TextBlock Text="Customer credit used" Classes="muted" /><TextBlock Name="InvoiceCreditDeduction" Grid.Column="1" Text="{Binding CreditDeduction, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Foreground="#0F766E" FontWeight="SemiBold" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Payments received" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding PaymentDeduction, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Foreground="#0F766E" FontWeight="SemiBold" /></Grid>
+            <Border BorderBrush="#E8EDF2" BorderThickness="0,1,0,0" Padding="0,12,0,0"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="Still to pay" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding BalanceDue, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Foreground="#B45309" FontWeight="SemiBold" /></Grid></Border>
+            <TextBlock Text="{Binding PaymentSummary}" FontSize="12" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PaymentDateSummary}" Classes="muted" TextWrapping="Wrap" />
+            <Expander Header="Discount &amp; GST breakup">
+              <StackPanel Spacing="10" Margin="0,10,0,0">
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Amount before GST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding TaxableAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Discount already included" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding DiscountAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="CGST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding CgstAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="SGST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding SgstAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="IGST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding IgstAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Total GST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding TotalGst, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18" IsVisible="{Binding HasCreditCreated}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Money saved for the next purchase" Classes="section-title" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding CreditExplanation}" Classes="muted" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Extra money kept as credit" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding CreditCreatedBalance, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Foreground="#0F766E" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Used to pay other bills" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding CreditUsedElsewhere, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Available for the next bill" Classes="muted" /><TextBlock Name="InvoiceRemainingCredit" Grid.Column="1" Text="{Binding CreditBalance, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Foreground="#0F766E" FontWeight="SemiBold" /></Grid>
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18" IsVisible="{Binding HasOtherInvoiceAdjustments}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Money used on other bills" Classes="section-title" />
+            <TextBlock Text="These payments belong to the bills shown below. They are not extra items on this bill." Classes="muted" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding OtherInvoiceAdjustments}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:InvoiceAdjustmentDetails">
+              <Border BorderBrush="#EDF1F5" BorderThickness="0,0,0,1" Padding="0,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Spacing="7">
+                    <TextBlock Text="{Binding InvoiceNumber}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding DateLabel}" Classes="muted" />
+                    <Button Content="{Binding InvoiceLabel}" Command="{Binding OpenInvoiceCommand}" HorizontalAlignment="Left" FontSize="12" Padding="10,6" MinHeight="30" />
+                    <Expander Header="Receipt details"><TextBlock Text="{Binding Reference}" Classes="muted" TextWrapping="Wrap" Margin="0,10,0,0" /></Expander>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding DisplayAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Foreground="#0F766E" FontWeight="SemiBold" />
+                </Grid>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="12">
+            <TextBlock Text="How this bill was paid" Classes="section-title" />
+            <ItemsControl ItemsSource="{Binding Payments}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:InvoicePaymentDetails">
+              <Border BorderBrush="#EDF1F5" BorderThickness="0,0,0,1" Padding="0,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Spacing="7">
+                    <TextBlock Text="{Binding PaymentTitle}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding DateLabel}" Classes="muted" />
+                    <Button Content="{Binding RelatedInvoiceLabel}" Command="{Binding OpenInvoiceCommand}" IsVisible="{Binding HasRelatedInvoice}" HorizontalAlignment="Left" FontSize="12" Padding="10,6" MinHeight="30" />
+                    <Expander Header="Receipt details"><StackPanel Spacing="8" Margin="0,10,0,0"><TextBlock Text="{Binding Reference}" Classes="muted" /><TextBlock Text="{Binding Description}" Classes="muted" TextWrapping="Wrap" /></StackPanel></Expander>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding DisplayAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" FontWeight="SemiBold" Foreground="#0F766E" />
+                </Grid>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <TextBlock Text="No payment has been received for this bill yet." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasPayments}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

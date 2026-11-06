@@ -13,11 +13,12 @@ public partial class MainWindowViewModel : ObservableObject
     private static readonly IReadOnlyDictionary<string, string> SectionDescriptions =
         new Dictionary<string, string>
         {
-            ["Overview"] = "Choose a section from the navigation to begin setting up your business.",
+            ["Overview"] = "Your sales, purchases, expenses, and stock at a glance.",
             ["Products & stock"] = "Manage products, category-specific attributes, units, and stock movements.",
             ["Sales & billing"] = "Create sales invoices, record payments, and manage GST billing.",
+            ["Expenses"] = "Record freight, salaries, gifts, and other business payments.",
             ["Purchases"] = "Record supplier purchases, purchase returns, and related payments.",
-            ["Customers & suppliers"] = "Maintain party details, ledgers, and outstanding balances.",
+            ["Suppliers"] = "Maintain supplier contact and tax details.",
             ["Accounts & reports"] = "Review business accounts, tax summaries, and management reports.",
             ["Business settings"] = "Configure your business profile and invoice preferences.",
             ["Backup settings"] = "Choose where automatic and manual business data backups are stored.",
@@ -45,7 +46,10 @@ public partial class MainWindowViewModel : ObservableObject
     private bool isPurchases;
 
     [ObservableProperty]
-    private bool isCustomersSuppliers;
+    private bool isExpenses;
+
+    [ObservableProperty]
+    private bool isSuppliers;
 
     [ObservableProperty]
     private bool isAccountsReports;
@@ -75,7 +79,7 @@ public partial class MainWindowViewModel : ObservableObject
     private bool isWhatsAppSettings;
 
     [ObservableProperty]
-    private bool isSystemSettingsExpanded = true;
+    private bool isSystemSettingsExpanded;
 
     [ObservableProperty]
     private string username = string.Empty;
@@ -109,7 +113,8 @@ public partial class MainWindowViewModel : ObservableObject
     public SalesViewModel Sales { get; } = new();
     public ProductStockViewModel ProductStock { get; } = new();
     public PurchasesViewModel Purchases { get; } = new();
-    public CustomersAndSuppliersViewModel CustomersAndSuppliers { get; } = new();
+    public ExpensesViewModel Expenses { get; } = new();
+    public SuppliersViewModel Suppliers { get; } = new();
     public AccountsReportsViewModel AccountsReports { get; } = new();
     public BusinessSettingsViewModel BusinessSettings { get; } = new();
     public BackupImportViewModel BackupImport { get; } = new();
@@ -243,7 +248,8 @@ public partial class MainWindowViewModel : ObservableObject
         IsSales = section == "Sales & billing";
         IsProducts = section == "Products & stock";
         IsPurchases = section == "Purchases";
-        IsCustomersSuppliers = section == "Customers & suppliers";
+        IsExpenses = section == "Expenses";
+        IsSuppliers = section == "Suppliers";
         IsAccountsReports = section == "Accounts & reports";
         IsBusinessSettings = section == "Business settings";
         IsBackupSettings = section == "Backup settings";
@@ -251,7 +257,7 @@ public partial class MainWindowViewModel : ObservableObject
         BackupImport.SetViewMode(IsBackupSettings, IsRestoreImport);
         IsLicenseAndRecovery = section == "License & recovery";
         IsWhatsAppSettings = section == "WhatsApp settings";
-        IsDashboard = !IsSales && !IsProducts && !IsPurchases && !IsCustomersSuppliers &&
+        IsDashboard = !IsSales && !IsProducts && !IsPurchases && !IsExpenses && !IsSuppliers &&
                       !IsAccountsReports && !IsBusinessSettings && !IsBackupSettings && !IsRestoreImport &&
                       !IsLicenseAndRecovery && !IsWhatsAppSettings;
         if (IsSales)
@@ -266,9 +272,13 @@ public partial class MainWindowViewModel : ObservableObject
         {
             await Purchases.LoadAsync();
         }
-        else if (IsCustomersSuppliers)
+        else if (IsExpenses)
         {
-            await CustomersAndSuppliers.LoadAsync();
+            await Expenses.LoadAsync();
+        }
+        else if (IsSuppliers)
+        {
+            await Suppliers.LoadAsync();
         }
         else if (IsAccountsReports)
         {

@@ -17,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/HisabPro.Core/HisabPro.Core.csproj" />
+    <ProjectReference Include="../../src/HisabPro.Desktop/HisabPro.Desktop.csproj" />
     <ProjectReference Include="../../src/HisabPro.Infrastructure/HisabPro.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

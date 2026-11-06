@@ -33,7 +33,14 @@ public sealed record ProductStockRow(
     bool IsActive,
     string AttributesSummary)
 {
-    public bool IsLowStock => ReorderLevel > 0 && StockOnHand <= ReorderLevel;
+    public bool IsLowStock => IsActive && ReorderLevel > 0 && StockOnHand <= ReorderLevel;
+    public bool IsArchived => !IsActive;
+    public bool HasAttributes => !string.IsNullOrWhiteSpace(AttributesSummary);
+    public string StockStatus => !IsActive ? "Archived"
+        : StockOnHand <= 0 ? "Out of stock"
+        : IsLowStock ? "Low stock" : "In stock";
+    public string StockDisplay => $"{StockOnHand:0.####} {UnitCode}";
+    public string CatalogDetail => $"{Sku} · {CategoryName}";
 }
 
 public partial class ProductAttributeFieldViewModel : ObservableObject
@@ -63,13 +70,77 @@ public partial class ProductAttributeFieldViewModel : ObservableObject
     private string value;
 }
 
+public sealed record StockHistoryRow(string Date, string Type, string Quantity, string Note);
+
 public partial class ProductStockViewModel : ObservableObject
 {
+    private readonly Func<HisabProDbContext> createDatabase;
+    private readonly Func<bool> canWrite;
+    private Dictionary<int, Product> productDetails = [];
+    private Dictionary<int, List<StockMovement>> productMovements = [];
+    private int? editingProductId;
+    private bool synchronizingSelection;
+    private bool loadingForm;
+    private string formBaseline = string.Empty;
+    private ProductStockRow? pendingProduct;
+    private bool pendingNewProduct;
+
+    public ProductStockViewModel() : this(
+        () => new HisabProDbContext(LocalDatabase.CreateOptions()),
+        () => LicenseRuntime.CanWrite)
+    {
+    }
+
+    public ProductStockViewModel(Func<HisabProDbContext> createDatabase, Func<bool> canWrite)
+    {
+        this.createDatabase = createDatabase;
+        this.canWrite = canWrite;
+        formBaseline = CaptureFormState();
+        PropertyChanged += (_, args) =>
+        {
+            if (!loadingForm && args.PropertyName is nameof(ProductName) or nameof(Sku) or
+                nameof(Barcode) or nameof(Description) or nameof(BaseUnitCode) or nameof(HsnSac) or
+                nameof(GstRatePercent) or nameof(PurchasePrice) or nameof(SellingPrice) or
+                nameof(ReorderLevel) or nameof(OpeningStock) or nameof(SelectedCategory))
+            {
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        };
+    }
+
+    [ObservableProperty]
+    private bool isBusy;
+
+    [ObservableProperty]
+    private ProductStockRow? editedProduct;
+
+    [ObservableProperty]
+    private bool canEditBaseUnit = true;
+
+    [ObservableProperty]
+    private string navigationMessage = string.Empty;
+
+    public bool HasPendingNavigation => NavigationMessage.Length > 0;
+    public bool HasUnsavedChanges => formBaseline != CaptureFormState();
+    public bool CanAdjustStock => EditedProduct?.IsActive == true;
+    public bool HasStockHistory => StockHistory.Count > 0;
+    public string ProductListSummary => $"{FilteredProducts.Count} of {Products.Count} items";
+    public int OutOfStockCount => Products.Count(row => row.IsActive && row.StockOnHand <= 0);
+    public ObservableCollection<StockHistoryRow> StockHistory { get; } = [];
+
+    partial void OnNavigationMessageChanged(string value) => OnPropertyChanged(nameof(HasPendingNavigation));
+
+    partial void OnEditedProductChanged(ProductStockRow? value)
+    {
+        OnPropertyChanged(nameof(CanAdjustStock));
+        OnPropertyChanged(nameof(ProductActiveActionText));
+    }
+
     [ObservableProperty]
     private string searchText = string.Empty;
 
     [ObservableProperty]
-    private string selectedFilter = "All items";
+    private string selectedFilter = "Active items";
 
     [ObservableProperty]
     private ProductCategoryOption? selectedCategory;
@@ -123,9 +194,6 @@ public partial class ProductStockViewModel : ObservableObject
     private bool isEditingCategory;
 
     [ObservableProperty]
-    private string adjustmentProductSearch = string.Empty;
-
-    [ObservableProperty]
     private ProductStockRow? adjustmentProduct;
 
     [ObservableProperty]
@@ -147,9 +215,6 @@ public partial class ProductStockViewModel : ObservableObject
     private bool showCategoryEditor;
 
     [ObservableProperty]
-    private bool showLowStockOnly;
-
-    [ObservableProperty]
     private int totalProductCount;
 
     [ObservableProperty]
@@ -161,9 +226,8 @@ public partial class ProductStockViewModel : ObservableObject
     public ObservableCollection<ProductStockRow> Products { get; } = [];
     public ObservableCollection<ProductStockRow> FilteredProducts { get; } = [];
     public ObservableCollection<ProductCategoryOption> Categories { get; } = [];
-    public ObservableCollection<ProductStockRow> AdjustmentProducts { get; } = [];
     public ObservableCollection<ProductAttributeFieldViewModel> AttributeFields { get; } = [];
-    public ObservableCollection<string> ProductFilters { get; } = ["All items", "Low stock", "Inactive"];
+    public ObservableCollection<string> ProductFilters { get; } = ["Active items", "All items", "Low stock", "Out of stock", "Archived"];
 
     public bool HasNoProducts => FilteredProducts.Count == 0;
     public bool HasAttributeFields => AttributeFields.Count > 0;
@@ -176,15 +240,14 @@ public partial class ProductStockViewModel : ObservableObject
     public bool IsNewProduct => !IsEditing;
     public string ProductFormTitle => IsEditing ? "Edit product" : "Add product";
     public string SaveProductButtonText => IsEditing ? "Save changes" : "Create product";
-    public string ProductActiveActionText => SelectedStockItem?.IsActive == true
-        ? "Archive selected product"
-        : "Activate selected product";
+    public string ProductActiveActionText => EditedProduct?.IsActive == true
+        ? "Archive product"
+        : "Restore product";
 
     partial void OnSearchTextChanged(string value) => ApplyFilters();
 
     partial void OnSelectedFilterChanged(string value)
     {
-        ShowLowStockOnly = value == "Low stock";
         ApplyFilters();
     }
 
@@ -198,9 +261,10 @@ public partial class ProductStockViewModel : ObservableObject
     partial void OnSelectedCategoryChanged(ProductCategoryOption? value)
     {
         OnPropertyChanged(nameof(HasSelectedCategory));
-        if (!IsEditing)
+        if (!loadingForm)
         {
-            LoadCategoryAttributes(value, null);
+            // Rebuild fields during both creation and editing, retaining matching values.
+            LoadCategoryAttributes(value, SerializeAttributeValues());
         }
     }
 
@@ -218,14 +282,27 @@ public partial class ProductStockViewModel : ObservableObject
     partial void OnIsEditingCategoryChanged(bool value) =>
         OnPropertyChanged(nameof(CategorySaveButtonText));
 
-    partial void OnSelectedStockItemChanged(ProductStockRow? value)
+    partial void OnSelectedStockItemChanged(ProductStockRow? oldValue, ProductStockRow? newValue)
     {
         OnPropertyChanged(nameof(HasSelectedProduct));
-        OnPropertyChanged(nameof(ProductActiveActionText));
-        if (value is not null)
+        if (synchronizingSelection || newValue is null || newValue.Id == editingProductId)
         {
-            AdjustmentProduct = value.IsActive ? value : null;
+            return;
         }
+
+        if (HasUnsavedChanges)
+        {
+            pendingProduct = newValue;
+            pendingNewProduct = false;
+            NavigationMessage = "Save this product or discard your changes to continue.";
+            synchronizingSelection = true;
+            SelectedStockItem = oldValue;
+            synchronizingSelection = false;
+            return;
+        }
+
+        ClearMessages();
+        LoadProductForm(newValue);
     }
 
     partial void OnAdjustmentProductChanged(ProductStockRow? value) =>
@@ -238,6 +315,8 @@ public partial class ProductStockViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        if (IsBusy) return;
+        IsBusy = true;
         ErrorMessage = string.Empty;
         try
         {
@@ -251,106 +330,86 @@ public partial class ProductStockViewModel : ObservableObject
         {
             ErrorMessage = $"Could not load products: {exception.Message}";
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private async Task LoadDataAsync()
     {
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
-        var selectedCategoryId = SelectedCategory?.Id;
-        var categories = await database.ProductCategories
-            .AsNoTracking()
+        await using var database = createDatabase();
+        var categories = await database.ProductCategories.AsNoTracking()
             .OrderBy(category => category.Name)
-            .Select(category => new ProductCategoryOption(
-                category.Id,
-                category.Name,
-                category.AttributeDefinitionsJson))
+            .Select(category => new ProductCategoryOption(category.Id, category.Name, category.AttributeDefinitionsJson))
             .ToListAsync();
+        var products = await database.Products.AsNoTracking().Include(product => product.Category)
+            .OrderBy(product => product.Name).ToListAsync();
+        var movements = await database.StockMovements.AsNoTracking().ToListAsync();
+        productDetails = products.ToDictionary(product => product.Id);
+        productMovements = movements.GroupBy(movement => movement.ProductId)
+            .ToDictionary(group => group.Key, group => group.ToList());
+        var rows = products.Select(product => new ProductStockRow(
+            product.Id, product.Name, product.Sku, product.Category!.Name, product.BaseUnitCode,
+            product.Barcode, product.SellingPrice, product.GstRatePercent, product.ReorderLevel,
+            StockBalance.Calculate(productMovements.GetValueOrDefault(product.Id) ?? []),
+            product.IsActive, FormatAttributes(product.AttributesJson))).ToList();
 
+        var hadUnsavedChanges = HasUnsavedChanges;
+        var selectedCategoryId = SelectedCategory?.Id;
+        var managedCategoryId = SelectedManagedCategory?.Id;
+        var attributes = SerializeAttributeValues();
+        loadingForm = true;
         Categories.Clear();
-        SelectedManagedCategory = null;
-        foreach (var category in categories)
-        {
-            Categories.Add(category);
-        }
+        foreach (var category in categories) Categories.Add(category);
+        SelectedCategory = Categories.FirstOrDefault(category => category.Id == selectedCategoryId)
+            ?? (selectedCategoryId is null && IsNewProduct ? FindGeneralCategory() : null);
+        SelectedManagedCategory = Categories.FirstOrDefault(category => category.Id == managedCategoryId);
+        LoadCategoryAttributes(SelectedCategory, attributes);
+        loadingForm = false;
         CategoryCount = categories.Count;
 
-        var products = await database.Products
-            .AsNoTracking()
-            .OrderBy(product => product.Name)
-            .Select(product => new
-            {
-                product.Id,
-                product.Name,
-                product.Sku,
-                CategoryName = product.Category!.Name,
-                product.BaseUnitCode,
-                product.Barcode,
-                product.SellingPrice,
-                product.GstRatePercent,
-                product.ReorderLevel,
-                product.AttributesJson,
-                product.IsActive
-            })
-            .ToListAsync();
-
-        var productIds = products.Select(product => product.Id).ToArray();
-        var movements = await database.StockMovements
-            .AsNoTracking()
-            .Where(movement => productIds.Contains(movement.ProductId))
-            .ToListAsync();
-
-        var rows = products.Select(product =>
-        {
-            var balance = StockBalance.Calculate(movements.Where(movement => movement.ProductId == product.Id));
-            return new ProductStockRow(
-                product.Id,
-                product.Name,
-                product.Sku,
-                product.CategoryName,
-                product.BaseUnitCode,
-                product.Barcode,
-                product.SellingPrice,
-                product.GstRatePercent,
-                product.ReorderLevel,
-                balance,
-                product.IsActive,
-                FormatAttributes(product.AttributesJson));
-        }).ToList();
-
         Products.Clear();
-        foreach (var row in rows)
-        {
-            Products.Add(row);
-        }
-
-        if (SelectedStockItem is not null)
-        {
-            SelectedStockItem = rows.FirstOrDefault(row => row.Id == SelectedStockItem.Id);
-        }
-
-        if (AdjustmentProduct is not null)
-        {
-            AdjustmentProduct = rows.FirstOrDefault(row =>
-                row.Id == AdjustmentProduct.Id && row.IsActive);
-        }
-
+        foreach (var row in rows) Products.Add(row);
         TotalProductCount = rows.Count(row => row.IsActive);
-        LowStockCount = rows.Count(row => row.IsActive && row.ReorderLevel > 0 && row.StockOnHand <= row.ReorderLevel);
-        if (!IsEditing)
-        {
-            SelectedCategory = selectedCategoryId is int categoryId
-                ? Categories.FirstOrDefault(category => category.Id == categoryId)
-                : null;
-        }
-        UpdateAdjustmentProducts();
+        LowStockCount = rows.Count(row => row.IsLowStock);
+        OnPropertyChanged(nameof(OutOfStockCount));
+        UpdateEditedStock();
         ApplyFilters();
+        if (!hadUnsavedChanges && IsNewProduct) MarkFormSaved();
+        else OnPropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    private ProductCategoryOption? FindGeneralCategory() => Categories.FirstOrDefault(category =>
+        string.Equals(category.Name, "General", StringComparison.OrdinalIgnoreCase));
+
+    private void UpdateEditedStock()
+    {
+        EditedProduct = Products.FirstOrDefault(row => row.Id == editingProductId);
+        AdjustmentProduct = EditedProduct?.IsActive == true ? EditedProduct : null;
+        var movements = editingProductId is int id
+            ? productMovements.GetValueOrDefault(id) ?? [] : [];
+        CanEditBaseUnit = movements.Count == 0;
+        StockHistory.Clear();
+        foreach (var movement in movements.OrderByDescending(item => item.OccurredAtUtc)
+                     .ThenByDescending(item => item.Id).Take(20))
+        {
+            var quantity = StockBalance.Calculate([movement]);
+            StockHistory.Add(new StockHistoryRow(
+                movement.OccurredAtUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm"),
+                movement.Type.ToString(),
+                $"{quantity:+0.####;-0.####;0} {movement.BaseUnitCode}",
+                movement.Notes ?? movement.Reference));
+        }
+        OnPropertyChanged(nameof(HasStockHistory));
     }
 
     [RelayCommand]
     private async Task SaveCategoryAsync()
     {
+        if (IsBusy) return;
         ClearMessages();
-        if (!LicenseRuntime.CanWrite)
+        if (!canWrite())
         {
             ErrorMessage = LicenseRuntime.ReadOnlyMessage;
             return;
@@ -368,7 +427,8 @@ public partial class ProductStockViewModel : ObservableObject
             ErrorMessage = parseError;
             return;
         }
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        await using var database = createDatabase();
+        IsBusy = true;
         try
         {
             var currentCategoryId = IsEditingCategory ? SelectedManagedCategory?.Id : null;
@@ -400,10 +460,11 @@ public partial class ProductStockViewModel : ObservableObject
             await database.SaveChangesAsync();
             var savedCategoryId = category.Id;
             var wasEditing = currentCategoryId is not null;
-            await LoadAsync();
+            await LoadDataAsync();
             SelectedManagedCategory = Categories.FirstOrDefault(item => item.Id == savedCategoryId);
             SelectedCategory = Categories.FirstOrDefault(category =>
                 string.Equals(category.Name, categoryName, StringComparison.OrdinalIgnoreCase));
+            ShowCategoryEditor = false;
             StatusMessage = $"Category “{categoryName}” {(wasEditing ? "updated" : "created")}.";
         }
         catch (DbUpdateException exception)
@@ -418,6 +479,10 @@ public partial class ProductStockViewModel : ObservableObject
         {
             ErrorMessage = $"Could not save category: {exception.Message}";
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -425,14 +490,17 @@ public partial class ProductStockViewModel : ObservableObject
     {
         ClearMessages();
         SelectedManagedCategory = null;
+        CategoryEditorName = string.Empty;
+        CategoryEditorAttributes = string.Empty;
+        IsEditingCategory = false;
     }
-
 
     [RelayCommand]
     private async Task SaveProductAsync()
     {
+        if (IsBusy) return;
         ClearMessages();
-        if (!LicenseRuntime.CanWrite)
+        if (!canWrite())
         {
             ErrorMessage = LicenseRuntime.ReadOnlyMessage;
             return;
@@ -448,12 +516,24 @@ public partial class ProductStockViewModel : ObservableObject
             .Where(field => !string.IsNullOrWhiteSpace(field.Value))
             .ToDictionary(field => field.Name, field => field.Value.Trim(), StringComparer.OrdinalIgnoreCase);
 
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        await using var database = createDatabase();
+        IsBusy = true;
         try
         {
             await using var transaction = await database.Database.BeginTransactionAsync();
-            var currentProductId = IsEditing ? SelectedStockItem?.Id : null;
-            var normalizedSku = Sku.Trim().ToUpperInvariant();
+            var currentProductId = editingProductId;
+            var wasEditing = currentProductId is not null;
+            var itemCode = Sku.Trim();
+            if (itemCode.Length == 0)
+            {
+                var nextNumber = (await database.Products.MaxAsync(item => (int?)item.Id) ?? 0) + 1;
+                do
+                {
+                    itemCode = $"ITEM-{nextNumber++:D4}";
+                }
+                while (await database.Products.AnyAsync(item => item.Sku.ToUpper() == itemCode));
+            }
+            var normalizedSku = itemCode.ToUpperInvariant();
             var hasDuplicateSku = await database.Products.AnyAsync(item =>
                 item.Sku.ToUpper() == normalizedSku &&
                 (currentProductId == null || item.Id != currentProductId));
@@ -477,30 +557,49 @@ public partial class ProductStockViewModel : ObservableObject
                 }
             }
 
-            Product product;
-            if (IsEditing && SelectedStockItem is not null)
+            var categoryId = SelectedCategory?.Id;
+            if (categoryId is null)
             {
-                product = await database.Products.SingleAsync(item => item.Id == SelectedStockItem.Id);
-                product.CategoryId = SelectedCategory!.Id;
+                var general = await database.ProductCategories.FirstOrDefaultAsync(category => category.Name.ToLower() == "general");
+                if (general is null)
+                {
+                    general = new ProductCategory { Name = "General" };
+                    database.ProductCategories.Add(general);
+                    await database.SaveChangesAsync();
+                }
+                categoryId = general.Id;
+            }
+
+            Product product;
+            if (currentProductId is int productId)
+            {
+                product = await database.Products.SingleAsync(item => item.Id == productId);
+                if (!string.Equals(product.BaseUnitCode, BaseUnitCode.Trim(), StringComparison.Ordinal) &&
+                    await database.StockMovements.AnyAsync(movement => movement.ProductId == productId))
+                {
+                    ErrorMessage = "The unit cannot be changed after stock transactions have been recorded.";
+                    return;
+                }
+                product.CategoryId = categoryId.Value;
                 product.Name = ProductName.Trim();
-                product.Sku = Sku.Trim();
+                product.Sku = itemCode;
                 product.Barcode = EmptyToNull(Barcode);
                 product.Description = EmptyToNull(Description);
                 product.BaseUnitCode = BaseUnitCode.Trim();
                 product.AttributesJson = JsonSerializer.Serialize(attributes);
                 product.HsnSac = EmptyToNull(HsnSac);
                 product.GstRatePercent = GstRatePercent;
-                product.PurchasePrice = purchasePrice;
-                product.SellingPrice = sellingPrice;
+                product.PurchasePrice = PurchasePrice;
+                product.SellingPrice = SellingPrice;
                 product.ReorderLevel = ReorderLevel;
             }
             else
             {
                 product = new Product
                 {
-                    CategoryId = SelectedCategory!.Id,
+                    CategoryId = categoryId.Value,
                     Name = ProductName.Trim(),
-                    Sku = Sku.Trim(),
+                    Sku = itemCode,
                     Barcode = EmptyToNull(Barcode),
                     Description = EmptyToNull(Description),
                     BaseUnitCode = BaseUnitCode.Trim(),
@@ -516,7 +615,7 @@ public partial class ProductStockViewModel : ObservableObject
 
             await database.SaveChangesAsync();
 
-            if (!IsEditing && OpeningStock > 0)
+            if (!wasEditing && OpeningStock > 0)
             {
                 database.StockMovements.Add(new StockMovement
                 {
@@ -532,10 +631,16 @@ public partial class ProductStockViewModel : ObservableObject
             await database.SaveChangesAsync();
             await transaction.CommitAsync();
             var savedName = ProductName.Trim();
-            var wasEditing = IsEditing;
-            ResetProductForm();
+            await LoadDataAsync();
+            var savedRow = Products.Single(row => row.Id == product.Id);
+            LoadProductForm(savedRow);
+            if (!wasEditing)
+            {
+                SearchText = string.Empty;
+                SelectedFilter = "Active items";
+            }
+            SelectRowInList(savedRow);
             StatusMessage = $"Product “{savedName}” {(wasEditing ? "updated" : "created")}.";
-            await LoadAsync();
         }
         catch (DbUpdateException exception)
         {
@@ -549,52 +654,52 @@ public partial class ProductStockViewModel : ObservableObject
         {
             ErrorMessage = $"Could not save product: {exception.Message}";
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
-    [RelayCommand]
-    private async Task EditProductAsync(ProductStockRow? row)
+    private void LoadProductForm(ProductStockRow row)
     {
-        ClearMessages();
-        if (row is null)
-        {
-            return;
-        }
+        if (!productDetails.TryGetValue(row.Id, out var product)) return;
+        loadingForm = true;
+        editingProductId = product.Id;
+        IsEditing = true;
+        SelectedCategory = Categories.FirstOrDefault(category => category.Id == product.CategoryId);
+        ProductName = product.Name;
+        Sku = product.Sku;
+        Barcode = product.Barcode ?? string.Empty;
+        Description = product.Description ?? string.Empty;
+        BaseUnitCode = product.BaseUnitCode;
+        HsnSac = product.HsnSac ?? string.Empty;
+        GstRatePercent = product.GstRatePercent;
+        PurchasePrice = product.PurchasePrice;
+        SellingPrice = product.SellingPrice;
+        ReorderLevel = product.ReorderLevel;
+        OpeningStock = 0;
+        StockAdjustmentQuantity = 0;
+        StockAdjustmentNote = string.Empty;
+        LoadCategoryAttributes(SelectedCategory, product.AttributesJson);
+        UpdateEditedStock();
+        loadingForm = false;
+        MarkFormSaved();
+        CancelProductNavigation();
+    }
 
-        try
-        {
-            await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
-            var product = await database.Products.AsNoTracking().SingleAsync(item => item.Id == row.Id);
-            IsEditing = true;
-            SelectedStockItem = row;
-            SelectedCategory = Categories.FirstOrDefault(category => category.Id == product.CategoryId);
-            ProductName = product.Name;
-            Sku = product.Sku;
-            Barcode = product.Barcode ?? string.Empty;
-            Description = product.Description ?? string.Empty;
-            BaseUnitCode = product.BaseUnitCode;
-            HsnSac = product.HsnSac ?? string.Empty;
-            GstRatePercent = product.GstRatePercent;
-            PurchasePrice = product.PurchasePrice;
-            SellingPrice = product.SellingPrice;
-            ReorderLevel = product.ReorderLevel;
-            OpeningStock = 0;
-            LoadCategoryAttributes(SelectedCategory, product.AttributesJson);
-        }
-        catch (InvalidOperationException exception)
-        {
-            ErrorMessage = $"Could not load product for editing: {exception.Message}";
-        }
-        catch (SqliteException exception)
-        {
-            ErrorMessage = $"Could not load product for editing: {exception.Message}";
-        }
+    private void SelectRowInList(ProductStockRow? row)
+    {
+        synchronizingSelection = true;
+        SelectedStockItem = row is not null && FilteredProducts.Contains(row) ? row : null;
+        synchronizingSelection = false;
     }
 
     [RelayCommand]
     private async Task SetProductActiveAsync(ProductStockRow? row)
     {
+        if (IsBusy) return;
         ClearMessages();
-        if (!LicenseRuntime.CanWrite)
+        if (!canWrite())
         {
             ErrorMessage = LicenseRuntime.ReadOnlyMessage;
             return;
@@ -604,14 +709,20 @@ public partial class ProductStockViewModel : ObservableObject
             return;
         }
 
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        await using var database = createDatabase();
+        IsBusy = true;
         try
         {
+            if (HasUnsavedChanges)
+            {
+                ErrorMessage = "Save or discard product changes before changing its status.";
+                return;
+            }
             var product = await database.Products.SingleAsync(item => item.Id == row.Id);
             product.IsActive = !product.IsActive;
             await database.SaveChangesAsync();
             StatusMessage = $"Product “{product.Name}” {(product.IsActive ? "activated" : "archived")}.";
-            await LoadAsync();
+            await LoadDataAsync();
         }
         catch (DbUpdateException exception)
         {
@@ -625,15 +736,25 @@ public partial class ProductStockViewModel : ObservableObject
         {
             ErrorMessage = $"Could not update product status: {exception.Message}";
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task RecordStockAdjustmentAsync()
     {
+        if (IsBusy) return;
         ClearMessages();
-        if (!LicenseRuntime.CanWrite)
+        if (!canWrite())
         {
             ErrorMessage = LicenseRuntime.ReadOnlyMessage;
+            return;
+        }
+        if (HasUnsavedChanges)
+        {
+            ErrorMessage = "Save or discard product changes before adjusting stock.";
             return;
         }
         if (AdjustmentProduct is null)
@@ -648,19 +769,19 @@ public partial class ProductStockViewModel : ObservableObject
             return;
         }
 
-        if (AdjustmentProduct.StockOnHand + StockAdjustmentQuantity < 0)
-        {
-            ErrorMessage = $"This adjustment would make stock negative. Current stock: {AdjustmentProduct.StockOnHand} {AdjustmentProduct.UnitCode}.";
-            return;
-        }
-
         var row = AdjustmentProduct;
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        await using var database = createDatabase();
 
+        IsBusy = true;
         try
         {
             await using var transaction = await database.Database.BeginTransactionAsync();
             var product = await database.Products.SingleAsync(item => item.Id == row.Id);
+            if (!product.IsActive)
+            {
+                ErrorMessage = "Restore this product before adjusting its stock.";
+                return;
+            }
             var currentBalance = StockBalance.Calculate(await database.StockMovements
                 .Where(movement => movement.ProductId == product.Id)
                 .ToListAsync());
@@ -687,7 +808,7 @@ public partial class ProductStockViewModel : ObservableObject
             StatusMessage = $"Stock adjusted for “{product.Name}”.";
             StockAdjustmentQuantity = 0;
             StockAdjustmentNote = string.Empty;
-            await LoadAsync();
+            await LoadDataAsync();
         }
         catch (DbUpdateException exception)
         {
@@ -701,6 +822,10 @@ public partial class ProductStockViewModel : ObservableObject
         {
             ErrorMessage = $"Could not record stock adjustment: {exception.Message}";
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -710,7 +835,41 @@ public partial class ProductStockViewModel : ObservableObject
     private void StartNewProduct()
     {
         ClearMessages();
+        if (IsBusy) return;
+        if (HasUnsavedChanges)
+        {
+            pendingProduct = null;
+            pendingNewProduct = true;
+            NavigationMessage = "Save this product or discard your changes to create a new item.";
+            return;
+        }
         ResetProductForm();
+    }
+
+    [RelayCommand]
+    private void DiscardProductChanges()
+    {
+        if (IsBusy) return;
+        var target = pendingProduct;
+        var startNew = pendingNewProduct;
+        CancelProductNavigation();
+        ClearMessages();
+        if (startNew) ResetProductForm();
+        else if (target is not null)
+        {
+            LoadProductForm(target);
+            SelectRowInList(target);
+        }
+        else if (EditedProduct is not null) LoadProductForm(EditedProduct);
+        else ResetProductForm();
+    }
+
+    [RelayCommand]
+    private void CancelProductNavigation()
+    {
+        pendingProduct = null;
+        pendingNewProduct = false;
+        NavigationMessage = string.Empty;
     }
 
     [RelayCommand]
@@ -719,27 +878,21 @@ public partial class ProductStockViewModel : ObservableObject
         ShowCategoryEditor = !ShowCategoryEditor;
         if (ShowCategoryEditor)
         {
-            SelectedManagedCategory = null;
+            StartNewCategory();
         }
     }
 
     private bool ValidateProduct(out string message)
     {
-        if (SelectedCategory is null)
-        {
-            message = "Create or select a product category first.";
-            return false;
-        }
-
         if (string.IsNullOrWhiteSpace(ProductName) || ProductName.Trim().Length > 200)
         {
             message = "Enter a product name up to 200 characters.";
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(Sku) || Sku.Trim().Length > 80)
+        if (Sku.Trim().Length > 80)
         {
-            message = "Enter a unique SKU up to 80 characters.";
+            message = "Item code must be 80 characters or fewer. Leave it blank to generate one.";
             return false;
         }
 
@@ -777,7 +930,7 @@ public partial class ProductStockViewModel : ObservableObject
             return false;
         }
 
-        var definitions = ReadDefinitions(SelectedCategory.AttributeDefinitionsJson);
+        var definitions = ReadDefinitions(SelectedCategory?.AttributeDefinitionsJson ?? "[]");
         foreach (var definition in definitions)
         {
             var field = AttributeFields.FirstOrDefault(attribute =>
@@ -838,12 +991,10 @@ public partial class ProductStockViewModel : ObservableObject
         foreach (var definition in ReadDefinitions(category.AttributeDefinitionsJson))
         {
             values.TryGetValue(definition.Name, out var value);
-            AttributeFields.Add(new ProductAttributeFieldViewModel(
-                definition.Name,
-                definition.DataType,
-                value,
-                definition.IsRequired,
-                definition.Options));
+            var field = new ProductAttributeFieldViewModel(definition.Name, definition.DataType,
+                value, definition.IsRequired, definition.Options);
+            field.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasUnsavedChanges));
+            AttributeFields.Add(field);
         }
 
         OnPropertyChanged(nameof(AttributeFields));
@@ -854,60 +1005,35 @@ public partial class ProductStockViewModel : ObservableObject
     {
         var search = SearchText.Trim();
         var result = Products.Where(row =>
-        {
-            if (SelectedFilter == "Inactive" && row.IsActive)
+            (SelectedFilter switch
             {
-                return false;
-            }
+                "Active items" => row.IsActive,
+                "Low stock" => row.IsLowStock,
+                "Out of stock" => row.IsActive && row.StockOnHand <= 0,
+                "Archived" => !row.IsActive,
+                _ => true
+            }) &&
+            (search.Length == 0 || row.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+             row.Sku.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+             row.CategoryName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+             row.AttributesSummary.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+             (row.Barcode?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false))).ToList();
 
-            if (SelectedFilter != "Inactive" && !row.IsActive)
-            {
-                return false;
-            }
-
-            if (ShowLowStockOnly && !row.IsLowStock)
-            {
-                return false;
-            }
-
-            return search.Length == 0 ||
-                   row.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                   row.Sku.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                   row.CategoryName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                   (row.Barcode?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false);
-        }).ToList();
-
+        synchronizingSelection = true;
         FilteredProducts.Clear();
-        foreach (var product in result)
-        {
-            FilteredProducts.Add(product);
-        }
-
+        foreach (var product in result) FilteredProducts.Add(product);
+        SelectedStockItem = result.FirstOrDefault(row => row.Id == editingProductId);
+        synchronizingSelection = false;
         OnPropertyChanged(nameof(HasNoProducts));
-        UpdateAdjustmentProducts();
+        OnPropertyChanged(nameof(ProductListSummary));
     }
-
-    private void UpdateAdjustmentProducts()
-    {
-        var search = AdjustmentProductSearch.Trim();
-        var rows = Products.Where(row => row.IsActive &&
-                                         (search.Length == 0 ||
-                                          row.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                                          row.Sku.Contains(search, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
-        AdjustmentProducts.Clear();
-        foreach (var product in rows)
-        {
-            AdjustmentProducts.Add(product);
-        }
-    }
-
-    partial void OnAdjustmentProductSearchChanged(string value) => UpdateAdjustmentProducts();
 
     private void ResetProductForm()
     {
+        loadingForm = true;
+        editingProductId = null;
         IsEditing = false;
-        SelectedStockItem = null;
+        SelectRowInList(null);
         ProductName = string.Empty;
         Sku = string.Empty;
         Barcode = string.Empty;
@@ -919,8 +1045,30 @@ public partial class ProductStockViewModel : ObservableObject
         SellingPrice = 0;
         ReorderLevel = 0;
         OpeningStock = 0;
-        SelectedCategory = null;
+        SelectedCategory = FindGeneralCategory();
         LoadCategoryAttributes(SelectedCategory, null);
+        StockAdjustmentQuantity = 0;
+        StockAdjustmentNote = string.Empty;
+        UpdateEditedStock();
+        loadingForm = false;
+        MarkFormSaved();
+        CancelProductNavigation();
+    }
+
+    private string SerializeAttributeValues() => JsonSerializer.Serialize(AttributeFields
+        .ToDictionary(field => field.Name, field => field.Value, StringComparer.OrdinalIgnoreCase));
+
+    private string CaptureFormState() => JsonSerializer.Serialize(new
+    {
+        ProductName, Sku, Barcode, Description, BaseUnitCode, HsnSac, GstRatePercent,
+        PurchasePrice, SellingPrice, ReorderLevel, OpeningStock, CategoryId = SelectedCategory?.Id,
+        Attributes = SerializeAttributeValues()
+    });
+
+    private void MarkFormSaved()
+    {
+        formBaseline = CaptureFormState();
+        OnPropertyChanged(nameof(HasUnsavedChanges));
     }
 
     private void ClearMessages()

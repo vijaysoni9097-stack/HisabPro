@@ -6,18 +6,18 @@
   <ScrollViewer>
     <StackPanel Spacing="16">
       <StackPanel Spacing="4">
-        <TextBlock Text="License &amp; recovery" FontSize="26" FontWeight="Bold" />
+        <TextBlock Text="License &amp; recovery" FontSize="22" FontWeight="Bold" />
         <TextBlock Text="{Binding LicenseMessage}" FontSize="13" Foreground="#526079"
                    TextWrapping="Wrap" />
       </StackPanel>
 
-      <Border Background="White" CornerRadius="10" Padding="20">
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
           <TextBlock Text="This installation" FontSize="18" FontWeight="SemiBold" />
           <TextBlock Text="Share this installation ID with HisabPro support when requesting a license or renewal file."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBox Text="{Binding InstallationId}" IsReadOnly="True" />
-          <Button Content="Import or renew signed license"
+          <Button Classes="primary" Content="Import or renew signed license"
                   Command="{Binding ImportLicenseCommand}"
                   Background="#0F766E" Foreground="White" Padding="12,9"
                   HorizontalAlignment="Left" />
@@ -26,7 +26,7 @@
         </StackPanel>
       </Border>
 
-      <Border Background="White" CornerRadius="10" Padding="20">
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
           <TextBlock Text="Owner account recovery" FontSize="18" FontWeight="SemiBold" />
           <TextBlock Text="Contact HisabPro support with this installation ID. After verifying ownership, support can send a signed, single-use recovery file."
@@ -44,7 +44,7 @@
           <TextBlock Text="Confirm new password" FontSize="12" FontWeight="SemiBold" />
           <TextBox Text="{Binding RecoveryPasswordConfirmation}" PasswordChar="●"
                    Watermark="Enter password again" />
-          <Button Content="Reset owner credentials"
+          <Button Classes="primary" Content="Reset owner credentials"
                   Command="{Binding CompleteOwnerRecoveryCommand}"
                   IsEnabled="{Binding HasValidRecoveryFile}"
                   Background="#0F766E" Foreground="White" Padding="12,9"

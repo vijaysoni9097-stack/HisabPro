@@ -1,159 +1,110 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:HisabPro.Desktop.ViewModels"
-             x:Class="HisabPro.Desktop.Controls.OverviewView"
-             x:DataType="vm:OverviewViewModel">
-  <ScrollViewer>
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels" xmlns:controls="using:HisabPro.Desktop.Controls" x:Class="HisabPro.Desktop.Controls.OverviewView" x:DataType="vm:OverviewViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Spacing="18">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <StackPanel Grid.Column="0" Spacing="4">
-          <TextBlock Text="{Binding Greeting}" FontSize="13" Foreground="#526079" />
-          <TextBlock Text="{Binding BusinessName}" FontSize="28" FontWeight="Bold" />
-          <TextBlock Text="{Binding PeriodLabel}" FontSize="13" Foreground="#526079" />
-        </StackPanel>
-        <Button Grid.Column="1" Content="Refresh overview" Command="{Binding RefreshCommand}"
-                VerticalAlignment="Center" Padding="16,9" />
+        <StackPanel Spacing="5"><TextBlock Text="{Binding Greeting}" Classes="muted" /><TextBlock Text="{Binding BusinessName}" FontSize="24" FontWeight="SemiBold" LetterSpacing="-0.3" /><TextBlock Text="{Binding PeriodLabel}" Classes="muted" TextWrapping="Wrap" /></StackPanel>
+        <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" VerticalAlignment="Center" IsEnabled="{Binding !IsBusy}" />
       </Grid>
-
-      <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"
-                 IsVisible="{Binding HasError}" />
-      <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
-                 IsVisible="{Binding HasStatus}" />
-
-      <UniformGrid Columns="4">
-        <Border Background="White" CornerRadius="10" Padding="17" Margin="0,0,9,0">
-          <StackPanel Spacing="5">
-            <TextBlock Text="Sales this year" FontSize="12" Foreground="#526079" />
-            <TextBlock Text="{Binding SalesTotal, StringFormat='{}{0:N2}'}" FontSize="21" FontWeight="Bold" />
-            <TextBlock Text="Saved sales invoices" FontSize="11" Foreground="#526079" />
-          </StackPanel>
-        </Border>
-        <Border Background="White" CornerRadius="10" Padding="17" Margin="3,0,6,0">
-          <StackPanel Spacing="5">
-            <TextBlock Text="Customer receivables" FontSize="12" Foreground="#526079" />
-            <TextBlock Text="{Binding Receivables, StringFormat='{}{0:N2}'}" FontSize="21"
-                       FontWeight="Bold" Foreground="#B45309" />
-            <TextBlock Text="Unpaid invoice balances" FontSize="11" Foreground="#526079" />
-          </StackPanel>
-        </Border>
-        <Border Background="White" CornerRadius="10" Padding="17" Margin="6,0,3,0">
-          <StackPanel Spacing="5">
-            <TextBlock Text="Purchases this year" FontSize="12" Foreground="#526079" />
-            <TextBlock Text="{Binding PurchaseTotal, StringFormat='{}{0:N2}'}" FontSize="21" FontWeight="Bold" />
-            <TextBlock Text="Saved purchase invoices" FontSize="11" Foreground="#526079" />
-          </StackPanel>
-        </Border>
-        <Border Background="White" CornerRadius="10" Padding="17" Margin="9,0,0,0">
-          <StackPanel Spacing="5">
-            <TextBlock Text="Supplier payables" FontSize="12" Foreground="#526079" />
-            <TextBlock Text="{Binding Payables, StringFormat='{}{0:N2}'}" FontSize="21"
-                       FontWeight="Bold" Foreground="#B45309" />
-            <TextBlock Text="Unpaid purchase balances" FontSize="11" Foreground="#526079" />
-          </StackPanel>
-        </Border>
-      </UniformGrid>
-
-      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-        <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="18">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Grid.Column="0" Spacing="3">
-                <TextBlock Text="Stock to watch" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding LowStockCount, StringFormat='{}{0} items at or below reorder level'}"
-                           FontSize="11" Foreground="#526079" />
-              </StackPanel>
-              <Button Grid.Column="1" Content="View stock" Command="{Binding ManageProductsCommand}"
-                      VerticalAlignment="Center" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding LowStockProducts}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:OverviewStockAlert">
-                  <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                      <TextBlock Text="{Binding ProductName}" FontSize="12" FontWeight="SemiBold"
-                                 TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Sku}" FontSize="10" Foreground="#526079" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="1" Text="{Binding QuantityLabel}" FontSize="11"
-                               VerticalAlignment="Center" Margin="8,0" Foreground="#B42309" />
-                    <TextBlock Grid.Column="2" Text="{Binding ReorderLevel, StringFormat='{}{0:N2}'}"
-                               FontSize="11" VerticalAlignment="Center" Foreground="#526079" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="No items are currently at or below their reorder levels."
-                       IsVisible="{Binding !HasLowStockProducts}" FontSize="12" Foreground="#526079"
-                       TextWrapping="Wrap" />
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="{Binding ActiveProductCount, StringFormat='{}{0} active catalog products'}"
-                         FontSize="11" Foreground="#526079" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="On-hand quantities use the stock ledger."
-                         FontSize="10" Foreground="#526079" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="18">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Grid.Column="0" Spacing="3">
-                <TextBlock Text="Recent activity" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Text="Latest sales and purchases in this financial year."
-                           FontSize="11" Foreground="#526079" />
-              </StackPanel>
-              <Button Grid.Column="1" Content="Reports" Command="{Binding OpenReportsCommand}"
-                      VerticalAlignment="Center" />
-            </Grid>
-            <Grid ColumnDefinitions="0.8*,0.9*,1.2*,1.4*,Auto" Margin="0,0,0,2">
-              <TextBlock Grid.Column="0" Text="DATE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
-              <TextBlock Grid.Column="1" Text="TYPE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
-              <TextBlock Grid.Column="2" Text="REFERENCE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
-              <TextBlock Grid.Column="3" Text="PARTY" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
-              <TextBlock Grid.Column="4" Text="BALANCE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding RecentActivity}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:OverviewActivityRow">
-                  <Grid ColumnDefinitions="0.8*,0.9*,1.2*,1.4*,Auto" Margin="0,5">
-                    <TextBlock Grid.Column="0" Text="{Binding DateLabel}" FontSize="11" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding DocumentType}" FontSize="11" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="{Binding Reference}" FontSize="11" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="3" Text="{Binding PartyName}" FontSize="11" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="4" Text="{Binding Balance, StringFormat='{}{0:N2}'}"
-                               FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="No saved invoices yet. Start by recording a sale or purchase."
-                       IsVisible="{Binding !HasRecentActivity}" FontSize="12" Foreground="#526079"
-                       TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-      </Grid>
-
-      <Border Background="White" CornerRadius="10" Padding="18">
-        <StackPanel Spacing="12">
-          <StackPanel Spacing="3">
-            <TextBlock Text="Quick actions" FontSize="18" FontWeight="SemiBold" />
-            <TextBlock Text="Jump straight into the tasks you use most."
-                       FontSize="11" Foreground="#526079" />
-          </StackPanel>
-          <UniformGrid Columns="4">
-            <Button Content="Create a sale" Command="{Binding CreateSaleCommand}"
-                    Background="#0F766E" Foreground="White" Padding="14,12" Margin="0,0,8,0" />
-            <Button Content="Record a purchase" Command="{Binding RecordPurchaseCommand}"
-                    Padding="14,12" Margin="3,0,5,0" />
-            <Button Content="Manage products" Command="{Binding ManageProductsCommand}"
-                    Padding="14,12" Margin="5,0,3,0" />
-            <Button Content="Customers &amp; suppliers" Command="{Binding ManagePartiesCommand}"
-                    Padding="14,12" Margin="8,0,0,0" />
-          </UniformGrid>
+      <Border Classes="card" Padding="16">
+        <StackPanel Spacing="6">
+          <WrapPanel IsEnabled="{Binding !IsBusy}">
+            <StackPanel Spacing="6" Width="180" Margin="0,0,12,6">
+              <TextBlock Text="From" Classes="field-label" />
+              <controls:DateField Name="OverviewFromDate" SelectedDate="{Binding FromDate, Mode=TwoWay}" AutomationProperties.Name="Overview from date" />
+            </StackPanel>
+            <StackPanel Spacing="6" Width="180" Margin="0,0,12,6">
+              <TextBlock Text="To" Classes="field-label" />
+              <controls:DateField Name="OverviewToDate" SelectedDate="{Binding ToDate, Mode=TwoWay}" AutomationProperties.Name="Overview to date" />
+            </StackPanel>
+            <Button Content="Apply dates" Classes="primary" Command="{Binding ApplyDateRangeCommand}" VerticalAlignment="Bottom" Margin="0,0,8,6" />
+            <Button Content="This financial year" Classes="subtle" Command="{Binding ThisFinancialYearCommand}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+          </WrapPanel>
+          <TextBlock Text="Select Apply dates to update sales, purchases, expenses and activity. Stock and supplier balances show current values." Classes="muted" TextWrapping="Wrap" />
+          <ProgressBar Height="2" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
         </StackPanel>
       </Border>
+      <Border Classes="error" IsVisible="{Binding HasError}"><TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" /></Border>
+      <Border Classes="success" IsVisible="{Binding HasStatus}"><TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" /></Border>
+      <UniformGrid Columns="3">
+        <Border Classes="card" Padding="18" Margin="0,0,10,10"><StackPanel Spacing="8">
+          <TextBlock Text="Sales" Classes="field-label" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding SalesTotal, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#243247" />
+          <TextBlock Text="Invoices in selected period" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel></Border>
+        <Border Classes="card" Padding="18" Margin="0,0,10,10"><StackPanel Spacing="8">
+          <TextBlock Text="Customer receivables" Classes="field-label" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Receivables, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#B45309" />
+          <TextBlock Text="Unpaid invoices in selected period" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel></Border>
+        <Border Classes="card" Padding="18" Margin="0,0,10,10"><StackPanel Spacing="8">
+          <TextBlock Text="Purchases" Classes="field-label" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PurchaseTotal, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#243247" />
+          <TextBlock Text="After returns and supplier notes" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel></Border>
+        <Border Classes="card" Padding="18" Margin="0,0,10,10"><StackPanel Spacing="8">
+          <TextBlock Text="Supplier payables" Classes="field-label" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Payables, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#B45309" />
+          <TextBlock Text="Current · all saved purchases" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel></Border>
+        <Button Name="OverviewExpensesCard" Command="{Binding OpenExpensesCommand}" Padding="18" Margin="0,0,10,10"
+                Background="White" BorderBrush="#E5EAF0" CornerRadius="12" FontWeight="Normal"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                ToolTip.Tip="Open expenses" AutomationProperties.Name="Open business expenses">
+          <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Text="Business expenses" Classes="field-label" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="→" Foreground="#0F766E" VerticalAlignment="Center" />
+          </Grid>
+          <TextBlock Text="{Binding ExpenseTotal, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#243247" />
+          <TextBlock Text="Payments in selected period" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Button>
+        <Border Classes="card" Padding="18" Margin="0,0,10,10"><StackPanel Spacing="8">
+          <TextBlock Text="Supplier credit" Classes="field-label" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding SupplierCreditAvailable, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#0F766E" />
+          <TextBlock Text="Current available credit balances" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel></Border>
+      </UniformGrid>
+      <Border Classes="card" Padding="18">
+        <StackPanel Spacing="12"><TextBlock Text="Quick actions" Classes="section-title" />
+          <WrapPanel>
+            <Button Content="+ New sale" Classes="primary" Command="{Binding CreateSaleCommand}" Margin="0,0,8,4" />
+            <Button Content="+ New purchase" Command="{Binding RecordPurchaseCommand}" Margin="0,0,8,4" />
+            <Button Content="Manage products" Command="{Binding ManageProductsCommand}" Margin="0,0,8,4" />
+            <Button Content="Manage suppliers" Command="{Binding ManagePartiesCommand}" Margin="0,0,8,4" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBlock Text="Stock to watch" Classes="section-title" VerticalAlignment="Center" /><Button Grid.Column="1" Content="View stock" Classes="subtle" FontSize="11" Command="{Binding ManageProductsCommand}" Padding="8,6" /></Grid>
+            <TextBlock Text="{Binding LowStockCount, StringFormat='{}{0} items at or below reorder level'}" Classes="muted" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding LowStockProducts}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:OverviewStockAlert">
+              <Border BorderBrush="#EDF1F5" BorderThickness="0,0,0,1" Padding="0,10"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Spacing="5"><TextBlock Text="{Binding ProductName}" FontWeight="Medium" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Sku}" Classes="muted" /></StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding QuantityLabel}" Foreground="#B45309" FontWeight="Medium" VerticalAlignment="Center" />
+              </Grid></Border>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <TextBlock Text="Your stock levels look good. No reorder alerts right now." IsVisible="{Binding !HasLowStockProducts}" Classes="muted" TextWrapping="Wrap" Margin="0,8" />
+            <TextBlock Text="{Binding ActiveProductCount, StringFormat='{}{0} active products in your catalog'}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="card" Padding="18">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBlock Text="Recent activity" Classes="section-title" VerticalAlignment="Center" /><Button Grid.Column="1" Content="Reports" Classes="subtle" FontSize="11" Command="{Binding OpenReportsCommand}" Padding="8,6" /></Grid>
+            <TextBlock Text="Latest business activity in selected period" Classes="muted" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding RecentActivity}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:OverviewActivityRow">
+              <Border BorderBrush="#EDF1F5" BorderThickness="0,0,0,1" Padding="0,10"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Spacing="5"><TextBlock Text="{Binding PartyName}" FontWeight="Medium" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Reference}" Classes="muted" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding DocumentType}" FontSize="10" Foreground="#98A2B3" TextTrimming="CharacterEllipsis" /></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="{Binding Total, StringFormat='{}{0:N2}'}" FontWeight="Medium" HorizontalAlignment="Right" /><TextBlock Text="{Binding DateLabel}" Classes="muted" HorizontalAlignment="Right" /></StackPanel>
+              </Grid></Border>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            <TextBlock Text="No activity in the selected period." IsVisible="{Binding !HasRecentActivity}" Classes="muted" TextWrapping="Wrap" Margin="0,8" />
+          </StackPanel>
+        </Border>
+      </Grid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -6,9 +6,9 @@
   <ScrollViewer>
     <StackPanel Spacing="16">
       <StackPanel Spacing="4">
-        <TextBlock Text="Backup settings" FontSize="26" FontWeight="Bold"
+        <TextBlock Text="Backup settings" FontSize="22" FontWeight="Bold"
                    IsVisible="{Binding IsBackupSettings}" />
-        <TextBlock Text="Restore &amp; import" FontSize="26" FontWeight="Bold"
+        <TextBlock Text="Restore &amp; import" FontSize="22" FontWeight="Bold"
                    IsVisible="{Binding IsRestoreImport}" />
         <TextBlock Text="Choose a separate backup folder, schedule automatic backups, and choose how many copies to retain."
                    FontSize="13" Foreground="#526079" TextWrapping="Wrap"
@@ -23,7 +23,7 @@
       <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
                  IsVisible="{Binding HasStatus}" />
 
-      <Border Background="White" CornerRadius="10" Padding="20"
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20"
               IsVisible="{Binding IsBackupSettings}">
         <StackPanel Spacing="12">
           <TextBlock Text="Automatic backup plan" FontSize="18" FontWeight="SemiBold" />
@@ -45,13 +45,13 @@
           </Grid>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Save backup plan" Command="{Binding SaveBackupSettingsCommand}" />
-            <Button Content="Back up now" Command="{Binding BackupNowCommand}"
+            <Button Classes="primary" Content="Back up now" Command="{Binding BackupNowCommand}"
                     Background="#0F766E" Foreground="White" />
           </StackPanel>
         </StackPanel>
       </Border>
 
-      <Border Background="White" CornerRadius="10" Padding="20"
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20"
               IsVisible="{Binding IsRestoreImport}">
         <StackPanel Spacing="12">
           <TextBlock Text="Restore a HisabPro database" FontSize="18" FontWeight="SemiBold" />
@@ -61,13 +61,13 @@
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Choose backup file…" Command="{Binding ChooseBackupFileCommand}" />
-            <Button Content="Restore selected backup" Command="{Binding RestoreBackupCommand}"
+            <Button Classes="primary" Content="Restore selected backup" Command="{Binding RestoreBackupCommand}"
                     Background="#0F766E" Foreground="White" />
           </StackPanel>
         </StackPanel>
       </Border>
 
-      <Border Background="White" CornerRadius="10" Padding="20"
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20"
               IsVisible="{Binding IsRestoreImport}">
         <StackPanel Spacing="12">
           <TextBlock Text="Import CSV data by module" FontSize="18" FontWeight="SemiBold" />
@@ -89,7 +89,7 @@
                      FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Download CSV template" Command="{Binding ExportCsvTemplatesCommand}" />
-            <Button Content="Import CSV" Command="{Binding ImportCsvCommand}"
+            <Button Classes="primary" Content="Import CSV" Command="{Binding ImportCsvCommand}"
                     Background="#0F766E" Foreground="White" />
           </StackPanel>
           <TextBlock Text="Opening stock represents the migration cutoff; importing historical stock movements again can double-count inventory. Dates use ISO 8601 and decimal numbers use a dot."

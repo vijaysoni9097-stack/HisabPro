@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:HisabPro.Desktop.Controls"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels" x:Class="HisabPro.Desktop.Controls.ExpensesView"
+             x:DataType="vm:ExpensesViewModel">
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+      <Border Classes="card" Padding="16,12">
+        <StackPanel Spacing="5"><TextBlock Text="Expenses this month" Classes="muted" />
+          <TextBlock Text="{Binding MonthTotal, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" /></StackPanel>
+      </Border>
+      <Border Grid.Column="1" Classes="card" Padding="16,12">
+        <StackPanel Spacing="5"><TextBlock Text="Freight / transport" Classes="muted" />
+          <TextBlock Text="{Binding FreightTotal, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" Foreground="#0F766E" /></StackPanel>
+      </Border>
+      <Border Grid.Column="2" Classes="card" Padding="16,12">
+        <StackPanel Spacing="5"><TextBlock Text="Employee salaries" Classes="muted" />
+          <TextBlock Text="{Binding SalariesTotal, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" /></StackPanel>
+      </Border>
+    </Grid>
+    <StackPanel Grid.Row="1" Spacing="6">
+      <Border Classes="error" IsVisible="{Binding HasError}"><TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" /></Border>
+      <Border Classes="success" IsVisible="{Binding HasStatus}"><TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" /></Border>
+      <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+    </StackPanel>
+    <Grid Grid.Row="2" ColumnDefinitions="1.1*,*" ColumnSpacing="14" IsEnabled="{Binding !IsBusy}">
+      <Border Classes="card">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <StackPanel Margin="16" Spacing="10">
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Expense history" Classes="section-title" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" /></Grid>
+            <TextBox Text="{Binding SearchText}" Watermark="Search payee, category or reference" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+              <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}" />
+            </Grid>
+            <TextBlock Text="{Binding ListSummary}" Classes="muted" />
+          </StackPanel>
+          <Grid Grid.Row="1">
+            <ListBox ItemsSource="{Binding ExpenseRows}" SelectedItem="{Binding SelectedExpense}" BorderThickness="0"
+                     Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate><DataTemplate x:DataType="vm:ExpenseRow">
+                <Border BorderBrush="#EEF2F7" BorderThickness="0,0,0,1" Padding="8,10">
+                  <StackPanel Spacing="5">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBlock Text="{Binding Payee}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Text="{Binding Amount, StringFormat='{}{0:N2}'}" FontWeight="SemiBold" />
+                    </Grid>
+                    <TextBlock Text="{Binding Category}" Classes="muted" />
+                    <TextBlock Text="{Binding Description}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Number}" Classes="muted" />
+                      <TextBlock Grid.Column="1" Text="{Binding DateLabel}" Classes="muted" /></Grid>
+                  </StackPanel>
+                </Border>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="No expenses match these filters." Classes="muted" Margin="20" TextWrapping="Wrap"
+                       VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding HasNoExpenses}" />
+          </Grid>
+          <Border Grid.Row="2" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" IsVisible="{Binding HasSelectedExpense}">
+            <ScrollViewer MaxHeight="200"><StackPanel Margin="16" Spacing="8">
+              <TextBlock Text="{Binding SelectedExpense.Description}" FontSize="12" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SelectedExpense.PaymentLabel}" Classes="muted" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SelectedExpense.StateLabel}" Classes="muted" TextWrapping="Wrap" />
+              <StackPanel Spacing="8" IsVisible="{Binding CanVoidSelectedExpense}">
+                <TextBox Text="{Binding VoidReason}" Watermark="Reason for voiding this entry" MaxLength="1000" />
+                <Button Content="Void expense" Command="{Binding VoidExpenseCommand}" Classes="danger" HorizontalAlignment="Left" />
+              </StackPanel>
+            </StackPanel></ScrollViewer>
+          </Border>
+        </Grid>
+      </Border>
+      <Border Grid.Column="1" Classes="card">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border Padding="16" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1"><TextBlock Text="Record an expense" Classes="section-title" /></Border>
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14" Margin="16">
+              <TextBlock Text="Record money paid for business costs. Stock purchases belong in Purchases."
+                         Classes="muted" TextWrapping="Wrap" />
+              <StackPanel Spacing="6"><TextBlock Text="Category *" Classes="field-label" />
+                <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" /></StackPanel>
+              <StackPanel Spacing="6"><TextBlock Text="Paid to / employee name *" Classes="field-label" />
+                <TextBox Text="{Binding Payee}" Watermark="Person, employee or business" MaxLength="200" /></StackPanel>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="6"><TextBlock Text="Amount paid *" Classes="field-label" />
+                  <NumericUpDown Value="{Binding Amount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Payment date *" Classes="field-label" />
+                  <controls:DateField SelectedDate="{Binding ExpenseDate}" HorizontalAlignment="Stretch" /></StackPanel>
+              </Grid>
+              <StackPanel Spacing="6"><TextBlock Text="Purpose / salary period *" Classes="field-label" />
+                <TextBox Text="{Binding Description}" Watermark="e.g. October salary, delivery freight, festival gifts"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="76" MaxLength="1000" /></StackPanel>
+              <StackPanel Spacing="6"><TextBlock Text="Paid through *" Classes="field-label" />
+                <ComboBox ItemsSource="{Binding PaymentModes}" SelectedItem="{Binding PaymentMode}" /></StackPanel>
+              <StackPanel Spacing="6"><TextBlock Text="Receipt / transaction reference" Classes="field-label" />
+                <TextBox Text="{Binding PaymentReference}" Watermark="Optional" MaxLength="120" /></StackPanel>
+              <TextBlock Text="Enter the full amount paid. Expense entries do not calculate payroll deductions or GST input credit."
+                         Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+          </ScrollViewer>
+          <Border Grid.Row="2" Padding="16" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0">
+            <Button Content="Record expense" Classes="primary" Command="{Binding SaveExpenseCommand}" HorizontalAlignment="Left" />
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

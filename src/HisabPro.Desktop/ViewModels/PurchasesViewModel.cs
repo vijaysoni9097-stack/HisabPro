@@ -40,7 +40,9 @@ public sealed record RecentPurchaseRow(
     decimal GrandTotal,
     decimal AmountPaid)
 {
-    public decimal BalanceDue => GrandTotal - AmountPaid;
+    public string DateLabel => PurchasedAtUtc.ToLocalTime().ToString("dd MMM yyyy");
+    public decimal Adjustment { get; init; }
+    public decimal BalanceDue => GrandTotal - AmountPaid + Adjustment;
 }
 
 public partial class PurchaseLineViewModel : ObservableObject
@@ -94,6 +96,7 @@ public partial class PurchaseLineViewModel : ObservableObject
     partial void OnProductIdChanged(int? value)
     {
         OnPropertyChanged(nameof(IsCatalogItem));
+        OnPropertyChanged(nameof(StockEffectLabel));
         onChanged(this);
     }
     partial void OnItemNameChanged(string value) => onChanged(this);
@@ -136,6 +139,42 @@ public partial class PurchaseLineViewModel : ObservableObject
 
 public partial class PurchasesViewModel : ObservableObject
 {
+    private readonly Func<HisabProDbContext> createDatabase;
+    private readonly Func<bool> canWrite;
+    public PurchasesViewModel() : this(() => new HisabProDbContext(LocalDatabase.CreateOptions())) { }
+    public PurchasesViewModel(Func<HisabProDbContext> createDatabase, Func<bool>? canWrite = null)
+    {
+        this.createDatabase = createDatabase;
+        this.canWrite = canWrite ?? (() => LicenseRuntime.CanWrite);
+        SupplierNotes = new SupplierNotesViewModel(createDatabase, canWrite);
+    }
+    public SupplierNotesViewModel SupplierNotes { get; }
+    [ObservableProperty] private bool isSupplierNotesTab;
+    [ObservableProperty] private bool isHistoryTab;
+    [ObservableProperty] private bool isBusy;
+    public bool IsInvoicesTab => !IsSupplierNotesTab && !IsHistoryTab;
+    public string LineCountLabel => $"{Lines.Count} {(Lines.Count == 1 ? "item" : "items")}";
+    partial void OnIsSupplierNotesTabChanged(bool value) => OnPropertyChanged(nameof(IsInvoicesTab));
+    partial void OnIsHistoryTabChanged(bool value) => OnPropertyChanged(nameof(IsInvoicesTab));
+    [RelayCommand] private async Task ShowHistoryAsync()
+    {
+        IsSupplierNotesTab = false;
+        IsHistoryTab = true;
+        await LoadAsync();
+    }
+    [RelayCommand] private async Task ShowSupplierNotesAsync()
+    {
+        IsHistoryTab = false;
+        IsSupplierNotesTab = true;
+        await SupplierNotes.LoadAsync();
+    }
+    [RelayCommand] private async Task ShowInvoicesAsync()
+    {
+        IsHistoryTab = false;
+        IsSupplierNotesTab = false;
+        await LoadAsync();
+    }
+
     private static readonly string[] PaymentModes = ["Cash", "UPI", "Card", "Bank transfer", "Credit"];
 
     [ObservableProperty]
@@ -157,7 +196,7 @@ public partial class PurchasesViewModel : ObservableObject
     private string purchaseNumberPrefix = "PUR";
 
     [ObservableProperty]
-    private DateTimeOffset? purchaseDate = DateTimeOffset.Now.Date;
+    private DateTime? purchaseDate = DateTime.Today;
 
     [ObservableProperty]
     private bool pricesIncludeGst;
@@ -202,6 +241,9 @@ public partial class PurchasesViewModel : ObservableObject
     private decimal totalOutstanding;
 
     [ObservableProperty]
+    private decimal totalSupplierCreditAvailable;
+
+    [ObservableProperty]
     private string errorMessage = string.Empty;
 
     [ObservableProperty]
@@ -212,6 +254,7 @@ public partial class PurchasesViewModel : ObservableObject
     public ObservableCollection<PurchaseSupplierOption> Suppliers { get; } = [];
     public ObservableCollection<string> AvailablePaymentModes { get; } = new(PaymentModes);
     public ObservableCollection<RecentPurchaseRow> RecentPurchases { get; } = [];
+    public decimal TotalGst => CgstTotal + SgstTotal + IgstTotal;
     public decimal BalanceDue => GstCalculator.RoundCurrency(GrandTotal - AmountPaid);
     public bool HasNoLines => Lines.Count == 0;
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
@@ -257,7 +300,7 @@ public partial class PurchasesViewModel : ObservableObject
         ErrorMessage = string.Empty;
         try
         {
-            await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+            await using var database = createDatabase();
             var settings = await database.BusinessConfigurations
                 .AsNoTracking()
                 .SingleOrDefaultAsync(configuration => configuration.Id == 1);
@@ -289,6 +332,7 @@ public partial class PurchasesViewModel : ObservableObject
             {
                 Products.Add(product);
             }
+            foreach (var line in Lines) UpdateExistingItemSuggestion(line);
 
             var suppliers = await database.Suppliers
                 .AsNoTracking()
@@ -325,12 +369,20 @@ public partial class PurchasesViewModel : ObservableObject
                 RecentPurchases.Add(purchase);
             }
 
-            TotalPurchased = await database.PurchaseInvoices
-                .AsNoTracking()
-                .SumAsync(invoice => (decimal?)invoice.GrandTotal) ?? 0m;
-            TotalOutstanding = await database.PurchaseInvoices
-                .AsNoTracking()
-                .SumAsync(invoice => (decimal?)(invoice.GrandTotal - invoice.AmountPaid)) ?? 0m;
+            var allInvoices = await database.PurchaseInvoices.AsNoTracking().ToListAsync();
+            var supplierNotes = await database.SupplierNotes.AsNoTracking().ToListAsync();
+            var adjustment = supplierNotes.Sum(note => note.PayableChange);
+            TotalPurchased = allInvoices.Sum(invoice => invoice.GrandTotal) + adjustment;
+            var supplierBalances = SupplierBalances.Calculate(allInvoices, supplierNotes);
+            TotalOutstanding = supplierBalances.Sum(balance => Math.Max(0, balance.Balance));
+            TotalSupplierCreditAvailable = supplierBalances.Sum(balance => Math.Max(0, -balance.Balance));
+            var adjustmentsByNumber = supplierNotes.GroupBy(note => note.PurchaseInvoiceId)
+                .ToDictionary(group => allInvoices.Single(invoice => invoice.Id == group.Key).PurchaseNumber,
+                    group => group.Sum(note => note.PayableChange));
+            for (var index = 0; index < RecentPurchases.Count; index++)
+                RecentPurchases[index] = RecentPurchases[index] with
+                { Adjustment = adjustmentsByNumber.GetValueOrDefault(RecentPurchases[index].PurchaseNumber) };
+            if (IsSupplierNotesTab) await SupplierNotes.LoadAsync();
         }
         catch (SqliteException exception)
         {
@@ -385,9 +437,10 @@ public partial class PurchasesViewModel : ObservableObject
     [RelayCommand]
     private async Task SavePurchaseAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = string.Empty;
         StatusMessage = string.Empty;
-        if (!LicenseRuntime.CanWrite)
+        if (!canWrite())
         {
             ErrorMessage = LicenseRuntime.ReadOnlyMessage;
             return;
@@ -398,7 +451,8 @@ public partial class PurchasesViewModel : ObservableObject
             return;
         }
 
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        await using var database = createDatabase();
+        IsBusy = true;
         try
         {
             await using var transaction = await database.Database.BeginTransactionAsync();
@@ -416,10 +470,16 @@ public partial class PurchasesViewModel : ObservableObject
                 return;
             }
 
+            var newProducts = await PrepareNewProductsAsync(database);
+            if (newProducts is null) return;
+            // Product IDs are needed by both invoice lines and stock movements. These writes
+            // remain in the purchase transaction and roll back if any later step fails.
+            if (newProducts.Count > 0) await database.SaveChangesAsync();
+
             var nextId = (await database.PurchaseInvoices
                 .Select(invoice => (int?)invoice.Id)
                 .MaxAsync() ?? 0) + 1;
-            var purchasedAtUtc = DateTime.SpecifyKind(PurchaseDate!.Value.Date, DateTimeKind.Utc);
+            var purchasedAtUtc = DateTime.SpecifyKind(PurchaseDate!.Value.Date, DateTimeKind.Local).ToUniversalTime();
             var settings = await database.BusinessConfigurations
                 .AsNoTracking()
                 .SingleOrDefaultAsync(configuration => configuration.Id == 1);
@@ -448,7 +508,9 @@ public partial class PurchasesViewModel : ObservableObject
 
             foreach (var line in Lines)
             {
-                var product = line.ProductId is int productId ? products[productId] : null;
+                var product = line.ProductId is int productId ? products[productId] : newProducts.GetValueOrDefault(line);
+                if (product is not null && !string.Equals(product.BaseUnitCode, line.UnitCode.Trim(), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"The unit for {product.Name} has changed. Remove it from this purchase and select it again.");
                 invoice.Lines.Add(new PurchaseInvoiceLine
                 {
                     ProductId = product?.Id,
@@ -485,7 +547,9 @@ public partial class PurchasesViewModel : ObservableObject
             await database.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            StatusMessage = $"Purchase {purchaseNumber} recorded and stock updated.";
+            StatusMessage = newProducts.Count > 0
+                ? $"Purchase {purchaseNumber} saved. {newProducts.Count} new {(newProducts.Count == 1 ? "item added" : "items added")} to Products & stock; received quantities added to stock."
+                : $"Purchase {purchaseNumber} recorded and stock updated.";
             ResetForm();
             await LoadAsync();
         }
@@ -501,6 +565,7 @@ public partial class PurchasesViewModel : ObservableObject
         {
             ErrorMessage = $"Could not record purchase: {exception.Message}";
         }
+        finally { IsBusy = false; }
     }
 
     private void ResetForm()
@@ -511,7 +576,7 @@ public partial class PurchasesViewModel : ObservableObject
         SelectedSupplier = null;
         SupplierInvoiceNumber = string.Empty;
         SupplierGstin = string.Empty;
-        PurchaseDate = DateTimeOffset.Now.Date;
+        PurchaseDate = DateTime.Today;
         AdditionalCharges = 0;
         AmountPaid = 0;
         PricesIncludeGst = false;
@@ -523,12 +588,14 @@ public partial class PurchasesViewModel : ObservableObject
     {
         if (Lines.Contains(line))
         {
+            UpdateExistingItemSuggestion(line);
             Recalculate();
         }
     }
 
     private void Recalculate()
     {
+        OnPropertyChanged(nameof(LineCountLabel));
         var isInterstate = IsStateCode(SellerStateCode) &&
                            IsStateCode(SupplierStateCode) &&
                            !string.Equals(SellerStateCode.Trim(), SupplierStateCode.Trim(), StringComparison.Ordinal);
@@ -561,6 +628,7 @@ public partial class PurchasesViewModel : ObservableObject
         GrandTotal = GstCalculator.RoundCurrency(
             Lines.Sum(line => line.LineTotal) + Math.Max(0, AdditionalCharges));
         OnPropertyChanged(nameof(BalanceDue));
+        OnPropertyChanged(nameof(TotalGst));
     }
 
     private bool ValidatePurchase(out string message)
@@ -597,7 +665,7 @@ public partial class PurchasesViewModel : ObservableObject
 
         if (Lines.Count == 0)
         {
-            message = "Add at least one catalog product to this purchase.";
+            message = "Choose an existing item, add a new item, or add freight or a service to this purchase.";
             return false;
         }
 
@@ -615,6 +683,13 @@ public partial class PurchasesViewModel : ObservableObject
             return false;
         }
 
+        if (Lines.Any(line => (line.HsnSac?.Trim().Length ?? 0) > 12 ||
+                              (line.IsNewProduct && (line.NewItemSku.Trim().Length > 80 || line.SellingPrice < 0))))
+        {
+            message = "Item codes must be 80 characters or fewer, HSN / SAC 12 or fewer, and selling prices cannot be negative.";
+            return false;
+        }
+
         if (AdditionalCharges < 0 || AmountPaid < 0 || AmountPaid > GrandTotal)
         {
             message = "Additional charges and payment must be zero or greater; payment cannot exceed the purchase total.";
@@ -628,6 +703,6 @@ public partial class PurchasesViewModel : ObservableObject
     private static bool IsStateCode(string value) =>
         value.Trim().Length == 2 && value.Trim().All(char.IsDigit);
 
-    private static string? EmptyToNull(string value) =>
+    private static string? EmptyToNull(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

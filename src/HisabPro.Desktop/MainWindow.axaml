@@ -5,108 +5,115 @@
         x:Class="HisabPro.Desktop.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="HisabPro"
-        Width="1200"
-        Height="760"
+        Width="1280"
+        Height="800"
         MinWidth="900"
         MinHeight="600">
   <Window.DataContext>
     <vm:MainWindowViewModel />
   </Window.DataContext>
   <Grid>
-    <Grid ColumnDefinitions="240,*" IsVisible="{Binding IsAuthenticated}">
-      <Border Grid.Column="0" Background="#172033" Padding="20">
+    <Grid ColumnDefinitions="212,*" IsVisible="{Binding IsAuthenticated}">
+      <Border Grid.Column="0" Background="White" BorderBrush="#E5EAF0" BorderThickness="0,0,1,0" Padding="14,22,14,14">
         <DockPanel>
-          <Border DockPanel.Dock="Bottom" Background="#202B40" CornerRadius="8"
-                  Padding="12,10" Margin="0,10,0,0">
-            <StackPanel Spacing="3">
-              <TextBlock Text="SIGNED IN AS" FontSize="9" FontWeight="SemiBold"
-                         Foreground="#94A3B8" />
-              <TextBlock Text="{Binding SignedInUsername}" FontSize="13"
-                         FontWeight="SemiBold" Foreground="White"
-                         TextTrimming="CharacterEllipsis" />
-            </StackPanel>
+          <Border DockPanel.Dock="Bottom" Background="#F6F8FB" CornerRadius="10" Padding="10" Margin="0,14,0,0">
+            <Grid ColumnDefinitions="32,*" ColumnSpacing="9">
+              <Border Background="#DCEEE8" CornerRadius="9" Width="32" Height="32"><TextBlock Text="H" FontWeight="SemiBold" Foreground="#0F766E" VerticalAlignment="Center" HorizontalAlignment="Center" /></Border>
+              <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center"><TextBlock Text="{Binding SignedInUsername}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" /><TextBlock Text="Owner account" FontSize="10" Foreground="#98A2B3" /></StackPanel>
+            </Grid>
           </Border>
-          <StackPanel DockPanel.Dock="Top" Spacing="8">
-            <controls:BrandLogo Margin="0,0,0,24" />
-            <Button Content="Overview" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Overview" />
-            <Button Content="Products &amp; stock" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Products &amp; stock" />
-            <Button Content="Sales &amp; billing" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Sales &amp; billing" />
-            <Button Content="Purchases" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Purchases" />
-            <Button Content="Customers &amp; suppliers" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Customers &amp; suppliers" />
-            <Button Content="Accounts &amp; reports" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Accounts &amp; reports" />
-            <Button Content="Business settings" Classes="nav" Command="{Binding NavigateCommand}" CommandParameter="Business settings" />
-            <Border BorderBrush="#2A3853" BorderThickness="0,1,0,0"
-                    Padding="0,8,0,0" Margin="0,8,0,0">
-              <StackPanel Spacing="6">
-                <Button Classes="nav" Command="{Binding ToggleSystemSettingsCommand}">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="System settings" />
-                    <TextBlock Grid.Column="1" Text="{Binding SystemSettingsExpandGlyph}"
-                               Margin="8,0,2,0" />
-                  </Grid>
-                </Button>
-                <StackPanel Spacing="6" IsVisible="{Binding IsSystemSettingsExpanded}">
-                <Button Content="Backup settings" Classes="nav system-nav"
-                        Command="{Binding NavigateCommand}" CommandParameter="Backup settings" />
-                <Button Content="Restore &amp; import" Classes="nav system-nav"
-                        Command="{Binding NavigateCommand}" CommandParameter="Restore &amp; import" />
-                <Button Content="License &amp; recovery" Classes="nav system-nav"
-                        Command="{Binding NavigateCommand}" CommandParameter="License &amp; recovery" />
-                <Button Content="WhatsApp settings" Classes="nav system-nav"
-                        Command="{Binding NavigateCommand}" CommandParameter="WhatsApp settings" />
-                </StackPanel>
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="4">
+              <Grid ColumnDefinitions="34,*" ColumnSpacing="9" Margin="6,0,0,22">
+                <Border Background="#0F766E" CornerRadius="10" Width="34" Height="34"><Path Data="M 8,8 L 8,26 M 24,8 L 24,26 M 8,17 L 24,17" Stroke="White" StrokeThickness="3" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center"><TextBlock Text="HisabPro" FontSize="20" FontWeight="Bold" LetterSpacing="-0.4" /><TextBlock Text="BUSINESS WORKSPACE" FontSize="7" LetterSpacing="1" Foreground="#98A2B3" /></StackPanel>
+              </Grid>
+              <TextBlock Text="WORKSPACE" Classes="eyebrow" Margin="11,0,0,10" />
+              <Button Classes="nav" Classes.active="{Binding IsDashboard}" Command="{Binding NavigateCommand}" CommandParameter="Overview">
+                <StackPanel Orientation="Horizontal" Spacing="11"><Path Classes="nav-icon" Data="M 3,3 L 10,3 L 10,10 L 3,10 Z M 14,3 L 21,3 L 21,10 L 14,10 Z M 3,14 L 10,14 L 10,21 L 3,21 Z M 14,14 L 21,14 L 21,21 L 14,21 Z" /><TextBlock Text="Overview" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+              <Button Classes="nav" Classes.active="{Binding IsProducts}" Command="{Binding NavigateCommand}" CommandParameter="Products &amp; stock">
+                <StackPanel Orientation="Horizontal" Spacing="11"><Path Classes="nav-icon" Data="M 3,7 L 12,2 L 21,7 L 21,17 L 12,22 L 3,17 Z M 3,7 L 12,12 L 21,7 M 12,12 L 12,22 M 8,4 L 17,9" /><TextBlock Text="Products &amp; stock" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+              <Button Classes="nav" Classes.active="{Binding IsSales}" Command="{Binding NavigateCommand}" CommandParameter="Sales &amp; billing">
+                <StackPanel Orientation="Horizontal" Spacing="11"><Path Classes="nav-icon" Data="M 6,3 L 18,3 L 18,22 L 15,20 L 12,22 L 9,20 L 6,22 Z M 9,8 L 15,8 M 9,12 L 15,12 M 9,16 L 13,16" /><TextBlock Text="Sales &amp; billing" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+              <Button Classes="nav" Classes.active="{Binding IsPurchases}" Command="{Binding NavigateCommand}" CommandParameter="Purchases">
+                <StackPanel Orientation="Horizontal" Spacing="11"><Path Classes="nav-icon" Data="M 4,7 L 20,7 L 19,21 L 5,21 Z M 8,8 L 8,5 A 4,4 0 0 1 16,5 L 16,8" /><TextBlock Text="Purchases" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+              <Button Classes="nav" Classes.active="{Binding IsExpenses}" Command="{Binding NavigateCommand}" CommandParameter="Expenses">
+                <StackPanel Orientation="Horizontal" Spacing="11"><Path Classes="nav-icon" Data="M 3,6 L 19,6 L 19,10 M 3,6 L 3,20 L 21,20 L 21,10 L 15,10 L 15,16 L 21,16 M 5,6 L 17,2 L 19,6 M 17,13 L 18,13" /><TextBlock Text="Expenses" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+              <Button Classes="nav" Classes.active="{Binding IsSuppliers}" Command="{Binding NavigateCommand}" CommandParameter="Suppliers">
+                <StackPanel Orientation="Horizontal" Spacing="11"><Path Classes="nav-icon" Data="M 8,3 A 4,4 0 1 1 8,11 A 4,4 0 1 1 8,3 M 2,21 L 2,18 A 6,6 0 0 1 14,18 L 14,21 M 16,4 A 3,3 0 0 1 16,10 M 18,14 A 4,4 0 0 1 22,18 L 22,21" /><TextBlock Text="Suppliers" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+              <Button Classes="nav" Classes.active="{Binding IsAccountsReports}" Command="{Binding NavigateCommand}" CommandParameter="Accounts &amp; reports">
+                <StackPanel Orientation="Horizontal" Spacing="11"><Path Classes="nav-icon" Data="M 4,3 L 4,21 L 22,21 M 8,16 L 8,11 M 13,16 L 13,7 M 18,16 L 18,3" /><TextBlock Text="Accounts &amp; reports" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+
+              <TextBlock Text="MANAGE" Classes="eyebrow" Margin="11,18,0,10" />
+              <Button Classes="nav" Classes.active="{Binding IsBusinessSettings}" Command="{Binding NavigateCommand}" CommandParameter="Business settings">
+                <StackPanel Orientation="Horizontal" Spacing="11"><Path Classes="nav-icon" Data="M 4,21 L 4,7 L 12,2 L 20,7 L 20,21 Z M 9,21 L 9,15 L 15,15 L 15,21 M 8,8 L 8,10 M 12,7 L 12,10 M 16,8 L 16,10" /><TextBlock Text="Business settings" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+              <Button Classes="nav" Command="{Binding ToggleSystemSettingsCommand}">
+                <Grid ColumnDefinitions="18,*,Auto" ColumnSpacing="11"><Path Classes="nav-icon" Data="M 4,5 L 20,5 M 4,12 L 20,12 M 4,19 L 20,19 M 8,2 L 8,8 M 16,9 L 16,15 M 10,16 L 10,22" /><TextBlock Grid.Column="1" Text="System settings" VerticalAlignment="Center" /><TextBlock Grid.Column="2" Text="{Binding SystemSettingsExpandGlyph}" FontSize="10" VerticalAlignment="Center" /></Grid>
+              </Button>
+              <StackPanel Spacing="2" IsVisible="{Binding IsSystemSettingsExpanded}">
+                <Button Content="Backup settings" Classes="nav system-nav" Classes.active="{Binding IsBackupSettings}" Command="{Binding NavigateCommand}" CommandParameter="Backup settings" />
+                <Button Content="Restore &amp; import" Classes="nav system-nav" Classes.active="{Binding IsRestoreImport}" Command="{Binding NavigateCommand}" CommandParameter="Restore &amp; import" />
+                <Button Content="License &amp; recovery" Classes="nav system-nav" Classes.active="{Binding IsLicenseAndRecovery}" Command="{Binding NavigateCommand}" CommandParameter="License &amp; recovery" />
+                <Button Content="WhatsApp settings" Classes="nav system-nav" Classes.active="{Binding IsWhatsAppSettings}" Command="{Binding NavigateCommand}" CommandParameter="WhatsApp settings" />
               </StackPanel>
-            </Border>
-          </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </Border>
-      <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Background="#F5F7FB">
-        <Border Grid.Row="0" Background="White" Padding="28,20">
-          <StackPanel Spacing="6">
-            <TextBlock Text="{Binding PageTitle}" FontSize="24" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding License.LicenseMessage}" FontSize="12"
-                       Foreground="#B45309" TextWrapping="Wrap"
-                       IsVisible="{Binding License.IsLicenseExpiringSoon}" />
-            <TextBlock Text="{Binding License.LicenseMessage}" FontSize="12"
-                       Foreground="#B42318" TextWrapping="Wrap"
-                       IsVisible="{Binding License.IsLicenseReadOnly}" />
+      <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Background="#F5F7FA">
+        <Border Grid.Row="0" Background="White" BorderBrush="#E5EAF0" BorderThickness="0,0,0,1" Padding="24,18">
+          <StackPanel Spacing="5"><TextBlock Text="{Binding PageTitle}" FontSize="22" FontWeight="SemiBold" LetterSpacing="-0.3" />
+            <TextBlock Text="{Binding PageDescription}" FontSize="11" Foreground="#98A2B3" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding License.LicenseMessage}" FontSize="11" Foreground="#B45309" TextWrapping="Wrap" IsVisible="{Binding License.IsLicenseExpiringSoon}" />
+            <TextBlock Text="{Binding License.LicenseMessage}" FontSize="11" Foreground="#B42318" TextWrapping="Wrap" IsVisible="{Binding License.IsLicenseReadOnly}" />
           </StackPanel>
         </Border>
         <Grid Grid.Row="1" IsVisible="{Binding IsDashboard}">
-          <controls:OverviewView Margin="28" DataContext="{Binding Overview}" />
+          <controls:OverviewView Margin="24" DataContext="{Binding Overview}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsSales}">
-          <controls:SalesView Margin="28" DataContext="{Binding Sales}" />
+          <controls:SalesView Margin="24" DataContext="{Binding Sales}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsProducts}">
-          <controls:ProductStockView Margin="28" DataContext="{Binding ProductStock}" />
+          <controls:ProductStockView Margin="24" DataContext="{Binding ProductStock}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsPurchases}">
-          <controls:PurchasesView Margin="28" DataContext="{Binding Purchases}" />
+          <controls:PurchasesView Margin="24" DataContext="{Binding Purchases}" />
         </Grid>
-        <Grid Grid.Row="1" IsVisible="{Binding IsCustomersSuppliers}">
-          <controls:CustomersAndSuppliersView Margin="28" DataContext="{Binding CustomersAndSuppliers}" />
+        <Grid Grid.Row="1" IsVisible="{Binding IsExpenses}">
+          <controls:ExpensesView Margin="24" DataContext="{Binding Expenses}" />
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding IsSuppliers}">
+          <controls:SuppliersView Margin="24" DataContext="{Binding Suppliers}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsAccountsReports}">
-          <controls:AccountsReportsView Margin="28" DataContext="{Binding AccountsReports}" />
+          <controls:AccountsReportsView Margin="24" DataContext="{Binding AccountsReports}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsBusinessSettings}">
-          <controls:BusinessSettingsView Margin="28" DataContext="{Binding BusinessSettings}" />
+          <controls:BusinessSettingsView Margin="24" DataContext="{Binding BusinessSettings}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsBackupSettings}">
-          <controls:BackupImportView Margin="28" DataContext="{Binding BackupImport}" />
+          <controls:BackupImportView Margin="24" DataContext="{Binding BackupImport}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsRestoreImport}">
-          <controls:BackupImportView Margin="28" DataContext="{Binding BackupImport}" />
+          <controls:BackupImportView Margin="24" DataContext="{Binding BackupImport}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsLicenseAndRecovery}">
-          <controls:LicenseView Margin="28" DataContext="{Binding License}" />
+          <controls:LicenseView Margin="24" DataContext="{Binding License}" />
         </Grid>
         <Grid Grid.Row="1" IsVisible="{Binding IsWhatsAppSettings}">
-          <controls:WhatsAppSettingsView Margin="28" DataContext="{Binding WhatsAppSettings}" />
+          <controls:WhatsAppSettingsView Margin="24" DataContext="{Binding WhatsAppSettings}" />
         </Grid>
-        <Border Grid.Row="2" Background="White" Padding="16,8">
-          <TextBlock Text="{Binding LegalNotice}" FontSize="10" Foreground="#526079"
+        <Border Grid.Row="2" Background="#F5F7FA" Padding="24,7">
+          <TextBlock Text="{Binding LegalNotice}" FontSize="9" Foreground="#526079"
                      TextAlignment="Center" TextWrapping="Wrap" />
         </Border>
       </Grid>
@@ -125,7 +132,7 @@
           </StackPanel>
         </StackPanel>
       </Border>
-      <Border Grid.Row="0" Grid.Column="1" Background="#F5F7FB" Padding="40">
+      <Border Grid.Row="0" Grid.Column="1" Background="#F5F7FA" Padding="40">
         <Border Background="White" CornerRadius="14" Padding="36"
                 MaxWidth="420" VerticalAlignment="Center" HorizontalAlignment="Center">
           <StackPanel Spacing="18">
@@ -138,7 +145,7 @@
               </StackPanel>
               <TextBox Text="{Binding License.InstallationId}" IsReadOnly="True"
                        Watermark="Installation ID" />
-              <Button Content="Choose signed license file"
+              <Button Classes="primary" Content="Choose signed license file"
                       Command="{Binding License.ImportLicenseCommand}"
                       Background="#0F766E" Foreground="White" Padding="14,12" />
               <TextBlock Text="{Binding License.LicenseMessage}" FontSize="12"
@@ -171,7 +178,7 @@
                 <TextBlock Text="Confirm password" FontSize="12" FontWeight="SemiBold" />
                 <TextBox Text="{Binding ConfirmPassword}" PasswordChar="●" Watermark="Enter password again" Padding="12" />
               </StackPanel>
-              <Button Content="Create account" Command="{Binding LoginCommand}"
+              <Button Classes="primary" Content="Create account" Command="{Binding LoginCommand}"
                       Background="#0F766E" Foreground="White" Padding="14,12"
                       HorizontalContentAlignment="Center" />
               </StackPanel>
@@ -191,7 +198,7 @@
                 <TextBox Text="{Binding Password}" PasswordChar="●"
                          Watermark="Enter password" Padding="12" />
               </StackPanel>
-              <Button Content="Sign in" Command="{Binding LoginCommand}"
+              <Button Classes="primary" Content="Sign in" Command="{Binding LoginCommand}"
                       Background="#0F766E" Foreground="White" Padding="14,12"
                       HorizontalContentAlignment="Center" />
                 <Expander Header="Forgot owner sign-in?">
@@ -222,38 +229,22 @@
         </Border>
       </Border>
       <Border Grid.Row="1" Grid.ColumnSpan="2" Background="White" Padding="20,10">
-        <TextBlock Text="{Binding LegalNotice}" FontSize="10" Foreground="#526079"
+        <TextBlock Text="{Binding LegalNotice}" FontSize="9" Foreground="#526079"
                    TextAlignment="Center" TextWrapping="Wrap" />
       </Border>
     </Grid>
   </Grid>
   <Window.Styles>
     <Style Selector="Button.nav">
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="White" />
-      <Setter Property="Padding" Value="12,10" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Border Background="{TemplateBinding Background}"
-                  CornerRadius="{TemplateBinding CornerRadius}">
-            <ContentPresenter Content="{TemplateBinding Content}"
-                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                              Padding="{TemplateBinding Padding}" />
-          </Border>
-        </ControlTemplate>
-      </Setter>
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="#66788A" />
+      <Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="10,9" /><Setter Property="MinHeight" Value="36" />
+      <Setter Property="CornerRadius" Value="8" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="FontSize" Value="12" />
     </Style>
-    <Style Selector="Button.nav:pointerover">
-      <Setter Property="Background" Value="#3B4B68" />
-    </Style>
-    <Style Selector="Button.system-nav">
-      <Setter Property="Padding" Value="20,8" />
-      <Setter Property="FontSize" Value="12" />
-    </Style>
+    <Style Selector="Button.nav.active"><Setter Property="Background" Value="#E7F4EF" /><Setter Property="Foreground" Value="#0F766E" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Button.nav.active:pointerover /template/ Border#Frame"><Setter Property="Background" Value="#DCEEE7" /></Style>
+    <Style Selector="Button.system-nav"><Setter Property="Padding" Value="39,8,8,8" /><Setter Property="FontSize" Value="11" /><Setter Property="MinHeight" Value="32" /></Style>
+    <Style Selector="Path.nav-icon"><Setter Property="Width" Value="17" /><Setter Property="Height" Value="17" /><Setter Property="Stretch" Value="Uniform" /><Setter Property="Stroke" Value="#8B9AAA" /><Setter Property="StrokeThickness" Value="1.5" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Button.nav.active Path.nav-icon"><Setter Property="Stroke" Value="#0F766E" /></Style>
   </Window.Styles>
 </Window>

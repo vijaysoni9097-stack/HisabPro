@@ -7,6 +7,7 @@ using HisabPro.Core.Sales;
 using HisabPro.Infrastructure.Persistence;
 using HisabPro.Infrastructure.Licensing;
 using HisabPro.Infrastructure.Messaging;
+using HisabPro.Infrastructure.Sales;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,7 +31,9 @@ public sealed record SalesCustomerOption(
     string? Gstin,
     string? StateCode,
     string? PhoneNumber,
-    bool HasWhatsAppConsent)
+    bool HasWhatsAppConsent,
+    decimal OutstandingDue = 0,
+    decimal AvailableAdvance = 0)
 {
     public string DisplayName => Gstin is null ? Name : $"{Name} · {Gstin}";
 }
@@ -40,9 +43,19 @@ public sealed record RecentInvoiceRow(
     DateTime IssuedAtUtc,
     string CustomerName,
     decimal GrandTotal,
-    decimal AmountPaid)
+    decimal AmountPaid,
+    DateTime? SettledAtUtc = null,
+    string? PhoneNumber = null)
 {
-    public decimal BalanceDue => GrandTotal - AmountPaid;
+    public System.Windows.Input.ICommand OpenCommand { get; init; } = null!;
+    public decimal AdvanceRemaining { get; init; }
+    public decimal CreditBalance => -AdvanceRemaining;
+    public bool HasCreditBalance => AdvanceRemaining > 0;
+    public decimal BalanceDue => Math.Max(0, GrandTotal - AmountPaid);
+    public string PaymentStatus => BalanceDue == 0 ? "Paid" : AmountPaid > 0 ? "Partially paid" : "Unpaid";
+    public string DateLabel => IssuedAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm");
+    public string ClearedLabel => SettledAtUtc is DateTime date ? $"Cleared {date.ToLocalTime():dd MMM yyyy HH:mm}" : "Balance outstanding";
+    public string PaymentDateSummary => SettledAtUtc is DateTime date ? $"Paid on {date.ToLocalTime():dd MMM yyyy HH:mm}" : BalanceDue > 0 ? "Payment pending" : "Payment date not recorded";
 }
 
 public sealed record RecentCreditNoteRow(
@@ -54,9 +67,30 @@ public sealed record RecentCreditNoteRow(
     string NotificationStatus,
     string? LastNotificationError,
     bool CanRetryNotification,
-    System.Windows.Input.ICommand RetryCommand)
+    System.Windows.Input.ICommand RetryCommand,
+    decimal OriginalAmountDue = 0,
+    DateTime? SettledAtUtc = null,
+    string? PhoneNumber = null)
 {
+    public System.Windows.Input.ICommand OpenInvoiceCommand { get; init; } = null!;
+    public string PaymentStatus => AmountDue == 0 ? "Cleared" : AmountDue < OriginalAmountDue ? "Partially cleared" : "Unpaid";
+    public string ClearedLabel => SettledAtUtc is DateTime date ? $"Cleared {date.ToLocalTime():dd MMM yyyy HH:mm}" : "Balance outstanding";
     public bool HasNotificationError => !string.IsNullOrEmpty(LastNotificationError);
+}
+
+public sealed record CustomerPaymentHistoryRow(string PaymentNumber, DateTime ReceivedAtUtc, string CustomerName,
+    string PhoneNumber, string PaymentMode, decimal AmountReceived, decimal AdvanceUsed, decimal AdvanceAdded,
+    decimal AdvanceRemaining, decimal ChangeGiven, string AllocationDetails)
+{
+    public decimal CreditDeduction => -AdvanceUsed;
+    public decimal CreditAddedBalance => -AdvanceAdded;
+    public decimal CreditRemainingBalance => -AdvanceRemaining;
+    public bool HasNewPayment => AmountReceived > 0;
+    public bool HasCreditUsed => AdvanceUsed > 0;
+    public bool HasCreditAdded => AdvanceAdded > 0;
+    public bool HasCreditLeft => AdvanceRemaining > 0;
+    public bool HasChange => ChangeGiven > 0;
+    public string DateLabel => ReceivedAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm");
 }
 
 public partial class SalesLineViewModel : ObservableObject
@@ -88,6 +122,9 @@ public partial class SalesLineViewModel : ObservableObject
 
     [ObservableProperty]
     private decimal gstRatePercent;
+
+    [ObservableProperty]
+    private bool isGstEnabled = true;
 
     [ObservableProperty]
     private decimal taxableAmount;
@@ -140,13 +177,316 @@ public partial class SalesLineViewModel : ObservableObject
 
 public partial class SalesViewModel : ObservableObject
 {
+    private readonly Func<HisabProDbContext> createDatabase;
+    private readonly Func<bool> canWrite;
+    private readonly Func<int, Task> notifyCredit;
+    private bool updatingCustomer;
+    private bool updatingPlace;
+    private bool placeFollowsSeller = true;
+    private bool consentEdited;
+    private string lookupPhone = string.Empty;
+    private Guid invoicePaymentOperationId = Guid.NewGuid();
+    private Guid accountPaymentOperationId = Guid.NewGuid();
+    private List<RecentInvoiceRow> invoiceHistory = [];
+    private List<RecentCreditNoteRow> creditHistory = [];
+    private List<CustomerPaymentHistoryRow> paymentHistory = [];
+    [ObservableProperty] private bool includePreviousDues = true;
+    [ObservableProperty] private bool useCustomerCredit = true;
+    [ObservableProperty] private bool keepExtraAsCredit;
+    [ObservableProperty] private decimal accountAmountReceived;
+    [ObservableProperty] private string accountPaymentMode = "Cash";
+    [ObservableProperty] private string historySearchText = string.Empty;
+    public ObservableCollection<string> AccountPaymentModes { get; } = new(["Cash", "UPI", "Card", "Bank transfer"]);
+    public ObservableCollection<CustomerPaymentHistoryRow> CustomerPaymentHistory { get; } = [];
+    public bool HasSelectedCustomer => SelectedCustomer is not null;
+    public decimal PreviousDues => SelectedCustomer?.OutstandingDue ?? 0;
+    public decimal AvailableCustomerCredit => SelectedCustomer?.AvailableAdvance ?? 0;
+    public bool HasPreviousDues => PreviousDues > 0;
+    public bool HasCustomerCredit => AvailableCustomerCredit > 0;
+    public decimal TotalBeforeCredit => GrandTotal + (IncludePreviousDues ? PreviousDues : 0);
+    public decimal CustomerCreditApplied => UseCustomerCredit ? Math.Min(AvailableCustomerCredit, TotalBeforeCredit) : 0;
+    public decimal CustomerCreditDeduction => -CustomerCreditApplied;
+    public decimal AvailableCustomerCreditBalance => -AvailableCustomerCredit;
+    public decimal TotalToCollect => Math.Max(0, TotalBeforeCredit - CustomerCreditApplied);
+    public decimal AdvanceAdded => KeepExtraAsCredit ? Math.Max(0, AmountPaid - TotalToCollect) : 0;
+    public decimal CreditAfterPayment => AvailableCustomerCredit - CustomerCreditApplied + AdvanceAdded;
+    public decimal CreditBalanceAfterPayment => -CreditAfterPayment;
+    public bool HasAdvanceAfterPayment => CreditAfterPayment > 0;
+    public bool HasCustomerCreditApplied => CustomerCreditApplied > 0;
+    partial void OnIncludePreviousDuesChanged(bool value) => NotifyCustomerAccount();
+    partial void OnUseCustomerCreditChanged(bool value) => NotifyCustomerAccount();
+    partial void OnKeepExtraAsCreditChanged(bool value) { ErrorMessage = string.Empty; NotifyCustomerAccount(); }
+    partial void OnHistorySearchTextChanged(string value) => FilterHistory();
+    private void NotifyCustomerAccount()
+    {
+        foreach (var property in new[] { nameof(HasSelectedCustomer), nameof(PreviousDues), nameof(AvailableCustomerCredit),
+            nameof(HasPreviousDues), nameof(HasCustomerCredit), nameof(TotalBeforeCredit), nameof(CustomerCreditApplied),
+            nameof(CustomerCreditDeduction), nameof(AvailableCustomerCreditBalance),
+            nameof(TotalToCollect), nameof(HasCustomerCreditApplied) }) OnPropertyChanged(property);
+        NotifyPaymentAmounts();
+    }
+    private void FilterHistory()
+    {
+        var search = HistorySearchText.Trim();
+        bool Matches(params string?[] values) => search.Length == 0 || values.Any(value => value?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)
+            || (CustomerPhone.TryNormalize(search, out var phone) && values.Any(value => CustomerPhone.TryNormalize(value, out var stored) && stored == phone));
+        RecentInvoices.Clear();
+        foreach (var row in invoiceHistory.Where(row => Matches(row.InvoiceNumber, row.CustomerName, row.PhoneNumber))) RecentInvoices.Add(row);
+        RecentCreditNotes.Clear();
+        foreach (var row in creditHistory.Where(row => Matches(row.InvoiceNumber, row.CustomerName, row.PhoneNumber))) RecentCreditNotes.Add(row);
+        CustomerPaymentHistory.Clear();
+        foreach (var row in paymentHistory.Where(row => Matches(row.PaymentNumber, row.CustomerName, row.PhoneNumber, row.AllocationDetails))) CustomerPaymentHistory.Add(row);
+        OnPropertyChanged(nameof(HasVisibleInvoices));
+        OnPropertyChanged(nameof(EmptyHistoryMessage));
+    }
+    [RelayCommand] private void ShowCustomerHistory()
+    {
+        HistorySearchText = SelectedCustomer?.PhoneNumber ?? CustomerPhoneNumber;
+        IsInvoiceHistory = true;
+    }
+    private CustomerPaymentRequest PaymentRequest(Guid operationId, decimal amount, string mode, bool includePrevious, bool useAdvance, bool keepExtra)
+        => new(operationId, amount, mode, includePrevious, useAdvance, keepExtra, PreviousDues, AvailableCustomerCredit);
+
+    [RelayCommand]
+    private async Task RecordCustomerPaymentAsync()
+    {
+        if (IsBusy) return;
+        ErrorMessage = StatusMessage = string.Empty;
+        LastSavedInvoiceId = null;
+        if (!canWrite()) { ErrorMessage = LicenseRuntime.ReadOnlyMessage; return; }
+        if (SelectedCustomer is null) { ErrorMessage = "Enter a registered customer's phone number first."; return; }
+        IsBusy = true;
+        var committed = false;
+        try
+        {
+            await using var database = createDatabase();
+            await using var transaction = await database.Database.BeginTransactionAsync();
+            var customer = await database.Customers.SingleAsync(item => item.Id == SelectedCustomer.Id);
+            if (!CustomerPhone.TryNormalize(customer.PhoneNumber, out var phone) ||
+                !CustomerPhone.TryNormalize(CustomerPhoneNumber, out var enteredPhone) || phone != enteredPhone)
+                throw new InvalidOperationException("The customer's phone changed. Select Check number before recording payment.");
+            var result = await CustomerAccountsService.PostAsync(database, customer, null,
+                PaymentRequest(accountPaymentOperationId, AccountAmountReceived, AccountPaymentMode, true, UseCustomerCredit, true), DateTime.UtcNow);
+            await database.SaveChangesAsync();
+            await transaction.CommitAsync();
+            committed = true;
+            accountPaymentOperationId = Guid.NewGuid();
+            AccountAmountReceived = 0;
+            await LoadDataAsync();
+            StatusMessage = $"Payment {result.Payment!.PaymentNumber} saved. Still to pay: {MoneyText.Format(PreviousDues)}. Customer credit left: {MoneyText.Format(-AvailableCustomerCredit)}.";
+        }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException or DbUpdateException)
+        { ErrorMessage = committed ? $"Payment was saved, but refresh failed: {exception.GetBaseException().Message}" : $"Could not record payment: {exception.GetBaseException().Message}"; }
+        finally { IsBusy = false; }
+    }
+
+    public SalesViewModel() : this(() => new HisabProDbContext(LocalDatabase.CreateOptions())) { }
+    public SalesViewModel(Func<HisabProDbContext> createDatabase, Func<bool>? canWrite = null,
+        Func<int, Task>? notifyCredit = null)
+    {
+        this.createDatabase = createDatabase;
+        this.canWrite = canWrite ?? (() => LicenseRuntime.CanWrite);
+        this.notifyCredit = notifyCredit ?? SendCreditNotificationAsync;
+    }
+    [ObservableProperty] private bool isBusy;
+    [ObservableProperty] private string customerPhoneNumber = string.Empty;
+    [ObservableProperty] private bool customerWhatsAppConsent;
+    [ObservableProperty] private string customerLookupMessage = "Enter a phone to find or save a customer. Leave it blank for a walk-in sale.";
+    public ObservableCollection<SalesCustomerOption> MatchingCustomers { get; } = [];
+    public bool HasMultipleCustomerMatches => MatchingCustomers.Count > 1;
+    public bool HasCustomerPhone => !string.IsNullOrWhiteSpace(CustomerPhoneNumber);
+    public bool HasValidCustomerPhone => CustomerPhone.TryNormalize(CustomerPhoneNumber, out _);
+    public string CustomerSaveButtonText => SelectedCustomer is null ? "Save customer" : "Update customer";
+
+    partial void OnCustomerPhoneNumberChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasCustomerPhone));
+        OnPropertyChanged(nameof(HasValidCustomerPhone));
+        OnPropertyChanged(nameof(CustomerNameWatermark));
+        if (!updatingCustomer)
+        {
+            if (!IsBusy) StatusMessage = string.Empty;
+            ApplyCustomerLookup();
+        }
+    }
+    partial void OnCustomerWhatsAppConsentChanged(bool value)
+    {
+        if (!updatingCustomer) consentEdited = true;
+    }
+
+    private void SetPlaceOfSupply(string? state)
+    {
+        updatingPlace = true;
+        placeFollowsSeller = !IsStateCode(state ?? string.Empty);
+        PlaceOfSupplyStateCode = placeFollowsSeller ? SellerStateCode : state!;
+        updatingPlace = false;
+    }
+
+    private void ApplyCustomerProfile(SalesCustomerOption option, bool preserveDraft)
+    {
+        updatingCustomer = true;
+        SelectedCustomer = option;
+        if (!preserveDraft)
+        {
+            CustomerName = option.Name;
+            CustomerGstin = option.Gstin ?? string.Empty;
+            CustomerWhatsAppConsent = option.HasWhatsAppConsent;
+            consentEdited = false;
+            SetPlaceOfSupply(option.StateCode ?? (option.Gstin?.Length == 15 ? option.Gstin[..2] : null));
+        }
+        updatingCustomer = false;
+        CustomerLookupMessage = "Customer found. Their balance is shown below.";
+        OnPropertyChanged(nameof(CustomerSaveButtonText));
+        NotifyCustomerAccount();
+    }
+
+    private void ApplyCustomerLookup(bool force = false, bool preserveDraft = false)
+    {
+        var valid = CustomerPhone.TryNormalize(CustomerPhoneNumber, out var phone);
+        if (!force && phone == lookupPhone && valid) return;
+        var previous = SelectedCustomer;
+        var samePhone = valid && phone == lookupPhone;
+        if (!samePhone)
+        {
+            updatingCustomer = true;
+            CustomerWhatsAppConsent = false;
+            consentEdited = false;
+            KeepExtraAsCredit = false;
+            IncludePreviousDues = UseCustomerCredit = true;
+            AccountAmountReceived = 0;
+            if (previous is not null)
+            {
+                CustomerName = CustomerGstin = string.Empty;
+                SetPlaceOfSupply(null);
+            }
+            SelectedCustomer = null;
+            updatingCustomer = false;
+        }
+        lookupPhone = phone;
+        var matches = valid ? Customers.Where(customer =>
+            CustomerPhone.TryNormalize(customer.PhoneNumber, out var stored) && stored == phone).ToList() : [];
+        updatingCustomer = true;
+        MatchingCustomers.Clear();
+        foreach (var match in matches) MatchingCustomers.Add(match);
+        var selected = matches.Count == 1 ? matches[0] : matches.FirstOrDefault(customer => samePhone && customer.Id == previous?.Id);
+        SelectedCustomer = selected;
+        updatingCustomer = false;
+        if (selected is not null) ApplyCustomerProfile(selected, preserveDraft && samePhone && previous?.Id == selected.Id);
+        else
+        {
+            if (previous is not null && samePhone)
+            {
+                updatingCustomer = true;
+                CustomerName = CustomerGstin = string.Empty;
+                CustomerWhatsAppConsent = false; consentEdited = false; SetPlaceOfSupply(null);
+                updatingCustomer = false;
+            }
+            CustomerLookupMessage = !HasCustomerPhone
+                ? "Enter a phone to find a customer. Leave it blank for a fully paid walk-in sale."
+                : !valid ? "Enter a complete 10-digit Indian number, or use + and the country code."
+                : matches.Count > 1 ? "Several customers share this number. Choose the correct record below."
+                : "New customer. Enter a name; details save automatically with the bill.";
+        }
+        OnPropertyChanged(nameof(HasMultipleCustomerMatches));
+        OnPropertyChanged(nameof(CustomerSaveButtonText));
+    }
+
+    [RelayCommand]
+    private void ClearCustomer()
+    {
+        updatingCustomer = true;
+        SelectedCustomer = null;
+        CustomerPhoneNumber = CustomerName = CustomerGstin = string.Empty;
+        CustomerWhatsAppConsent = false; consentEdited = false;
+        SetPlaceOfSupply(null);
+        lookupPhone = string.Empty;
+        IncludePreviousDues = UseCustomerCredit = true;
+        KeepExtraAsCredit = false;
+        AccountAmountReceived = 0;
+        IsCustomerOptionsExpanded = IsAccountPaymentExpanded = false;
+        IsCustomerGstExpanded = false;
+        updatingCustomer = false;
+        ApplyCustomerLookup(true);
+    }
+
+    private SalesCustomerEntry CustomerEntry() => new(CustomerName, CustomerPhoneNumber, ApplyGst ? CustomerGstin : null,
+        SelectedCustomer?.Id, consentEdited ? CustomerWhatsAppConsent : null, UpdateGstin: ApplyGst);
+
+    [RelayCommand]
+    private async Task CheckCustomerPhoneAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true; ErrorMessage = string.Empty;
+        try { await LoadCustomersAsync(); }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException)
+        { ErrorMessage = $"Could not check the customer phone: {exception.Message}"; }
+        finally { IsBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task SaveCustomerAsync()
+    {
+        if (IsBusy) return;
+        ErrorMessage = string.Empty;
+        if (!canWrite()) { ErrorMessage = LicenseRuntime.ReadOnlyMessage; return; }
+        IsBusy = true;
+        try
+        {
+            await using var database = createDatabase();
+            await using var transaction = await database.Database.BeginTransactionAsync();
+            var customer = await SalesCustomerRegistry.SaveAsync(database, CustomerEntry());
+            await database.SaveChangesAsync();
+            await transaction.CommitAsync();
+            consentEdited = false;
+            await LoadCustomersAsync();
+            CustomerLookupMessage = $"Customer “{customer.Name}” saved. Continue with the invoice below.";
+        }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException or DbUpdateException)
+        { ErrorMessage = $"Could not save customer: {exception.GetBaseException().Message}"; }
+        finally { IsBusy = false; }
+    }
+
+    private async Task LoadCustomersAsync()
+    {
+        await using var database = createDatabase();
+        var rows = await database.Customers.AsNoTracking().OrderBy(customer => customer.Name)
+            .Select(customer => new SalesCustomerOption(customer.Id, customer.Name, customer.Gstin,
+                customer.StateCode, customer.PhoneNumber, customer.HasWhatsAppConsent)).ToListAsync();
+        var balances = await CustomerAccountsService.LoadBalancesAsync(database);
+        Customers.Clear();
+        foreach (var row in rows)
+        {
+            balances.TryGetValue(row.Id, out var balance);
+            Customers.Add(row with { OutstandingDue = balance?.Outstanding ?? 0, AvailableAdvance = balance?.Advance ?? 0 });
+        }
+        ApplyCustomerLookup(true, true);
+    }
+
+    [ObservableProperty] private bool isInvoiceHistory;
+    public bool IsInvoiceEditor => !IsInvoiceHistory;
+    partial void OnIsInvoiceHistoryChanged(bool value) => OnPropertyChanged(nameof(IsInvoiceEditor));
+    [RelayCommand] private void ShowInvoiceEditor() => IsInvoiceHistory = false;
+    [RelayCommand] private void ShowInvoiceHistory() => IsInvoiceHistory = true;
     private static readonly string[] PaymentModes = ["Cash", "UPI", "Card", "Bank transfer", "Credit"];
 
     [ObservableProperty]
-    private string customerName = "Walk-in customer";
+    private string customerName = string.Empty;
 
     [ObservableProperty]
     private string customerGstin = string.Empty;
+
+    partial void OnCustomerGstinChanged(string? oldValue, string newValue)
+    {
+        OnPropertyChanged(nameof(CustomerNameWatermark));
+        if (updatingCustomer) return;
+        var previousGstin = oldValue?.Trim() ?? string.Empty;
+        var followedPreviousGstin = previousGstin.Length == 15 && PlaceOfSupplyStateCode == previousGstin[..2];
+        if (!placeFollowsSeller && !followedPreviousGstin) return;
+        var gstin = newValue.Trim();
+        if (Regex.IsMatch(gstin, @"^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$", RegexOptions.IgnoreCase))
+            SetPlaceOfSupply(gstin[..2]);
+        else if (string.IsNullOrWhiteSpace(newValue)) SetPlaceOfSupply(null);
+    }
 
     [ObservableProperty]
     private string sellerStateCode = string.Empty;
@@ -159,6 +499,15 @@ public partial class SalesViewModel : ObservableObject
 
     [ObservableProperty]
     private bool pricesIncludeGst;
+
+    [ObservableProperty]
+    private bool applyGst = true;
+
+    [ObservableProperty]
+    private bool isGstDetailsExpanded;
+
+    [ObservableProperty]
+    private bool isCustomerGstExpanded;
 
     [ObservableProperty]
     private decimal amountPaid;
@@ -203,50 +552,95 @@ public partial class SalesViewModel : ObservableObject
     public ObservableCollection<RecentInvoiceRow> RecentInvoices { get; } = [];
     public ObservableCollection<RecentCreditNoteRow> RecentCreditNotes { get; } = [];
     public string CurrencySymbol => "₹";
-    public decimal BalanceDue => GstCalculator.RoundCurrency(GrandTotal - AmountPaid);
+    public decimal TotalGst => CgstTotal + SgstTotal + IgstTotal;
+    public decimal BalanceDue => GstCalculator.RoundCurrency(Math.Max(0, GrandTotal + PreviousDues - CustomerCreditApplied - Math.Min(AmountPaid, TotalToCollect)));
+    public bool IsCashPayment => SelectedPaymentMode == "Cash";
+    public decimal ChangeDue => IsCashPayment && !KeepExtraAsCredit ? GstCalculator.RoundCurrency(Math.Max(0, AmountPaid - TotalToCollect)) : 0;
+    public bool HasChangeDue => ChangeDue > 0;
+    public string PaymentReceivedLabel => IsCashPayment ? "Cash received" : "Payment received";
     public bool HasNoLines => Lines.Count == 0;
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     public bool HasStatus => !string.IsNullOrEmpty(StatusMessage);
-    public string GstClassificationHint => !IsStateCode(SellerStateCode) || !IsStateCode(PlaceOfSupplyStateCode)
-        ? "Enter both two-digit state codes to classify GST; the preview currently shows CGST/SGST."
+    public bool RequiresGstStateCodes => ApplyGst && Lines.Any(line => line.GstRatePercent > 0);
+    public string GstClassificationHint => !RequiresGstStateCodes
+        ? "No GST is charged on this invoice. State codes can be left blank."
+        : !IsStateCode(SellerStateCode) || !IsStateCode(PlaceOfSupplyStateCode)
+        ? "Enter your business and place-of-supply state codes to classify GST before saving."
         : string.Equals(SellerStateCode, PlaceOfSupplyStateCode, StringComparison.Ordinal)
             ? "Intra-state supply: CGST + SGST."
             : "Inter-state supply: IGST.";
 
     partial void OnSellerStateCodeChanged(string value)
     {
+        if (placeFollowsSeller) SetPlaceOfSupply(null);
         OnPropertyChanged(nameof(GstClassificationHint));
         Recalculate();
     }
 
     partial void OnPlaceOfSupplyStateCodeChanged(string value)
     {
+        if (!updatingPlace) placeFollowsSeller = string.IsNullOrWhiteSpace(value);
         OnPropertyChanged(nameof(GstClassificationHint));
         Recalculate();
     }
     partial void OnPricesIncludeGstChanged(bool value) => Recalculate();
+    partial void OnApplyGstChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CustomerNameWatermark));
+        ErrorMessage = string.Empty;
+        if (!value) IsGstDetailsExpanded = false;
+        Recalculate();
+    }
     partial void OnSelectedCustomerChanged(SalesCustomerOption? value)
     {
-        if (value is null)
+        if (!updatingCustomer && value is not null)
         {
-            return;
+            updatingCustomer = true;
+            if (!CustomerPhone.TryNormalize(CustomerPhoneNumber, out var current) ||
+                !CustomerPhone.TryNormalize(value.PhoneNumber, out var selected) || current != selected)
+                CustomerPhoneNumber = value.PhoneNumber ?? string.Empty;
+            lookupPhone = CustomerPhone.TryNormalize(CustomerPhoneNumber, out var phone) ? phone : string.Empty;
+            updatingCustomer = false;
+            ApplyCustomerProfile(value, false);
         }
-
-        CustomerName = value.Name;
-        CustomerGstin = value.Gstin ?? string.Empty;
-        if (!string.IsNullOrWhiteSpace(value.StateCode))
-        {
-            PlaceOfSupplyStateCode = value.StateCode;
-        }
+        OnPropertyChanged(nameof(CustomerSaveButtonText));
+        NotifyCustomerAccount();
     }
 
-    partial void OnAmountPaidChanged(decimal value) => OnPropertyChanged(nameof(BalanceDue));
+    partial void OnAmountPaidChanged(decimal value) => NotifyPaymentAmounts();
+    partial void OnSelectedPaymentModeChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsCashPayment));
+        OnPropertyChanged(nameof(PaymentReceivedLabel));
+        NotifyPaymentAmounts();
+    }
+    private void NotifyPaymentAmounts()
+    {
+        OnPropertyChanged(nameof(BalanceDue));
+        OnPropertyChanged(nameof(ChangeDue));
+        OnPropertyChanged(nameof(HasChangeDue));
+        OnPropertyChanged(nameof(AdvanceAdded));
+        OnPropertyChanged(nameof(CreditAfterPayment));
+        OnPropertyChanged(nameof(CreditBalanceAfterPayment));
+        OnPropertyChanged(nameof(HasAdvanceAfterPayment));
+        NotifyPaymentPresentation();
+    }
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
     partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(HasStatus));
 
     public async Task LoadAsync()
     {
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        if (IsBusy) return;
+        IsBusy = true; ErrorMessage = string.Empty;
+        try { await LoadDataAsync(); }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException)
+        { ErrorMessage = $"Could not load Sales & Billing: {exception.Message}"; }
+        finally { IsBusy = false; }
+    }
+
+    private async Task LoadDataAsync()
+    {
+        await using var database = createDatabase();
         var settings = await database.BusinessConfigurations
             .AsNoTracking()
             .SingleOrDefaultAsync(configuration => configuration.Id == 1);
@@ -279,79 +673,47 @@ public partial class SalesViewModel : ObservableObject
             Products.Add(product);
         }
 
-        var customers = await database.Customers
-            .AsNoTracking()
-            .Where(customer => customer.IsActive)
-            .OrderBy(customer => customer.Name)
-            .Select(customer => new SalesCustomerOption(
-                customer.Id,
-                customer.Name,
-                customer.Gstin,
-                customer.StateCode,
-                customer.PhoneNumber,
-                customer.HasWhatsAppConsent))
-            .ToListAsync();
-        Customers.Clear();
-        foreach (var customer in customers)
+        await LoadCustomersAsync();
+
+        var invoices = await database.SalesInvoices.AsNoTracking().OrderByDescending(invoice => invoice.Id).ToListAsync();
+        var allocations = await database.CustomerPaymentAllocations.AsNoTracking().Include(item => item.SalesInvoice).ToListAsync();
+        var payments = await database.CustomerPayments.AsNoTracking().OrderByDescending(payment => payment.Id).ToListAsync();
+        var fundedAmounts = allocations.GroupBy(allocation => allocation.FundingPaymentId)
+            .ToDictionary(group => group.Key, group => group.Sum(allocation => allocation.Amount));
+        var creditByInvoice = payments.Where(payment => payment.SourceSalesInvoiceId.HasValue).GroupBy(payment => payment.SourceSalesInvoiceId!.Value)
+            .ToDictionary(group => group.Key, group => group.Sum(payment => Math.Max(0, payment.AmountReceived - fundedAmounts.GetValueOrDefault(payment.Id))));
+        var lastPayment = allocations.GroupBy(item => item.SalesInvoiceId).ToDictionary(group => group.Key, group => group.Max(item => item.AppliedAtUtc));
+        invoiceHistory = invoices.OrderByDescending(invoice => lastPayment.GetValueOrDefault(invoice.Id, invoice.IssuedAtUtc))
+            .Select(invoice => new RecentInvoiceRow(invoice.InvoiceNumber, invoice.IssuedAtUtc, invoice.CustomerName,
+                invoice.GrandTotal, invoice.AmountPaid, invoice.SettledAtUtc, invoice.CustomerPhoneNumber)
+                { OpenCommand = new AsyncRelayCommand(() => OpenInvoiceAsync(invoice.Id)), AdvanceRemaining = creditByInvoice.GetValueOrDefault(invoice.Id) }).ToList();
+        var notes = await database.CustomerCreditNotes.AsNoTracking().Include(note => note.SalesInvoice).ToListAsync();
+        creditHistory = notes.OrderByDescending(note => lastPayment.GetValueOrDefault(note.SalesInvoiceId, note.CreatedAtUtc))
+            .Select(note => new RecentCreditNoteRow(note.Id, note.SalesInvoice!.InvoiceNumber, note.CreatedAtUtc,
+                note.CustomerName, note.AmountDue, note.NotificationStatus, note.LastNotificationError,
+                note.AmountDue > 0 && note.NotificationStatus != "Accepted", new AsyncRelayCommand(() => RetryCreditNotificationAsync(note.Id)),
+                note.OriginalAmountDue, note.SettledAtUtc, note.PhoneNumber)
+                { OpenInvoiceCommand = new AsyncRelayCommand(() => OpenInvoiceAsync(note.SalesInvoiceId)) }).ToList();
+        paymentHistory = payments.Select(payment =>
         {
-            Customers.Add(customer);
-        }
-
-        var invoices = await database.SalesInvoices
-            .AsNoTracking()
-            .OrderByDescending(invoice => invoice.Id)
-            .Take(10)
-            .Select(invoice => new RecentInvoiceRow(
-                invoice.InvoiceNumber,
-                invoice.IssuedAtUtc,
-                invoice.CustomerName,
-                invoice.GrandTotal,
-                invoice.AmountPaid))
-            .ToListAsync();
-
-        RecentInvoices.Clear();
-        foreach (var invoice in invoices)
-        {
-            RecentInvoices.Add(invoice);
-        }
-
-        var creditNotes = await database.CustomerCreditNotes
-            .AsNoTracking()
-            .OrderByDescending(note => note.Id)
-            .Take(20)
-            .Select(note => new
-            {
-                note.Id,
-                note.CreatedAtUtc,
-                note.CustomerName,
-                note.AmountDue,
-                note.NotificationStatus,
-                note.LastNotificationError,
-                CanRetryNotification = note.NotificationStatus != "Accepted",
-                InvoiceNumber = note.SalesInvoice!.InvoiceNumber
-            })
-            .ToListAsync();
-
-        RecentCreditNotes.Clear();
-        foreach (var note in creditNotes)
-        {
-            RecentCreditNotes.Add(new RecentCreditNoteRow(
-                note.Id,
-                note.InvoiceNumber,
-                note.CreatedAtUtc,
-                note.CustomerName,
-                note.AmountDue,
-                note.NotificationStatus,
-                note.LastNotificationError,
-                note.CanRetryNotification,
-                new AsyncRelayCommand(() => RetryCreditNotificationAsync(note.Id))));
-        }
+            var applied = allocations.Where(item => item.SettlementPaymentId == payment.Id).ToList();
+            var ownApplied = applied.Where(item => item.FundingPaymentId == payment.Id).Sum(item => item.Amount);
+            var advanceUsed = applied.Where(item => item.FundingPaymentId != payment.Id).Sum(item => item.Amount);
+            var remaining = payment.AmountReceived - allocations.Where(item => item.FundingPaymentId == payment.Id).Sum(item => item.Amount);
+            var details = string.Join("\n", applied.GroupBy(item => item.SalesInvoiceId).Select(group =>
+                $"{group.First().SalesInvoice!.InvoiceNumber} · applied {CurrencySymbol}{group.Sum(item => item.Amount):N2} · {group.First().AppliedAtUtc.ToLocalTime():dd MMM yyyy HH:mm}"));
+            return new CustomerPaymentHistoryRow(payment.PaymentNumber, payment.ReceivedAtUtc, payment.CustomerName,
+                payment.PhoneNumber, payment.PaymentMode, payment.AmountReceived, advanceUsed,
+                payment.AmountReceived - ownApplied, remaining, payment.ChangeGiven, details);
+        }).ToList();
+        FilterHistory();
     }
 
     [RelayCommand]
     private void AddManualLine()
     {
         ErrorMessage = string.Empty;
+        StatusMessage = string.Empty;
         var line = NewLine();
         Lines.Add(line);
         line.RemoveCommand = new RelayCommand(() => RemoveLine(line));
@@ -364,6 +726,7 @@ public partial class SalesViewModel : ObservableObject
     private void AddSelectedProduct()
     {
         ErrorMessage = string.Empty;
+        StatusMessage = string.Empty;
         if (SelectedProduct is null)
         {
             ErrorMessage = "Select a product from the catalog first.";
@@ -392,9 +755,10 @@ public partial class SalesViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveInvoiceAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = string.Empty;
         StatusMessage = string.Empty;
-        if (!LicenseRuntime.CanWrite)
+        if (!canWrite())
         {
             ErrorMessage = LicenseRuntime.ReadOnlyMessage;
             return;
@@ -406,198 +770,221 @@ public partial class SalesViewModel : ObservableObject
             return;
         }
 
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
-        await using var transaction = await database.Database.BeginTransactionAsync();
-        int? creditNoteId = null;
-        var invoiceCommitted = false;
-
+        IsBusy = true;
         try
         {
-            var stockItemIds = Lines
-                .Where(line => line.ProductId.HasValue)
-                .Select(line => line.ProductId!.Value)
-                .Distinct()
-                .ToArray();
+            await using var database = createDatabase();
+            await using var transaction = await database.Database.BeginTransactionAsync();
+            int? creditNoteId = null;
+            var invoiceCommitted = false;
 
-            var stockMovements = await database.StockMovements
-                .Where(movement => stockItemIds.Contains(movement.ProductId))
-                .ToListAsync();
-
-            foreach (var productGroup in Lines
-                         .Where(line => line.ProductId.HasValue)
-                         .GroupBy(line => line.ProductId!.Value))
+            try
             {
-                var productMovements = stockMovements
-                    .Where(movement => movement.ProductId == productGroup.Key);
-                var available = StockBalance.Calculate(productMovements);
-                var requested = productGroup.Sum(line => line.Quantity);
-                if (requested > available)
-                {
-                    var product = Products.FirstOrDefault(item => item.Id == productGroup.Key);
-                    ErrorMessage = $"Not enough stock for {product?.Name ?? "the selected product"}. Available: {available}. Requested: {requested}.";
-                    await transaction.RollbackAsync();
-                    return;
-                }
-            }
+                var stockItemIds = Lines
+                    .Where(line => line.ProductId.HasValue)
+                    .Select(line => line.ProductId!.Value)
+                    .Distinct()
+                    .ToArray();
 
-            var nextId = (await database.SalesInvoices
-                .Select(invoice => (int?)invoice.Id)
-                .MaxAsync() ?? 0) + 1;
-            var invoiceDate = DateTime.UtcNow;
-            var settings = await database.BusinessConfigurations
-                .AsNoTracking()
-                .SingleOrDefaultAsync(configuration => configuration.Id == 1);
-            var invoicePrefix = settings?.SalesInvoicePrefix ?? InvoicePrefix;
-            var invoice = new SalesInvoice
-            {
-                InvoiceNumber = $"{invoicePrefix}-{invoiceDate:yyyy}-{nextId:000000}",
-                IssuedAtUtc = invoiceDate,
-                CustomerName = CustomerName.Trim(),
-                CustomerGstin = string.IsNullOrWhiteSpace(CustomerGstin) ? null : CustomerGstin.Trim().ToUpperInvariant(),
-                SellerStateCode = SellerStateCode.Trim(),
-                PlaceOfSupplyStateCode = PlaceOfSupplyStateCode.Trim(),
-                PricesIncludeGst = PricesIncludeGst,
-                TaxableAmount = TaxableTotal,
-                DiscountAmount = DiscountTotal,
-                CgstAmount = CgstTotal,
-                SgstAmount = SgstTotal,
-                IgstAmount = IgstTotal,
-                GrandTotal = GrandTotal,
-                AmountPaid = AmountPaid,
-                PaymentMode = SelectedPaymentMode
-            };
+                var stockMovements = await database.StockMovements
+                    .Where(movement => stockItemIds.Contains(movement.ProductId))
+                    .ToListAsync();
 
-            CustomerCreditNote? creditNote = null;
-            if (BalanceDue > 0 && SelectedCustomer is not null)
-            {
-                var creditCustomer = await database.Customers
-                    .SingleOrDefaultAsync(customer => customer.Id == SelectedCustomer.Id);
-                if (creditCustomer is null)
+                foreach (var productGroup in Lines
+                             .Where(line => line.ProductId.HasValue)
+                             .GroupBy(line => line.ProductId!.Value))
                 {
-                    ErrorMessage = "The selected customer no longer exists. Reload the customer list and try again.";
-                    await transaction.RollbackAsync();
-                    return;
-                }
-
-                creditNote = new CustomerCreditNote
-                {
-                    SalesInvoice = invoice,
-                    Customer = creditCustomer,
-                    CustomerName = creditCustomer.Name,
-                    PhoneNumber = creditCustomer.PhoneNumber ?? string.Empty,
-                    AmountDue = BalanceDue,
-                    CreatedAtUtc = invoiceDate,
-                    NotificationStatus = creditCustomer.HasWhatsAppConsent ? "Pending" : "Not sent",
-                    LastNotificationError = creditCustomer.HasWhatsAppConsent
-                        ? null
-                        : "The customer has not opted in to WhatsApp notifications."
-                };
-            }
-
-            foreach (var line in Lines)
-            {
-                invoice.Lines.Add(new SalesInvoiceLine
-                {
-                    ProductId = line.ProductId,
-                    ItemName = line.ItemName.Trim(),
-                    UnitCode = line.UnitCode.Trim(),
-                    HsnSac = string.IsNullOrWhiteSpace(line.HsnSac) ? null : line.HsnSac.Trim(),
-                    Quantity = line.Quantity,
-                    UnitPrice = line.UnitPrice,
-                    DiscountPercent = line.DiscountPercent,
-                    GstRatePercent = line.GstRatePercent,
-                    TaxableAmount = line.TaxableAmount,
-                    CgstAmount = line.CgstAmount,
-                    SgstAmount = line.SgstAmount,
-                    IgstAmount = line.IgstAmount,
-                    LineTotal = line.LineTotal
-                });
-
-                if (line.ProductId.HasValue)
-                {
-                    database.StockMovements.Add(new StockMovement
+                    var productMovements = stockMovements
+                        .Where(movement => movement.ProductId == productGroup.Key);
+                    var available = StockBalance.Calculate(productMovements);
+                    var requested = productGroup.Sum(line => line.Quantity);
+                    if (requested > available)
                     {
-                        ProductId = line.ProductId.Value,
-                        Type = StockMovementType.Sale,
-                        QuantityInBaseUnit = -line.Quantity,
-                        BaseUnitCode = line.UnitCode.Trim(),
-                        Reference = invoice.InvoiceNumber,
-                        Notes = "Posted sales invoice",
-                        OccurredAtUtc = invoiceDate
+                        var product = Products.FirstOrDefault(item => item.Id == productGroup.Key);
+                        ErrorMessage = $"Not enough stock for {product?.Name ?? "the selected product"}. Available: {available}. Requested: {requested}.";
+                        await transaction.RollbackAsync();
+                        return;
+                    }
+                }
+
+                var customer = HasCustomerPhone
+                    ? await SalesCustomerRegistry.SaveAsync(database, CustomerEntry()) : null;
+                var nextId = (await database.SalesInvoices
+                    .Select(invoice => (int?)invoice.Id)
+                    .MaxAsync() ?? 0) + 1;
+                var invoiceDate = DateTime.UtcNow;
+                var settings = await database.BusinessConfigurations
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(configuration => configuration.Id == 1);
+                var invoicePrefix = settings?.SalesInvoicePrefix ?? InvoicePrefix;
+                var invoice = new SalesInvoice
+                {
+                    InvoiceNumber = $"{invoicePrefix}-{invoiceDate:yyyy}-{nextId:000000}",
+                    IssuedAtUtc = invoiceDate,
+                    CustomerName = string.IsNullOrWhiteSpace(CustomerName) ? "Walk-in customer" : CustomerName.Trim(),
+                    Customer = customer,
+                    CustomerPhoneNumber = customer?.PhoneNumber,
+                    CustomerGstin = !ApplyGst || string.IsNullOrWhiteSpace(CustomerGstin) ? null : CustomerGstin.Trim().ToUpperInvariant(),
+                    SellerStateCode = IsStateCode(SellerStateCode) ? SellerStateCode.Trim() : string.Empty,
+                    PlaceOfSupplyStateCode = IsStateCode(PlaceOfSupplyStateCode) ? PlaceOfSupplyStateCode.Trim() : string.Empty,
+                    PricesIncludeGst = ApplyGst && PricesIncludeGst,
+                    TaxableAmount = TaxableTotal,
+                    DiscountAmount = DiscountTotal,
+                    CgstAmount = CgstTotal,
+                    SgstAmount = SgstTotal,
+                    IgstAmount = IgstTotal,
+                    GrandTotal = GrandTotal,
+                    AmountPaid = customer is null ? Math.Min(AmountPaid, GrandTotal) : 0,
+                    SettledAtUtc = customer is null && AmountPaid >= GrandTotal ? invoiceDate : null,
+                    PaymentMode = SelectedPaymentMode
+                };
+
+                foreach (var line in Lines)
+                {
+                    invoice.Lines.Add(new SalesInvoiceLine
+                    {
+                        ProductId = line.ProductId,
+                        ItemName = line.ItemName.Trim(),
+                        UnitCode = line.UnitCode.Trim(),
+                        HsnSac = string.IsNullOrWhiteSpace(line.HsnSac) ? null : line.HsnSac.Trim(),
+                        Quantity = line.Quantity,
+                        UnitPrice = line.UnitPrice,
+                        DiscountPercent = line.DiscountPercent,
+                        GstRatePercent = ApplyGst ? line.GstRatePercent : 0,
+                        TaxableAmount = line.TaxableAmount,
+                        CgstAmount = line.CgstAmount,
+                        SgstAmount = line.SgstAmount,
+                        IgstAmount = line.IgstAmount,
+                        LineTotal = line.LineTotal
                     });
+
+                    if (line.ProductId.HasValue)
+                    {
+                        database.StockMovements.Add(new StockMovement
+                        {
+                            ProductId = line.ProductId.Value,
+                            Type = StockMovementType.Sale,
+                            QuantityInBaseUnit = -line.Quantity,
+                            BaseUnitCode = line.UnitCode.Trim(),
+                            Reference = invoice.InvoiceNumber,
+                            Notes = "Posted sales invoice",
+                            OccurredAtUtc = invoiceDate
+                        });
+                    }
+                }
+
+                database.SalesInvoices.Add(invoice);
+                if (customer is not null)
+                    await CustomerAccountsService.PostAsync(database, customer, invoice,
+                        PaymentRequest(invoicePaymentOperationId, AmountPaid, SelectedPaymentMode, IncludePreviousDues, UseCustomerCredit, KeepExtraAsCredit), invoiceDate);
+                CustomerCreditNote? creditNote = null;
+                if (invoice.GrandTotal > invoice.AmountPaid && customer is not null)
+                {
+                    var creditCustomer = customer;
+                    creditNote = new CustomerCreditNote
+                    {
+                        SalesInvoice = invoice,
+                        Customer = creditCustomer,
+                        CustomerName = creditCustomer.Name,
+                        PhoneNumber = creditCustomer.PhoneNumber ?? string.Empty,
+                        AmountDue = invoice.GrandTotal - invoice.AmountPaid,
+                        OriginalAmountDue = invoice.GrandTotal - invoice.AmountPaid,
+                        CreatedAtUtc = invoiceDate,
+                        NotificationStatus = creditCustomer.HasWhatsAppConsent ? "Pending" : "Not sent",
+                        LastNotificationError = creditCustomer.HasWhatsAppConsent
+                            ? null
+                            : "The customer has not opted in to WhatsApp notifications."
+                    };
+                }
+
+                if (creditNote is not null)
+                {
+                    database.CustomerCreditNotes.Add(creditNote);
+                }
+                await database.SaveChangesAsync();
+                await transaction.CommitAsync();
+                invoiceCommitted = true;
+                creditNoteId = creditNote?.Id;
+                invoicePaymentOperationId = Guid.NewGuid();
+                LastSavedInvoiceId = invoice.Id;
+
+                StatusMessage = ChangeDue > 0
+                    ? $"Bill {invoice.InvoiceNumber} saved. Change to return: {CurrencySymbol}{ChangeDue:N2}."
+                    : $"Bill {invoice.InvoiceNumber} saved.";
+                if (BalanceDue > 0) StatusMessage += $" Still to pay: {MoneyText.Format(BalanceDue)}.";
+                if (CreditAfterPayment > 0) StatusMessage += $" Customer credit left: {MoneyText.Format(-CreditAfterPayment)}.";
+                var billSavedMessage = StatusMessage;
+                Lines.Clear();
+                OnPropertyChanged(nameof(HasNoLines));
+                ClearCustomer();
+                AmountPaid = 0;
+                Recalculate();
+                if (creditNoteId.HasValue)
+                {
+                    await notifyCredit(creditNoteId.Value);
+                }
+                StatusMessage = billSavedMessage;
+                await LoadDataAsync();
+            }
+            catch (DbUpdateException exception)
+            {
+                if (invoiceCommitted)
+                {
+                    ErrorMessage = $"Invoice was saved, but its WhatsApp credit status could not be updated. {exception.GetBaseException().Message}";
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    ErrorMessage = $"Could not save invoice. Check that the selected products and invoice details are still valid. {exception.GetBaseException().Message}";
                 }
             }
-
-            database.SalesInvoices.Add(invoice);
-            if (creditNote is not null)
+            catch (InvalidOperationException exception)
             {
-                database.CustomerCreditNotes.Add(creditNote);
+                if (invoiceCommitted)
+                {
+                    ErrorMessage = $"Invoice was saved, but a follow-up step failed: {exception.Message}";
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    ErrorMessage = $"Could not save invoice: {exception.Message}";
+                }
             }
-            await database.SaveChangesAsync();
-            await transaction.CommitAsync();
-            invoiceCommitted = true;
-            creditNoteId = creditNote?.Id;
-
-            StatusMessage = $"Invoice {invoice.InvoiceNumber} saved.";
-            Lines.Clear();
-            OnPropertyChanged(nameof(HasNoLines));
-            CustomerName = "Walk-in customer";
-            CustomerGstin = string.Empty;
-            SelectedCustomer = null;
-            AmountPaid = 0;
-            Recalculate();
-            if (creditNoteId.HasValue)
+            catch (SqliteException exception)
             {
-                await SendCreditNotificationAsync(creditNoteId.Value);
-            }
-            await LoadAsync();
-        }
-        catch (DbUpdateException exception)
-        {
-            if (invoiceCommitted)
-            {
-                ErrorMessage = $"Invoice was saved, but its WhatsApp credit status could not be updated. {exception.GetBaseException().Message}";
-            }
-            else
-            {
-                await transaction.RollbackAsync();
-                ErrorMessage = $"Could not save invoice. Check that the selected products and invoice details are still valid. {exception.GetBaseException().Message}";
+                if (invoiceCommitted)
+                {
+                    ErrorMessage = $"Invoice was saved, but a follow-up database step failed: {exception.Message}";
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    ErrorMessage = $"Could not save the invoice to storage: {exception.Message}";
+                }
             }
         }
-        catch (InvalidOperationException exception)
-        {
-            if (invoiceCommitted)
-            {
-                ErrorMessage = $"Invoice was saved, but a follow-up step failed: {exception.Message}";
-            }
-            else
-            {
-                await transaction.RollbackAsync();
-                ErrorMessage = $"Could not save invoice: {exception.Message}";
-            }
-        }
-        catch (SqliteException exception)
-        {
-            if (invoiceCommitted)
-            {
-                ErrorMessage = $"Invoice was saved, but a follow-up database step failed: {exception.Message}";
-            }
-            else
-            {
-                await transaction.RollbackAsync();
-                ErrorMessage = $"Could not save the invoice to storage: {exception.Message}";
-            }
-        }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException)
+        { ErrorMessage = $"Could not open invoice storage: {exception.Message}"; }
+        finally { IsBusy = false; }
     }
 
     [RelayCommand]
     private async Task RetryCreditNotificationAsync(int creditNoteId)
     {
         ErrorMessage = string.Empty;
+        if (!canWrite()) { ErrorMessage = LicenseRuntime.ReadOnlyMessage; return; }
         try
         {
-            await SendCreditNotificationAsync(creditNoteId);
-            await LoadAsync();
+            await using var database = createDatabase();
+            var balance = await database.CustomerCreditNotes.Where(note => note.Id == creditNoteId)
+                .Select(note => (decimal?)note.AmountDue).SingleOrDefaultAsync();
+            if (balance is null or <= 0)
+            {
+                StatusMessage = "This invoice balance is cleared or unavailable. No credit reminder was sent.";
+                return;
+            }
+            await notifyCredit(creditNoteId);
+            await LoadDataAsync();
         }
         catch (DbUpdateException exception)
         {
@@ -615,7 +1002,7 @@ public partial class SalesViewModel : ObservableObject
 
     private async Task SendCreditNotificationAsync(int creditNoteId)
     {
-        await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+        await using var database = createDatabase();
         var note = await database.CustomerCreditNotes
             .Include(item => item.Customer)
             .Include(item => item.SalesInvoice)
@@ -626,6 +1013,11 @@ public partial class SalesViewModel : ObservableObject
             return;
         }
 
+        if (note.AmountDue <= 0)
+        {
+            StatusMessage = "This invoice balance is cleared. No credit reminder was sent.";
+            return;
+        }
         if (note.Customer is null || !note.Customer.HasWhatsAppConsent)
         {
             note.NotificationStatus = "Not sent";
@@ -638,7 +1030,15 @@ public partial class SalesViewModel : ObservableObject
         WhatsAppSendResult sendResult;
         try
         {
-            note.PhoneNumber = note.Customer.PhoneNumber ?? string.Empty;
+            if (!CustomerPhone.TryNormalize(note.PhoneNumber, out var originalPhone) ||
+                !CustomerPhone.TryNormalize(note.Customer.PhoneNumber, out var currentPhone) || originalPhone != currentPhone)
+            {
+                note.NotificationStatus = "Not sent";
+                note.LastNotificationError = "The customer's phone changed. Verify the phone and consent before sending this reminder.";
+                await database.SaveChangesAsync();
+                return;
+            }
+            note.PhoneNumber = originalPhone;
             var settings = DesktopSettingsStore.Load().WhatsApp;
             using var whatsappClient = new WhatsAppCloudApiClient();
             sendResult = await whatsappClient.SendCreditMessageAsync(
@@ -708,14 +1108,15 @@ public partial class SalesViewModel : ObservableObject
 
         foreach (var line in Lines)
         {
+            line.IsGstEnabled = ApplyGst;
             try
             {
                 var amounts = GstCalculator.CalculateLine(
                     line.Quantity,
                     line.UnitPrice,
                     line.DiscountPercent,
-                    line.GstRatePercent,
-                    PricesIncludeGst,
+                    ApplyGst ? line.GstRatePercent : 0,
+                    ApplyGst && PricesIncludeGst,
                     interstate);
                 line.UpdateAmounts(amounts);
                 taxable += amounts.TaxableAmount;
@@ -737,27 +1138,41 @@ public partial class SalesViewModel : ObservableObject
         SgstTotal = GstCalculator.RoundCurrency(sgst);
         IgstTotal = GstCalculator.RoundCurrency(igst);
         GrandTotal = GstCalculator.RoundCurrency(total);
-        OnPropertyChanged(nameof(BalanceDue));
+        NotifyCustomerAccount();
+        OnPropertyChanged(nameof(TotalGst));
+        OnPropertyChanged(nameof(RequiresGstStateCodes));
+        OnPropertyChanged(nameof(GstClassificationHint));
     }
 
     private bool ValidateInvoice(out string message)
     {
-        if (string.IsNullOrWhiteSpace(CustomerName))
+        if (HasCustomerPhone && !CustomerPhone.TryNormalize(CustomerPhoneNumber, out _))
         {
-            message = "Enter a customer name or use Walk-in customer.";
+            message = "Enter a 10-digit Indian phone number, or use + and the country code.";
+            return false;
+        }
+        if (HasMultipleCustomerMatches && SelectedCustomer is null)
+        {
+            message = "Choose the correct customer registered to this phone number.";
+            return false;
+        }
+        if (((HasCustomerPhone || (ApplyGst && !string.IsNullOrWhiteSpace(CustomerGstin))) && string.IsNullOrWhiteSpace(CustomerName)) || CustomerName.Trim().Length > 200)
+        {
+            message = "Enter the customer's name (up to 200 characters).";
+            return false;
+        }
+        if (RequiresGstStateCodes && (!IsStateCode(SellerStateCode) || !IsStateCode(PlaceOfSupplyStateCode)))
+        {
+            IsGstDetailsExpanded = true;
+            message = "GST is applied to invoice items. Enter both two-digit state codes under GST settings, or turn off Apply GST for a non-GST invoice. Customer GSTIN is optional.";
             return false;
         }
 
-        if (!IsStateCode(SellerStateCode) || !IsStateCode(PlaceOfSupplyStateCode))
-        {
-            message = "Enter the seller and place-of-supply GST state codes as two digits.";
-            return false;
-        }
-
-        if (!string.IsNullOrWhiteSpace(CustomerGstin) &&
+        if (ApplyGst && !string.IsNullOrWhiteSpace(CustomerGstin) &&
             !Regex.IsMatch(CustomerGstin.Trim(), @"^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$", RegexOptions.IgnoreCase))
         {
-            message = "The customer GSTIN format appears invalid. Check it or leave it blank.";
+            IsCustomerGstExpanded = true;
+            message = "The customer GSTIN format appears invalid. Correct it under Customer GSTIN, leave it blank, or turn off Apply GST.";
             return false;
         }
 
@@ -779,9 +1194,14 @@ public partial class SalesViewModel : ObservableObject
             return false;
         }
 
-        if (AmountPaid < 0 || AmountPaid > GrandTotal)
+        if (AmountPaid < 0)
         {
-            message = "Amount received must be between zero and the invoice total.";
+            message = "Amount received must be zero or greater.";
+            return false;
+        }
+        if (!IsCashPayment && !KeepExtraAsCredit && AmountPaid > TotalToCollect)
+        {
+            message = "Payment received exceeds the invoice total and selected old balance. Select Keep extra for the next purchase, or reduce Received today.";
             return false;
         }
 
@@ -791,9 +1211,19 @@ public partial class SalesViewModel : ObservableObject
             return false;
         }
 
-        if (GrandTotal > AmountPaid && SelectedCustomer is null)
+        if (KeepExtraAsCredit && !HasValidCustomerPhone)
         {
-            message = "Select a saved customer before recording an unpaid balance so the credit record can be tracked.";
+            message = "Enter the customer's phone and name before keeping extra money for the next purchase.";
+            return false;
+        }
+        if (SelectedPaymentMode == "Credit" && AmountPaid > 0)
+        {
+            message = "Choose Cash, UPI, Card or Bank transfer for money received.";
+            return false;
+        }
+        if (BalanceDue > 0 && !HasCustomerPhone)
+        {
+            message = "Enter the customer's phone and name to track the unpaid balance. New customers can be saved here.";
             return false;
         }
 
@@ -808,6 +1238,6 @@ public partial class SalesViewModel : ObservableObject
     }
 
     private static bool IsStateCode(string value) =>
-        value.Length == 2 &&
-        value.All(character => character is >= '0' and <= '9');
+        value.Trim().Length == 2 &&
+        value.Trim().All(character => character is >= '0' and <= '9');
 }

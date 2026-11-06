@@ -1,4 +1,5 @@
 using HisabPro.Core.Inventory;
+using HisabPro.Core.Accounting;
 using HisabPro.Core.Business;
 using HisabPro.Core.Purchasing;
 using HisabPro.Core.Sales;
@@ -15,10 +16,16 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
     public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
     public DbSet<SalesInvoiceLine> SalesInvoiceLines => Set<SalesInvoiceLine>();
     public DbSet<CustomerCreditNote> CustomerCreditNotes => Set<CustomerCreditNote>();
+    public DbSet<CustomerPayment> CustomerPayments => Set<CustomerPayment>();
+    public DbSet<CustomerPaymentAllocation> CustomerPaymentAllocations => Set<CustomerPaymentAllocation>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<PurchaseInvoice> PurchaseInvoices => Set<PurchaseInvoice>();
     public DbSet<PurchaseInvoiceLine> PurchaseInvoiceLines => Set<PurchaseInvoiceLine>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
+
+    public DbSet<SupplierNote> SupplierNotes => Set<SupplierNote>();
+    public DbSet<SupplierNoteLine> SupplierNoteLines => Set<SupplierNoteLine>();
+    public DbSet<BusinessExpense> BusinessExpenses => Set<BusinessExpense>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -87,6 +94,9 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
             entity.HasIndex(invoice => invoice.InvoiceNumber).IsUnique();
             entity.Property(invoice => invoice.InvoiceNumber).HasMaxLength(40).IsRequired();
             entity.Property(invoice => invoice.CustomerName).HasMaxLength(200).IsRequired();
+            entity.Property(invoice => invoice.CustomerPhoneNumber).HasMaxLength(30);
+            entity.HasOne(invoice => invoice.Customer).WithMany()
+                .HasForeignKey(invoice => invoice.CustomerId).OnDelete(DeleteBehavior.Restrict);
             entity.Property(invoice => invoice.CustomerGstin).HasMaxLength(15);
             entity.Property(invoice => invoice.SellerStateCode).HasMaxLength(2).IsRequired();
             entity.Property(invoice => invoice.PlaceOfSupplyStateCode).HasMaxLength(2).IsRequired();
@@ -132,6 +142,7 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
             entity.Property(note => note.CustomerName).HasMaxLength(200).IsRequired();
             entity.Property(note => note.PhoneNumber).HasMaxLength(30).IsRequired();
             entity.Property(note => note.AmountDue).HasPrecision(18, 2);
+            entity.Property(note => note.OriginalAmountDue).HasPrecision(18, 2);
             entity.Property(note => note.NotificationStatus).HasMaxLength(24).IsRequired();
             entity.Property(note => note.WhatsAppMessageId).HasMaxLength(120);
             entity.Property(note => note.LastNotificationError).HasMaxLength(1000);
@@ -143,6 +154,36 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
                 .WithMany()
                 .HasForeignKey(note => note.CustomerId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CustomerPayment>(entity =>
+        {
+            entity.HasKey(payment => payment.Id);
+            entity.HasIndex(payment => payment.OperationId).IsUnique();
+            entity.HasIndex(payment => payment.PaymentNumber).IsUnique();
+            entity.HasIndex(payment => new { payment.CustomerId, payment.ReceivedAtUtc });
+            entity.Property(payment => payment.PaymentNumber).HasMaxLength(40).IsRequired();
+            entity.Property(payment => payment.CustomerName).HasMaxLength(200).IsRequired();
+            entity.Property(payment => payment.PhoneNumber).HasMaxLength(30).IsRequired();
+            entity.Property(payment => payment.PaymentMode).HasMaxLength(24).IsRequired();
+            entity.Property(payment => payment.AmountReceived).HasPrecision(18, 2);
+            entity.Property(payment => payment.ChangeGiven).HasPrecision(18, 2);
+            entity.HasOne(payment => payment.Customer).WithMany()
+                .HasForeignKey(payment => payment.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(payment => payment.SourceSalesInvoice).WithMany()
+                .HasForeignKey(payment => payment.SourceSalesInvoiceId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<CustomerPaymentAllocation>(entity =>
+        {
+            entity.HasKey(allocation => allocation.Id);
+            entity.HasIndex(allocation => new { allocation.SettlementPaymentId, allocation.SalesInvoiceId, allocation.FundingPaymentId }).IsUnique();
+            entity.Property(allocation => allocation.Amount).HasPrecision(18, 2);
+            entity.HasOne(allocation => allocation.FundingPayment).WithMany(payment => payment.FundedAllocations)
+                .HasForeignKey(allocation => allocation.FundingPaymentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(allocation => allocation.SettlementPayment).WithMany(payment => payment.AppliedAllocations)
+                .HasForeignKey(allocation => allocation.SettlementPaymentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(allocation => allocation.SalesInvoice).WithMany()
+                .HasForeignKey(allocation => allocation.SalesInvoiceId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Customer>(entity =>
@@ -213,6 +254,67 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
                 .WithMany()
                 .HasForeignKey(line => line.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SupplierNote>(entity =>
+        {
+            entity.HasKey(note => note.Id);
+            entity.HasIndex(note => note.OperationId).IsUnique();
+            entity.HasIndex(note => note.NoteNumber).IsUnique();
+            entity.HasIndex(note => note.RelatedReturnNoteId).IsUnique()
+                .HasFilter("\"RelatedReturnNoteId\" IS NOT NULL");
+            entity.HasIndex(note => new { note.PurchaseInvoiceId, note.DocumentDateUtc });
+            entity.Property(note => note.NoteNumber).HasMaxLength(40).IsRequired();
+            entity.Property(note => note.SupplierDocumentNumber).HasMaxLength(80);
+            entity.Property(note => note.Reason).HasMaxLength(1000).IsRequired();
+            entity.Property(note => note.TaxableAmount).HasPrecision(18, 2);
+            entity.Property(note => note.CgstAmount).HasPrecision(18, 2);
+            entity.Property(note => note.SgstAmount).HasPrecision(18, 2);
+            entity.Property(note => note.IgstAmount).HasPrecision(18, 2);
+            entity.Property(note => note.TotalAmount).HasPrecision(18, 2);
+            entity.Ignore(note => note.PayableChange);
+            entity.Ignore(note => note.TaxSign);
+            entity.Ignore(note => note.KindLabel);
+            entity.HasOne(note => note.PurchaseInvoice).WithMany()
+                .HasForeignKey(note => note.PurchaseInvoiceId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(note => note.RelatedReturnNote).WithMany()
+                .HasForeignKey(note => note.RelatedReturnNoteId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SupplierNoteLine>(entity =>
+        {
+            entity.HasKey(line => line.Id);
+            entity.Property(line => line.ItemName).HasMaxLength(200).IsRequired();
+            entity.Property(line => line.UnitCode).HasMaxLength(24).IsRequired();
+            entity.Property(line => line.HsnSac).HasMaxLength(12);
+            entity.Property(line => line.Quantity).HasPrecision(18, 4);
+            entity.Property(line => line.TaxableAmount).HasPrecision(18, 2);
+            entity.Property(line => line.CgstAmount).HasPrecision(18, 2);
+            entity.Property(line => line.SgstAmount).HasPrecision(18, 2);
+            entity.Property(line => line.IgstAmount).HasPrecision(18, 2);
+            entity.Property(line => line.TotalAmount).HasPrecision(18, 2);
+            entity.HasOne(line => line.SupplierNote).WithMany(note => note.Lines)
+                .HasForeignKey(line => line.SupplierNoteId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(line => line.PurchaseInvoiceLine).WithMany()
+                .HasForeignKey(line => line.PurchaseInvoiceLineId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Product>().WithMany().HasForeignKey(line => line.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<BusinessExpense>(entity =>
+        {
+            entity.HasKey(expense => expense.Id);
+            entity.HasIndex(expense => expense.OperationId).IsUnique();
+            entity.HasIndex(expense => expense.ExpenseNumber).IsUnique();
+            entity.HasIndex(expense => new { expense.PaidAtUtc, expense.Category });
+            entity.Property(expense => expense.ExpenseNumber).HasMaxLength(40).IsRequired();
+            entity.Property(expense => expense.Category).HasMaxLength(80).IsRequired();
+            entity.Property(expense => expense.Payee).HasMaxLength(200).IsRequired();
+            entity.Property(expense => expense.Description).HasMaxLength(1000).IsRequired();
+            entity.Property(expense => expense.Amount).HasPrecision(18, 2);
+            entity.Property(expense => expense.PaymentMode).HasMaxLength(24).IsRequired();
+            entity.Property(expense => expense.PaymentReference).HasMaxLength(120);
+            entity.Property(expense => expense.VoidReason).HasMaxLength(1000);
         });
 
         modelBuilder.Entity<Supplier>(entity =>

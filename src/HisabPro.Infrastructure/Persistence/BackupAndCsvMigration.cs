@@ -30,7 +30,7 @@ public static class BackupAndCsvMigration
         ["customers.csv"] = "name,contactPerson,gstin,phoneNumber,alternatePhoneNumber,emailAddress,addressLine1,addressLine2,city,state,stateCode,postalCode,creditLimit,notes,isActive",
         ["suppliers.csv"] = "firmName,ownerName,gstin,phoneNumber,alternatePhoneNumber,emailAddress,addressLine1,addressLine2,city,state,stateCode,postalCode,notes,isActive",
         ["opening_stock.csv"] = "sku,quantity,unitCode,occurredAtUtc,notes",
-        ["sales_invoices.csv"] = "invoiceNumber,issuedAtUtc,customerName,customerGstin,sellerStateCode,placeOfSupplyStateCode,pricesIncludeGst,taxableAmount,discountAmount,cgstAmount,sgstAmount,igstAmount,grandTotal,amountPaid,paymentMode",
+        ["sales_invoices.csv"] = "invoiceNumber,issuedAtUtc,customerName,customerGstin,sellerStateCode,placeOfSupplyStateCode,pricesIncludeGst,taxableAmount,discountAmount,cgstAmount,sgstAmount,igstAmount,grandTotal,amountPaid,paymentMode,customerPhoneNumber",
         ["sales_invoice_lines.csv"] = "invoiceNumber,sku,itemName,unitCode,hsnSac,quantity,unitPrice,discountPercent,gstRatePercent,taxableAmount,cgstAmount,sgstAmount,igstAmount,lineTotal",
         ["purchase_invoices.csv"] = "purchaseNumber,supplierName,supplierInvoiceNumber,supplierGstin,sellerStateCode,supplierStateCode,pricesIncludeGst,purchasedAtUtc,taxableAmount,discountAmount,cgstAmount,sgstAmount,igstAmount,additionalCharges,grandTotal,amountPaid,paymentMode",
         ["purchase_invoice_lines.csv"] = "purchaseNumber,sku,itemName,unitCode,hsnSac,quantity,unitPrice,discountPercent,gstRatePercent,taxableAmount,cgstAmount,sgstAmount,igstAmount,lineTotal"
@@ -158,7 +158,8 @@ public static class BackupAndCsvMigration
              await database.Customers.AnyAsync(cancellationToken) ||
              await database.Suppliers.AnyAsync(cancellationToken) ||
              await database.SalesInvoices.AnyAsync(cancellationToken) ||
-             await database.PurchaseInvoices.AnyAsync(cancellationToken)))
+             await database.PurchaseInvoices.AnyAsync(cancellationToken) ||
+             await database.BusinessExpenses.AnyAsync(cancellationToken)))
         {
             throw new InvalidOperationException("CSV migration is available only while the business database is empty. Back up existing data before starting a separate migration.");
         }
@@ -310,6 +311,7 @@ public static class BackupAndCsvMigration
                 IssuedAtUtc = Date(row, "issuedAtUtc"),
                 CustomerName = Required(row, "customerName"),
                 CustomerGstin = Optional(row, "customerGstin"),
+                CustomerPhoneNumber = Optional(row, "customerPhoneNumber"),
                 SellerStateCode = Required(row, "sellerStateCode"),
                 PlaceOfSupplyStateCode = Required(row, "placeOfSupplyStateCode"),
                 PricesIncludeGst = Boolean(row, "pricesIncludeGst"),

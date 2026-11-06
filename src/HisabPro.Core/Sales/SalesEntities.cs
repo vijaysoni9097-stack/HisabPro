@@ -6,6 +6,9 @@ public sealed class SalesInvoice
     public required string InvoiceNumber { get; set; }
     public DateTime IssuedAtUtc { get; set; } = DateTime.UtcNow;
     public required string CustomerName { get; set; }
+    public int? CustomerId { get; set; }
+    public Customer? Customer { get; set; }
+    public string? CustomerPhoneNumber { get; set; }
     public string? CustomerGstin { get; set; }
     public required string SellerStateCode { get; set; }
     public required string PlaceOfSupplyStateCode { get; set; }
@@ -17,6 +20,7 @@ public sealed class SalesInvoice
     public decimal IgstAmount { get; set; }
     public decimal GrandTotal { get; set; }
     public decimal AmountPaid { get; set; }
+    public DateTime? SettledAtUtc { get; set; }
     public required string PaymentMode { get; set; }
     public ICollection<SalesInvoiceLine> Lines { get; } = new List<SalesInvoiceLine>();
 }
@@ -29,6 +33,8 @@ public sealed class CustomerCreditNote
     public required string CustomerName { get; set; }
     public required string PhoneNumber { get; set; }
     public decimal AmountDue { get; set; }
+    public decimal OriginalAmountDue { get; set; }
+    public DateTime? SettledAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public string NotificationStatus { get; set; } = "Pending";
     public DateTime? LastNotificationAttemptAtUtc { get; set; }

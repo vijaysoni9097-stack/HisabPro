@@ -6,12 +6,12 @@
   <ScrollViewer>
     <StackPanel Spacing="16">
       <StackPanel Spacing="4">
-        <TextBlock Text="Business profile &amp; preferences" FontSize="26" FontWeight="Bold" />
+        <TextBlock Text="Business profile &amp; preferences" FontSize="22" FontWeight="Bold" />
         <TextBlock Text="Set the details that appear across your business workflows and invoice numbering."
                    FontSize="13" Foreground="#526079" TextWrapping="Wrap" />
       </StackPanel>
 
-      <Border Background="White" CornerRadius="10" Padding="20">
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="14">
           <StackPanel Spacing="4">
             <TextBlock Text="Business identity" FontSize="18" FontWeight="SemiBold" />
@@ -52,7 +52,7 @@
       </Border>
 
       <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-        <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="20">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Grid.Column="0" Background="White" CornerRadius="12" Padding="20">
           <StackPanel Spacing="14">
             <StackPanel Spacing="4">
               <TextBlock Text="Business address" FontSize="18" FontWeight="SemiBold" />
@@ -99,7 +99,7 @@
           </StackPanel>
         </Border>
 
-        <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="20">
+        <Border BorderThickness="1" BorderBrush="#E5EAF0" Grid.Column="1" Background="White" CornerRadius="12" Padding="20">
           <StackPanel Spacing="14">
             <StackPanel Spacing="4">
               <TextBlock Text="Financial year &amp; document numbers" FontSize="18" FontWeight="SemiBold" />
@@ -130,7 +130,7 @@
                        IsVisible="{Binding HasError}" />
             <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
                        IsVisible="{Binding HasStatus}" />
-            <Button Content="Save business settings" Command="{Binding SaveCommand}"
+            <Button Classes="primary" Content="Save business settings" Command="{Binding SaveCommand}"
                     HorizontalAlignment="Left" Background="#0F766E" Foreground="White"
                     Padding="18,10" Margin="0,6,0,0" />
           </StackPanel>

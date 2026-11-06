@@ -1,0 +1,43 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="Window"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="#243247" /><Setter Property="Background" Value="#F5F7FA" /></Style>
+  <Style Selector="Button">
+    <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12" /></Transitions></Setter>
+  </Style>
+  <Style Selector="Button.primary"><Setter Property="Background" Value="#0F766E" /><Setter Property="BorderBrush" Value="#0F766E" /><Setter Property="Foreground" Value="White" /></Style>
+  <Style Selector="Button.primary:pointerover /template/ Border#Frame"><Setter Property="Background" Value="#115E59" /><Setter Property="BorderBrush" Value="#115E59" /></Style>
+  <Style Selector="Button.primary:pressed /template/ Border#Frame"><Setter Property="Background" Value="#134E4A" /></Style>
+  <Style Selector="Button.subtle"><Setter Property="BorderThickness" Value="0" /><Setter Property="Background" Value="Transparent" /></Style>
+  <Style Selector="Button.danger"><Setter Property="Foreground" Value="#B42318" /><Setter Property="Background" Value="#FFF5F5" /><Setter Property="BorderBrush" Value="#F5DADA" /></Style>
+  <Style Selector="Button.pill"><Setter Property="CornerRadius" Value="8" /><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Foreground" Value="#66788A" /></Style>
+  <Style Selector="Button.pill.active"><Setter Property="Background" Value="#E4F3EF" /><Setter Property="Foreground" Value="#0F766E" /></Style>
+  <Style Selector="Button.pill.active:pointerover /template/ Border#Frame"><Setter Property="Background" Value="#D4EBE4" /></Style>
+  <Style Selector="Button.icon"><Setter Property="Padding" Value="8" /><Setter Property="MinWidth" Value="34" /><Setter Property="MinHeight" Value="34" /><Setter Property="CornerRadius" Value="7" /></Style>
+  <Style Selector="Button.date-input"><Setter Property="Background" Value="White" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Padding" Value="11,8" /></Style>
+  <Style Selector="TextBox"><Setter Property="MinWidth" Value="0" /><Setter Property="MinHeight" Value="38" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Padding" Value="11,8" /><Setter Property="BorderBrush" Value="#DCE3EB" /><Setter Property="Background" Value="White" /><Setter Property="Foreground" Value="#243247" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+  <Style Selector="TextBox /template/ Border#PART_BorderElement"><Setter Property="CornerRadius" Value="8" /><Setter Property="BorderThickness" Value="1" /></Style>
+  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement"><Setter Property="BorderBrush" Value="#AEBFCC" /><Setter Property="Background" Value="White" /></Style>
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement"><Setter Property="BorderBrush" Value="#0F766E" /><Setter Property="Background" Value="White" /><Setter Property="BorderThickness" Value="1" /><Setter Property="BoxShadow" Value="0 0 0 2 #E0F2ED" /></Style>
+  <Style Selector="TextBox.number-editor"><Setter Property="MinHeight" Value="34" /><Setter Property="BorderThickness" Value="0" /></Style>
+  <Style Selector="TextBox.number-editor /template/ Border#PART_BorderElement"><Setter Property="BorderThickness" Value="0" /><Setter Property="Background" Value="Transparent" /><Setter Property="BoxShadow" Value="none" /></Style>
+  <Style Selector="ComboBoxItem"><Setter Property="MinHeight" Value="36" /><Setter Property="Padding" Value="10,8" /><Setter Property="CornerRadius" Value="6" /></Style>
+  <Style Selector="ListBox"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /></Style>
+  <Style Selector="ListBoxItem"><Setter Property="CornerRadius" Value="8" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="#E7F4F0" /><Setter Property="Foreground" Value="#243247" /></Style>
+  <Style Selector="Border.card"><Setter Property="Background" Value="White" /><Setter Property="CornerRadius" Value="12" /><Setter Property="BorderBrush" Value="#E5EAF0" /><Setter Property="BorderThickness" Value="1" /></Style>
+  <Style Selector="TextBlock.section-title"><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#243247" /></Style>
+  <Style Selector="TextBlock.muted"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="#7A899A" /></Style>
+  <Style Selector="TextBlock.field-label"><Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="#66788A" /><Setter Property="FontWeight" Value="Medium" /></Style>
+  <Style Selector="TextBlock.eyebrow"><Setter Property="FontSize" Value="10" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="LetterSpacing" Value="1" /><Setter Property="Foreground" Value="#98A2B3" /></Style>
+  <Style Selector="Border.error"><Setter Property="Background" Value="#FFF3F2" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Padding" Value="12" /></Style>
+  <Style Selector="Border.error TextBlock"><Setter Property="Foreground" Value="#B42318" /></Style>
+  <Style Selector="Border.success"><Setter Property="Background" Value="#EDF9F3" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Padding" Value="12" /></Style>
+  <Style Selector="Border.success TextBlock"><Setter Property="Foreground" Value="#047857" /></Style>
+  <Style Selector="Expander"><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+  <Style Selector="ScrollBar:vertical"><Setter Property="Width" Value="8" /><Setter Property="MinWidth" Value="8" /></Style>
+  <Style Selector="CalendarDayButton"><Setter Property="Theme" Value="{StaticResource WorkspaceCalendarDay}" /></Style>
+  <Style Selector="Calendar"><Setter Property="FontSize" Value="13" /><Setter Property="Background" Value="White" /><Setter Property="BorderThickness" Value="0" /></Style>
+  <Style Selector="CalendarItem"><Setter Property="BorderThickness" Value="0" /><Setter Property="FontSize" Value="13" /><Setter Property="Background" Value="White" /></Style>
+  <Style Selector="CalendarItem Button"><Setter Property="FontSize" Value="13" /><Setter Property="MinHeight" Value="32" /></Style>
+  <Style Selector="CalendarItem /template/ Grid"><Setter Property="Background" Value="White" /></Style>
+  <Style Selector="CalendarItem /template/ Border"><Setter Property="Background" Value="White" /></Style>
+</Styles>

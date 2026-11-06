@@ -5,7 +5,7 @@
              x:DataType="vm:WhatsAppSettingsViewModel">
   <ScrollViewer>
     <StackPanel Spacing="16">
-      <Border Background="White" CornerRadius="10" Padding="20">
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
           <TextBlock Text="WhatsApp Business Cloud API" FontSize="18" FontWeight="SemiBold" />
           <TextBlock Text="Enter the Meta WhatsApp Business phone number ID, a system-user access token, and an approved template. The template must have five body variables in order: customer name, invoice number, invoice total, amount paid, and balance due. Customers must have opted in to WhatsApp messages."
@@ -41,7 +41,7 @@
           <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
                      IsVisible="{Binding HasStatus}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Save WhatsApp settings" Command="{Binding SaveCommand}"
+            <Button Classes="primary" Content="Save WhatsApp settings" Command="{Binding SaveCommand}"
                     Background="#0F766E" Foreground="White" Padding="16,9" />
             <Button Content="Disable notifications and remove token" Command="{Binding DisableCommand}"
                     Padding="16,9" />

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HisabPro.Core.Inventory;
 using HisabPro.Core.Purchasing;
+using HisabPro.Core.Accounting;
 using HisabPro.Core.Sales;
 using HisabPro.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
@@ -32,6 +33,14 @@ public sealed record InventoryValuationRow(
 
 public partial class AccountsReportsViewModel : ObservableObject
 {
+    private readonly Func<HisabProDbContext> createDatabase;
+    public AccountsReportsViewModel() : this(() => new HisabProDbContext(LocalDatabase.CreateOptions())) { }
+    public AccountsReportsViewModel(Func<HisabProDbContext> createDatabase) => this.createDatabase = createDatabase;
+    [ObservableProperty] private decimal expenseTotal;
+    [ObservableProperty] private decimal supplierCreditAvailable;
+    [ObservableProperty] private decimal customerAdvanceAvailable;
+    public decimal RecordedCashMovement => SalesCollected - PurchasePaid - ExpenseTotal;
+
     private const string ThisMonth = "This month";
     private const string ThisFinancialYear = "This financial year";
     private const string AllTime = "All time";
@@ -124,7 +133,7 @@ public partial class AccountsReportsViewModel : ObservableObject
         StatusMessage = string.Empty;
         try
         {
-            await using var database = new HisabProDbContext(LocalDatabase.CreateOptions());
+            await using var database = createDatabase();
             var financialYearStartMonth = await database.BusinessConfigurations
                 .AsNoTracking()
                 .Where(configuration => configuration.Id == 1)
@@ -155,19 +164,37 @@ public partial class AccountsReportsViewModel : ObservableObject
                 .OrderByDescending(invoice => invoice.PurchasedAtUtc)
                 .ToListAsync();
 
+            var allPurchases = await database.PurchaseInvoices.AsNoTracking().ToListAsync();
+            var allNotes = await database.SupplierNotes.AsNoTracking().Include(note => note.PurchaseInvoice).ToListAsync();
+            var allExpenses = await database.BusinessExpenses.AsNoTracking().Where(expense => !expense.IsVoided).ToListAsync();
+            bool InPeriod(DateTime date) => !startUtc.HasValue || (date >= startUtc.Value && date < endUtc!.Value);
+            var notes = allNotes.Where(note => InPeriod(note.DocumentDateUtc)).ToList();
+            var expenses = allExpenses.Where(expense => InPeriod(expense.PaidAtUtc)).ToList();
+            var allPayments = await database.CustomerPayments.AsNoTracking().ToListAsync();
+            var allocations = await database.CustomerPaymentAllocations.AsNoTracking().ToListAsync();
+            var payments = allPayments.Where(payment => InPeriod(payment.ReceivedAtUtc)).ToList();
+            var allocationsByInvoice = allocations.GroupBy(allocation => allocation.SalesInvoiceId)
+                .ToDictionary(group => group.Key, group => group.Sum(allocation => allocation.Amount));
+            CustomerAdvanceAvailable = allPayments.Sum(payment => payment.AmountReceived) - allocations.Sum(allocation => allocation.Amount);
+            var supplierBalances = SupplierBalances.Calculate(allPurchases, allNotes);
+            SupplierCreditAvailable = supplierBalances.Sum(balance => Math.Max(0, -balance.Balance));
+            ExpenseTotal = expenses.Sum(expense => expense.Amount);
+
             SalesTotal = sales.Sum(invoice => invoice.GrandTotal);
-            SalesCollected = sales.Sum(invoice => invoice.AmountPaid);
+            // Later collections belong to their receipt date; using advance is not another cash receipt.
+            SalesCollected = sales.Sum(invoice => invoice.AmountPaid - allocationsByInvoice.GetValueOrDefault(invoice.Id))
+                + payments.Sum(payment => payment.AmountReceived);
             CustomerReceivables = sales.Sum(invoice => invoice.GrandTotal - invoice.AmountPaid);
             SalesCgst = sales.Sum(invoice => invoice.CgstAmount);
             SalesSgst = sales.Sum(invoice => invoice.SgstAmount);
             SalesIgst = sales.Sum(invoice => invoice.IgstAmount);
             SalesInvoiceCount = sales.Count;
-            PurchaseTotal = purchases.Sum(invoice => invoice.GrandTotal);
+            PurchaseTotal = purchases.Sum(invoice => invoice.GrandTotal) + notes.Sum(note => note.PayableChange);
             PurchasePaid = purchases.Sum(invoice => invoice.AmountPaid);
-            SupplierPayables = purchases.Sum(invoice => invoice.GrandTotal - invoice.AmountPaid);
-            PurchaseCgst = purchases.Sum(invoice => invoice.CgstAmount);
-            PurchaseSgst = purchases.Sum(invoice => invoice.SgstAmount);
-            PurchaseIgst = purchases.Sum(invoice => invoice.IgstAmount);
+            SupplierPayables = supplierBalances.Sum(balance => Math.Max(0, balance.Balance));
+            PurchaseCgst = purchases.Sum(invoice => invoice.CgstAmount) + notes.Sum(note => note.TaxSign * note.CgstAmount);
+            PurchaseSgst = purchases.Sum(invoice => invoice.SgstAmount) + notes.Sum(note => note.TaxSign * note.SgstAmount);
+            PurchaseIgst = purchases.Sum(invoice => invoice.IgstAmount) + notes.Sum(note => note.TaxSign * note.IgstAmount);
             PurchaseInvoiceCount = purchases.Count;
             IndicativeNetTax = SalesCgst + SalesSgst + SalesIgst -
                                PurchaseCgst - PurchaseSgst - PurchaseIgst;
@@ -221,6 +248,9 @@ public partial class AccountsReportsViewModel : ObservableObject
                 InventoryValuation.Add(row);
             }
 
+            var changesByInvoice = allNotes.GroupBy(note => note.PurchaseInvoiceId)
+                .ToDictionary(group => group.Key, group => group.Sum(note => note.PayableChange));
+            OnPropertyChanged(nameof(RecordedCashMovement));
             var activity = sales.Select(invoice => new AccountActivityRow(
                     invoice.IssuedAtUtc,
                     "Sale",
@@ -236,7 +266,14 @@ public partial class AccountsReportsViewModel : ObservableObject
                     invoice.SupplierName,
                     invoice.GrandTotal,
                     invoice.AmountPaid,
-                    invoice.GrandTotal - invoice.AmountPaid)))
+                    invoice.GrandTotal - invoice.AmountPaid + changesByInvoice.GetValueOrDefault(invoice.Id))))
+                .Concat(notes.Select(note => new AccountActivityRow(note.DocumentDateUtc, note.KindLabel,
+                    note.SupplierDocumentNumber ?? note.NoteNumber, note.PurchaseInvoice!.SupplierName,
+                    note.TotalAmount, 0, note.PayableChange)))
+                .Concat(expenses.Select(expense => new AccountActivityRow(expense.PaidAtUtc, "Expense",
+                    expense.ExpenseNumber, expense.Payee, expense.Amount, expense.Amount, 0)))
+                .Concat(payments.Select(payment => new AccountActivityRow(payment.ReceivedAtUtc, "Customer payment",
+                    payment.PaymentNumber, payment.CustomerName, payment.AmountReceived, payment.AmountReceived, 0)))
                 .OrderByDescending(row => row.OccurredAtUtc)
                 .Take(20)
                 .ToList();
@@ -265,7 +302,7 @@ public partial class AccountsReportsViewModel : ObservableObject
         await LoadAsync();
         if (!HasError)
         {
-            StatusMessage = "Reports refreshed from saved invoices and current stock.";
+            StatusMessage = "Reports refreshed from invoices, supplier notes, expenses, and current stock.";
         }
     }
 

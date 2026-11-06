@@ -1,95 +1,54 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:HisabPro.Desktop.ViewModels"
-             x:Class="HisabPro.Desktop.Controls.SuppliersView"
-             x:DataType="vm:SuppliersViewModel">
-  <ScrollViewer>
-    <StackPanel Spacing="16">
-      <UniformGrid Columns="3">
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="0,0,10,0">
-          <StackPanel Spacing="5">
-            <TextBlock Text="Active suppliers" FontSize="12" Foreground="#526079" />
-            <TextBlock Text="{Binding ActiveSupplierCount}" FontSize="22" FontWeight="Bold" />
-            <TextBlock Text="Available for purchase entry" FontSize="11" Foreground="#526079" />
-          </StackPanel>
-        </Border>
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="5,0">
-          <StackPanel Spacing="5">
-            <TextBlock Text="GST registered" FontSize="12" Foreground="#526079" />
-            <TextBlock Text="{Binding GstRegisteredCount}" FontSize="22" FontWeight="Bold" Foreground="#0F766E" />
-            <TextBlock Text="Active suppliers with GSTIN" FontSize="11" Foreground="#526079" />
-          </StackPanel>
-        </Border>
-        <Border Background="White" CornerRadius="10" Padding="18" Margin="10,0,0,0">
-          <StackPanel Spacing="5">
-            <TextBlock Text="Supplier directory" FontSize="12" Foreground="#526079" />
-            <TextBlock Text="Business contacts" FontSize="22" FontWeight="Bold" />
-            <TextBlock Text="Saved locally in your HisabPro records" FontSize="11" Foreground="#526079" />
-          </StackPanel>
-        </Border>
-      </UniformGrid>
-
-      <Grid ColumnDefinitions="1.05*,1.2*" ColumnSpacing="16">
-        <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="18">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-              <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock Text="Suppliers" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Text="Search by firm, contact, GSTIN, phone, or address."
-                           FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
-              </StackPanel>
-              <Button Grid.Column="1" Content="Add supplier" Command="{Binding StartNewSupplierCommand}"
-                      VerticalAlignment="Center" Background="#0F766E" Foreground="White" />
-            </Grid>
-            <TextBox Text="{Binding SearchText}" Watermark="Search suppliers..." />
-            <Grid ColumnDefinitions="1.3*,1*,1*" Margin="2,4">
-              <TextBlock Grid.Column="0" Text="FIRM / CONTACT" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
-              <TextBlock Grid.Column="1" Text="GSTIN" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
-              <TextBlock Grid.Column="2" Text="PHONE" FontSize="10" FontWeight="SemiBold" Foreground="#526079" />
-            </Grid>
-            <ListBox ItemsSource="{Binding FilteredSuppliers}" SelectedItem="{Binding SelectedSupplier}"
-                     MinHeight="300" MaxHeight="560">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:SupplierRow">
-                  <Border Padding="6,8" BorderBrush="#E7EBF1" BorderThickness="0,0,0,1">
-                    <Grid ColumnDefinitions="1.3*,1*,1*">
-                      <StackPanel Grid.Column="0" Spacing="3">
-                        <TextBlock Text="{Binding FirmName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding OwnerName}" FontSize="11" Foreground="#526079"
-                                   TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
-                      <TextBlock Grid.Column="1" Text="{Binding Gstin}" FontSize="11"
-                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                      <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding PhoneNumber}" FontSize="11" />
-                        <TextBlock Text="Archived" IsVisible="{Binding IsArchived}"
-                                   FontSize="10" Foreground="#B42318" />
-                      </StackPanel>
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock Text="No suppliers match your search." IsVisible="{Binding HasNoSuppliers}"
-                       Foreground="#526079" Margin="0,8" />
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-              <Button Grid.Column="0" Content="Edit selected" Command="{Binding EditSelectedSupplierCommand}"
-                      IsEnabled="{Binding HasSelectedSupplier}" />
-              <Button Grid.Column="1" Content="{Binding SupplierStatusActionText}"
-                      Command="{Binding ToggleSupplierStatusCommand}" IsEnabled="{Binding HasSelectedSupplier}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="18">
-          <StackPanel Spacing="12">
-            <StackPanel Spacing="4">
-              <TextBlock Text="{Binding FormTitle}" FontSize="18" FontWeight="SemiBold" />
-              <TextBlock Text="Add firm, contact, tax, and address details. Only the firm name is required."
-                         FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="HisabPro.Desktop.Controls.SuppliersView" x:DataType="vm:SuppliersViewModel" xmlns:vm="using:HisabPro.Desktop.ViewModels">
+  <Grid ColumnDefinitions="0.85*,1.15*" ColumnSpacing="16">
+    <Border Classes="card">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <StackPanel Spacing="10" Margin="16">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <StackPanel Grid.Column="0" Spacing="4">
+              <TextBlock Text="Suppliers" FontSize="16" FontWeight="SemiBold" />
             </StackPanel>
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                  ColumnSpacing="12" RowSpacing="9">
+            <Button Classes="subtle" Grid.Column="1" Content="+ New" Command="{Binding StartNewSupplierCommand}" VerticalAlignment="Center" Padding="10,7" />
+          </Grid>
+          <TextBox Text="{Binding SearchText}" Watermark="Search suppliers..." />
+        </StackPanel>
+        <Grid Grid.Row="1">
+          <ListBox ItemsSource="{Binding FilteredSuppliers}" SelectedItem="{Binding SelectedSupplier}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SupplierRow">
+                <Border Padding="10,12" BorderBrush="#EEF2F6" BorderThickness="0,0,0,1">
+                  <StackPanel Spacing="5">
+                    <TextBlock Text="{Binding FirmName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding OwnerName}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding PhoneNumber}" FontSize="11" Foreground="#66788A" />
+                    <TextBlock Text="Archived" IsVisible="{Binding IsArchived}" FontSize="10" Foreground="#B42318" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Text="No suppliers match your search." IsVisible="{Binding HasNoSuppliers}" Foreground="#526079" Margin="18" TextWrapping="Wrap" VerticalAlignment="Center" Classes="muted" />
+        </Grid>
+        <Border Grid.Row="2" BorderBrush="#E8EDF2" BorderThickness="0,1,0,0">
+          <WrapPanel Margin="14">
+            <Button Content="Edit selected" Command="{Binding EditSelectedSupplierCommand}" IsEnabled="{Binding HasSelectedSupplier}" Margin="0,0,6,4" FontSize="11" Padding="10,7" />
+            <Button Content="{Binding SupplierStatusActionText}" Command="{Binding ToggleSupplierStatusCommand}" IsEnabled="{Binding HasSelectedSupplier}" Margin="0,0,6,4" FontSize="11" Padding="10,7" />
+          </WrapPanel>
+        </Border>
+      </Grid>
+    </Border>
+    <Border Grid.Column="1" Classes="card">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <Border Padding="18" BorderBrush="#E8EDF2" BorderThickness="0,0,0,1">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding FormTitle}" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="Add firm, contact, tax, and address details. Only the firm name is required." FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap" IsVisible="{Binding HasStatus}" />
+          </StackPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="14" Margin="18">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="9">
               <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Spacing="4">
                 <TextBlock Text="Firm / business name *" FontSize="11" Foreground="#526079" />
                 <TextBox Text="{Binding FirmName}" Watermark="Supplier's registered or trading name" />
@@ -141,22 +100,17 @@
             </Grid>
             <StackPanel Spacing="4">
               <TextBlock Text="Notes" FontSize="11" Foreground="#526079" />
-              <TextBox Text="{Binding Notes}" Watermark="Optional supplier notes"
-                       AcceptsReturn="True" MinHeight="55" TextWrapping="Wrap" />
+              <TextBox Text="{Binding Notes}" Watermark="Optional supplier notes" AcceptsReturn="True" MinHeight="55" TextWrapping="Wrap" />
             </StackPanel>
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"
-                       IsVisible="{Binding HasError}" />
-            <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
-                       IsVisible="{Binding HasStatus}" />
-            <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="8">
-              <Button Grid.Column="0" Content="{Binding SaveButtonText}" Command="{Binding SaveSupplierCommand}"
-                      Background="#0F766E" Foreground="White" Padding="16,9" />
-              <Button Grid.Column="1" Content="Clear form" Command="{Binding StartNewSupplierCommand}"
-                      Padding="16,9" />
-            </Grid>
           </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="2" Padding="16" BorderBrush="#E8EDF2" BorderThickness="0,1,0,0">
+          <WrapPanel>
+            <Button Classes="primary" Content="{Binding SaveButtonText}" Command="{Binding SaveSupplierCommand}" Background="#0F766E" Foreground="White" Padding="16,9" Margin="0,0,8,0" />
+            <Button Content="Clear form" Command="{Binding StartNewSupplierCommand}" Padding="16,9" Margin="0,0,8,0" />
+          </WrapPanel>
         </Border>
       </Grid>
-    </StackPanel>
-  </ScrollViewer>
+    </Border>
+  </Grid>
 </UserControl>
