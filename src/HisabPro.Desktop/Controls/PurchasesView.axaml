@@ -277,7 +277,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
                       <StackPanel Spacing="5">
                         <TextBlock Text="{Binding PurchaseNumber}" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding SupplierName}" FontSize="12" />
+                        <TextBlock Text="{Binding SupplierName}" FontSize="12" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding DateLabel}" Classes="muted" />
                         <TextBlock Text="Open purchase →" Foreground="#0F766E" FontSize="11" />
                       </StackPanel>

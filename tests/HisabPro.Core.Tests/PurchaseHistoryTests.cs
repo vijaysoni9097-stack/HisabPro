@@ -235,6 +235,22 @@ public sealed class PurchaseHistoryTests
     }
 
     [Fact]
+    public async Task LatestPurchaseOnTheSameDayUsesTheNewestBillInsteadOfAnArbitraryRate()
+    {
+        using var fixture = new Fixture();
+        var product = await fixture.ProductAsync("Item", "A");
+        var day = DateTime.SpecifyKind(new DateTime(2026, 11, 1), DateTimeKind.Utc);
+        await fixture.PurchaseAsync("FIRST", "Supplier", product, 50, date: day);
+        var latest = await fixture.PurchaseAsync("SECOND", "Supplier", product, 60, date: day);
+        var vm = new PurchasesViewModel(fixture.CreateDatabase, () => false);
+        await vm.ShowHistoryCommand.ExecuteAsync(null);
+        Assert.Equal(latest.Id, vm.RecentPurchases.First().Id);
+        await vm.HistoryBrowser.OpenItemAsync(product.Id);
+        Assert.Equal(latest.Id, Assert.Single(vm.HistoryBrowser.ItemHistory!.Suppliers).LatestPurchase.InvoiceId);
+        Assert.Equal(60, Assert.Single(vm.HistoryBrowser.ItemHistory.Suppliers).LatestPurchase.UnitPrice);
+    }
+
+    [Fact]
     public async Task StockItemRatesDoNotOverwriteUnsavedProductEditsOrRequireAWriteLicense()
     {
         using var fixture = new Fixture();

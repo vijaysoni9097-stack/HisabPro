@@ -375,6 +375,7 @@ public partial class PurchasesViewModel : ObservableObject
             var purchases = await database.PurchaseInvoices
                 .AsNoTracking()
                 .OrderByDescending(invoice => invoice.PurchasedAtUtc)
+                .ThenByDescending(invoice => invoice.Id)
                 .Select(invoice => new RecentPurchaseRow(
                     invoice.PurchaseNumber,
                     invoice.SupplierName,

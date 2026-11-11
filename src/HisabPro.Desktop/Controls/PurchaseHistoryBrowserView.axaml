@@ -6,7 +6,7 @@
     <Border Classes="card" Padding="16">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
         <StackPanel Spacing="4">
-          <TextBlock Text="{Binding Title}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Title}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
           <TextBlock Text="{Binding Subtitle}" Classes="muted" TextWrapping="Wrap" />
           <ProgressBar IsIndeterminate="True" Height="2" IsVisible="{Binding IsLoading}" />
         </StackPanel>
