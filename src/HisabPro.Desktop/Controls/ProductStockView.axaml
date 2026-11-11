@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels" xmlns:controls="using:HisabPro.Desktop.Controls"
              x:Class="HisabPro.Desktop.Controls.ProductStockView"
              x:DataType="vm:ProductStockViewModel">
   <UserControl.Styles>
@@ -28,7 +28,8 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+  <Grid>
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" IsEnabled="{Binding !HistoryBrowser.IsOpen}">
     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="8" Padding="14,10">
         <StackPanel Spacing="2">
@@ -153,6 +154,7 @@
                   <TextBlock Text="Stock on hand" Classes="field-label" />
                   <TextBlock Text="{Binding EditedProduct.StockDisplay}" FontSize="20" FontWeight="SemiBold" Foreground="#0F766E" />
                   <TextBlock Text="{Binding EditedProduct.StockStatus}" FontSize="11" Foreground="#526079" />
+                  <Button Name="StockSupplierRatesButton" Content="Suppliers &amp; purchase rates →" Command="{Binding ShowPurchaseHistoryCommand}" Classes="subtle" Foreground="#0F766E" FontSize="11" Padding="0,4" MinHeight="26" HorizontalAlignment="Left" />
                 </StackPanel>
               </Border>
               <StackPanel Spacing="5">
@@ -318,5 +320,7 @@
         </Grid>
       </Border>
     </Grid>
+  </Grid>
+    <controls:PurchaseHistoryBrowserView Name="StockPurchaseHistoryBrowser" DataContext="{Binding HistoryBrowser}" IsVisible="{Binding IsOpen}" />
   </Grid>
 </UserControl>

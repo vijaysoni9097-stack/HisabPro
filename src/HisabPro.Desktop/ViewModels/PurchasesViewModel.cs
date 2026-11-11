@@ -40,6 +40,8 @@ public sealed record RecentPurchaseRow(
     decimal GrandTotal,
     decimal AmountPaid)
 {
+    public int Id { get; init; }
+    public System.Windows.Input.ICommand OpenCommand { get; init; } = null!;
     public string DateLabel => PurchasedAtUtc.ToLocalTime().ToString("dd MMM yyyy");
     public decimal Adjustment { get; init; }
     public decimal BalanceDue => GrandTotal - AmountPaid + Adjustment;
@@ -91,6 +93,7 @@ public partial class PurchaseLineViewModel : ObservableObject
     private decimal lineTotal;
 
     public System.Windows.Input.ICommand RemoveCommand { get; set; } = null!;
+    [ObservableProperty] private System.Windows.Input.ICommand? openPurchaseHistoryCommand;
     public bool IsCatalogItem => ProductId.HasValue;
 
     partial void OnProductIdChanged(int? value)
@@ -147,8 +150,27 @@ public partial class PurchasesViewModel : ObservableObject
         this.createDatabase = createDatabase;
         this.canWrite = canWrite ?? (() => LicenseRuntime.CanWrite);
         SupplierNotes = new SupplierNotesViewModel(createDatabase, canWrite);
+        HistoryBrowser = new PurchaseHistoryBrowserViewModel(createDatabase);
     }
     public SupplierNotesViewModel SupplierNotes { get; }
+    public PurchaseHistoryBrowserViewModel HistoryBrowser { get; }
+    private IReadOnlyList<RecentPurchaseRow> allPurchases = [];
+    [ObservableProperty] private string historySearchText = string.Empty;
+    public bool HasRecentPurchases => RecentPurchases.Count > 0;
+    public string EmptyHistoryMessage => string.IsNullOrWhiteSpace(HistorySearchText)
+        ? "No purchases saved yet." : "No purchases match this supplier or bill number.";
+    partial void OnHistorySearchTextChanged(string value) => FilterPurchaseHistory();
+    private void FilterPurchaseHistory()
+    {
+        var search = HistorySearchText.Trim();
+        RecentPurchases.Clear();
+        foreach (var row in allPurchases.Where(row => search.Length == 0 ||
+                     row.PurchaseNumber.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                     row.SupplierName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                     row.SupplierInvoiceNumber.Contains(search, StringComparison.OrdinalIgnoreCase))) RecentPurchases.Add(row);
+        OnPropertyChanged(nameof(HasRecentPurchases));
+        OnPropertyChanged(nameof(EmptyHistoryMessage));
+    }
     [ObservableProperty] private bool isSupplierNotesTab;
     [ObservableProperty] private bool isHistoryTab;
     [ObservableProperty] private bool isBusy;
@@ -353,14 +375,13 @@ public partial class PurchasesViewModel : ObservableObject
             var purchases = await database.PurchaseInvoices
                 .AsNoTracking()
                 .OrderByDescending(invoice => invoice.PurchasedAtUtc)
-                .Take(10)
                 .Select(invoice => new RecentPurchaseRow(
                     invoice.PurchaseNumber,
                     invoice.SupplierName,
                     invoice.SupplierInvoiceNumber ?? string.Empty,
                     invoice.PurchasedAtUtc,
                     invoice.GrandTotal,
-                    invoice.AmountPaid))
+                    invoice.AmountPaid) { Id = invoice.Id })
                 .ToListAsync();
 
             RecentPurchases.Clear();
@@ -382,6 +403,9 @@ public partial class PurchasesViewModel : ObservableObject
             for (var index = 0; index < RecentPurchases.Count; index++)
                 RecentPurchases[index] = RecentPurchases[index] with
                 { Adjustment = adjustmentsByNumber.GetValueOrDefault(RecentPurchases[index].PurchaseNumber) };
+            allPurchases = RecentPurchases.Select(row => row with
+            { OpenCommand = new AsyncRelayCommand(() => HistoryBrowser.OpenInvoiceAsync(row.Id)) }).ToList();
+            FilterPurchaseHistory();
             if (IsSupplierNotesTab) await SupplierNotes.LoadAsync();
         }
         catch (SqliteException exception)
@@ -405,6 +429,7 @@ public partial class PurchasesViewModel : ObservableObject
         }
 
         var line = PurchaseLineViewModel.FromProduct(SelectedProduct, OnLineChanged);
+        WirePurchaseHistory(line);
         line.RemoveCommand = new RelayCommand(() => RemoveLine(line));
         Lines.Add(line);
         SelectedProduct = null;

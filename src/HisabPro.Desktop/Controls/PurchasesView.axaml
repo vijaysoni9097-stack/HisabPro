@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="using:HisabPro.Desktop.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="HisabPro.Desktop.Controls.PurchasesView" x:DataType="vm:PurchasesViewModel" xmlns:vm="using:HisabPro.Desktop.ViewModels">
-  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+  <Grid>
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14" IsEnabled="{Binding !HistoryBrowser.IsOpen}">
     <Grid ColumnDefinitions="*,Auto">
       <StackPanel Orientation="Horizontal" Spacing="4">
         <Button Content="New purchase" Classes="pill" Classes.active="{Binding IsInvoicesTab}" Command="{Binding ShowInvoicesCommand}" />
@@ -117,6 +118,7 @@
                           </StackPanel>
                           <Button Grid.Column="2" Content="×" Classes="icon subtle" MinWidth="28" MinHeight="28" FontSize="18" Padding="0" Command="{Binding RemoveCommand}" VerticalAlignment="Bottom" ToolTip.Tip="Remove item" />
                         </Grid>
+                        <Button Content="Suppliers &amp; purchase rates →" Classes="subtle" Command="{Binding OpenPurchaseHistoryCommand}" IsVisible="{Binding IsCatalogItem}" HorizontalAlignment="Left" FontSize="11" Padding="0,3" MinHeight="24" Foreground="#0F766E" />
                         <Border Background="#EAF4F0" CornerRadius="7" Padding="10" IsVisible="{Binding HasExistingItemSuggestion}">
                           <StackPanel Spacing="6">
                             <TextBlock Text="{Binding ExistingItemSuggestion}" Foreground="#115E59" FontSize="11" TextWrapping="Wrap" />
@@ -262,19 +264,22 @@
       <Border Grid.Row="1" Classes="card">
         <Grid RowDefinitions="Auto,*">
           <StackPanel Margin="18" Spacing="5">
-            <TextBlock Text="Recent purchases" Classes="section-title" />
-            <TextBlock Text="Your latest 10 supplier invoices" Classes="muted" />
+            <TextBlock Text="Saved purchases" Classes="section-title" />
+            <TextBlock Text="Select a purchase to see all items, rates and payments." Classes="muted" TextWrapping="Wrap" />
+            <TextBox Name="PurchaseHistorySearch" Text="{Binding HistorySearchText, UpdateSourceTrigger=PropertyChanged}" Watermark="Search supplier or bill number" Margin="0,8,0,0" />
+            <TextBlock Text="{Binding EmptyHistoryMessage}" IsVisible="{Binding !HasRecentPurchases}" Classes="muted" />
           </StackPanel>
-          <ScrollViewer Grid.Row="1">
-            <ItemsControl ItemsSource="{Binding RecentPurchases}">
-              <ItemsControl.ItemTemplate>
+            <ListBox Name="PurchaseHistoryList" Grid.Row="1" ItemsSource="{Binding RecentPurchases}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:RecentPurchaseRow">
+                  <Button Command="{Binding OpenCommand}" Classes="subtle" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" FontWeight="Normal" AutomationProperties.Name="{Binding PurchaseNumber, StringFormat='Open purchase {0}'}">
                   <Border BorderBrush="#EDF1F5" BorderThickness="0,1,0,0" Padding="18,14">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
                       <StackPanel Spacing="5">
                         <TextBlock Text="{Binding PurchaseNumber}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding SupplierName}" FontSize="12" />
                         <TextBlock Text="{Binding DateLabel}" Classes="muted" />
+                        <TextBlock Text="Open purchase →" Foreground="#0F766E" FontSize="11" />
                       </StackPanel>
                       <StackPanel Grid.Column="1" Spacing="5" HorizontalAlignment="Right">
                         <TextBlock Text="{Binding GrandTotal, StringFormat='{}{0:N2}'}" FontWeight="SemiBold" HorizontalAlignment="Right" />
@@ -282,12 +287,14 @@
                       </StackPanel>
                     </Grid>
                   </Border>
+                  </Button>
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
+              </ListBox.ItemTemplate>
+            </ListBox>
         </Grid>
       </Border>
     </Grid>
+  </Grid>
+    <controls:PurchaseHistoryBrowserView Name="PurchaseHistoryBrowser" DataContext="{Binding HistoryBrowser}" IsVisible="{Binding IsOpen}" />
   </Grid>
 </UserControl>

@@ -61,6 +61,7 @@ public partial class PurchasesViewModel
         // Preserve the supplier's quantity, price, discount and tax already entered on the bill.
         line.IsNewProduct = false;
         line.ProductId = product.Id;
+        WirePurchaseHistory(line);
         line.ItemName = product.Name;
         line.UnitCode = product.UnitCode;
         line.HsnSac ??= product.HsnSac;

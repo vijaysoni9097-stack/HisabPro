@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels" x:Class="HisabPro.Desktop.Controls.PurchaseHistoryBrowserView"
+             x:DataType="vm:PurchaseHistoryBrowserViewModel">
+  <UserControl.KeyBindings><KeyBinding Gesture="Escape" Command="{Binding BackCommand}" /></UserControl.KeyBindings>
+  <Grid RowDefinitions="Auto,*" RowSpacing="14" Background="#F5F7FA" IsEnabled="{Binding !IsLoading}">
+    <Border Classes="card" Padding="16">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding Title}" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Subtitle}" Classes="muted" TextWrapping="Wrap" />
+          <ProgressBar IsIndeterminate="True" Height="2" IsVisible="{Binding IsLoading}" />
+        </StackPanel>
+        <Button Name="PurchaseDetailsBackButton" Grid.Column="1" Content="← Back" Command="{Binding BackCommand}" VerticalAlignment="Center" />
+        <Button Grid.Column="2" Content="×" Classes="subtle icon" Command="{Binding CloseCommand}" VerticalAlignment="Center" ToolTip.Tip="Close details" AutomationProperties.Name="Close purchase details" />
+      </Grid>
+    </Border>
+    <ScrollViewer Name="PurchaseDetailsScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="14" Margin="0,0,3,3">
+        <Border Classes="error" IsVisible="{Binding HasError}"><TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" /></Border>
+        <Grid IsVisible="{Binding HasInvoiceDetails}">
+          <StackPanel Spacing="14" DataContext="{Binding InvoiceDetails}" x:DataType="vm:PurchaseInvoiceDetailsViewModel">
+            <Border Classes="card" Padding="18">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding SupplierName}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding SupplierInvoiceNumber, StringFormat='Supplier bill: {0}'}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding DateLabel, StringFormat='Purchased on {0}'}" Classes="muted" />
+                <TextBlock Text="{Binding PriceBasis}" Foreground="#0F766E" FontSize="12" />
+                <Expander Header="Supplier GST &amp; state details">
+                  <StackPanel Spacing="8" Margin="0,10,0,0">
+                    <TextBlock Text="{Binding SupplierGstin, StringFormat='Supplier GSTIN: {0}'}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SellerStateCode, StringFormat='Your state code: {0}'}" />
+                    <TextBlock Text="{Binding SupplierStateCode, StringFormat='Supplier state code: {0}'}" />
+                  </StackPanel>
+                </Expander>
+              </StackPanel>
+            </Border>
+            <Border Classes="card" Padding="18">
+              <StackPanel Spacing="12">
+                <TextBlock Text="What you purchased" Classes="section-title" />
+                <TextBlock Text="Select a stock item's name to see its suppliers and past purchase rates." Classes="muted" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Items}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:PurchaseItemDetails">
+                  <Border Background="#FAFBFD" BorderBrush="#E8EDF2" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,0,0,10">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel>
+                          <Button Command="{Binding OpenItemCommand}" Classes="subtle" Padding="0,3" MinHeight="25" HorizontalContentAlignment="Left" HorizontalAlignment="Left" Foreground="#0F766E" IsVisible="{Binding CanShowSuppliers}" ToolTip.Tip="See suppliers and purchase rates">
+                            <TextBlock Text="{Binding ItemName}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
+                          </Button>
+                          <TextBlock Text="{Binding ItemName}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" IsVisible="{Binding !CanShowSuppliers}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding LineTotal, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" FontSize="16" FontWeight="SemiBold" />
+                      </Grid>
+                      <TextBlock Text="{Binding QuantityAndRate}" FontSize="13" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding DiscountAndGst}" Classes="muted" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding ReturnsLabel}" IsVisible="{Binding HasReturns}" Foreground="#B45309" FontSize="11" TextWrapping="Wrap" />
+                      <Expander Header="HSN &amp; tax breakup">
+                        <StackPanel Spacing="8" Margin="0,10,0,0">
+                          <TextBlock Text="{Binding HsnLabel}" Classes="muted" />
+                          <TextBlock Text="{Binding TaxableAmount, StringFormat='Amount before GST: {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" />
+                          <WrapPanel><TextBlock Text="{Binding CgstAmount, StringFormat='CGST {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" Margin="0,0,16,5" /><TextBlock Text="{Binding SgstAmount, StringFormat='SGST {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" Margin="0,0,16,5" /><TextBlock Text="{Binding IgstAmount, StringFormat='IGST {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" Margin="0,0,16,5" /></WrapPanel>
+                        </StackPanel>
+                      </Expander>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                <TextBlock Text="Item details were not recorded for this older purchase." IsVisible="{Binding !HasItems}" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Border Classes="card" Padding="18">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Purchase &amp; payment breakup" Classes="section-title" />
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Amount before GST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding TaxableAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Discount already included" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding DiscountAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="CGST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding CgstAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="SGST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding SgstAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="IGST" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding IgstAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Other charges (no GST)" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding AdditionalCharges, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Bill total" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding GrandTotal, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" FontSize="19" FontWeight="SemiBold" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Paid when purchase was saved" Classes="muted" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{Binding AmountPaid, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <TextBlock Text="{Binding PaymentMethod, StringFormat='Payment method: {0}'}" Classes="muted" />
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasNotes}"><TextBlock Text="Returns &amp; note adjustments" Classes="muted" /><TextBlock Grid.Column="1" Text="{Binding NoteAdjustment, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                <Border BorderBrush="#E8EDF2" BorderThickness="0,1,0,0" Padding="0,12,0,0"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding BalanceLabel}" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding Balance, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" FontWeight="SemiBold" Foreground="#B45309" /></Grid></Border>
+              </StackPanel>
+            </Border>
+            <Border Classes="card" Padding="18" IsVisible="{Binding HasNotes}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Returns &amp; supplier notes" Classes="section-title" />
+                <ItemsControl ItemsSource="{Binding Notes}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:PurchaseNoteDetails">
+                  <Border BorderBrush="#E8EDF2" BorderThickness="0,0,0,1" Padding="0,10"><StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding NoteNumber}" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding TotalAmount, StringFormat='{}{0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" /></Grid>
+                    <TextBlock Text="{Binding Kind}" /><TextBlock Text="{Binding DateLabel}" Classes="muted" />
+                    <TextBlock Text="{Binding Reference, StringFormat='Supplier reference: {0}'}" Classes="muted" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" /><TextBlock Text="{Binding BalanceEffect}" Classes="muted" TextWrapping="Wrap" />
+                  </StackPanel></Border>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+        <Grid IsVisible="{Binding HasItemHistory}">
+          <StackPanel Spacing="14" DataContext="{Binding ItemHistory}" x:DataType="vm:ProductPurchaseHistoryViewModel">
+            <Border Classes="card" Padding="18">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" />
+                <TextBlock Text="Rates are from saved purchases. Check the unit, GST and discount when comparing." Classes="muted" TextWrapping="Wrap" />
+                <TextBlock Text="This item is archived. Its purchase history is still available." IsVisible="{Binding IsArchived}" Classes="muted" TextWrapping="Wrap" />
+                <TextBlock Text="No purchases recorded for this item yet." IsVisible="{Binding !HasPurchases}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Border Classes="card" Padding="18" IsVisible="{Binding HasPurchases}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Suppliers &amp; latest purchase rates" Classes="section-title" />
+                <TextBlock Text="Each unit and GST basis is listed separately." Classes="muted" />
+                <ItemsControl ItemsSource="{Binding Suppliers}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:SupplierPurchaseRateSummary">
+                  <Border Background="#FAFBFD" BorderBrush="#E8EDF2" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,0,0,10">
+                    <StackPanel Spacing="7">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><TextBlock Text="{Binding SupplierName}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{Binding RateLabel}" FontSize="15" FontWeight="SemiBold" /></Grid>
+                      <TextBlock Text="{Binding SupplierGstin}" Classes="muted" /><TextBlock Text="{Binding RateBasis}" Classes="muted" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding NetRateLabel}" FontSize="12" TextWrapping="Wrap" /><TextBlock Text="{Binding LastPurchased}" Classes="muted" />
+                      <TextBlock Text="{Binding LatestPurchase.ReturnsLabel}" IsVisible="{Binding LatestPurchase.HasReturns}" Foreground="#B45309" FontSize="11" />
+                      <Button Content="Open purchase" Command="{Binding OpenInvoiceCommand}" HorizontalAlignment="Left" FontSize="11" Padding="10,6" MinHeight="30" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              </StackPanel>
+            </Border>
+            <Border Classes="card" Padding="18" IsVisible="{Binding HasPurchases}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Every purchase of this item" Classes="section-title" />
+                <ItemsControl ItemsSource="{Binding Purchases}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ProductPurchaseRateRow">
+                  <Border BorderBrush="#E8EDF2" BorderThickness="0,0,0,1" Padding="0,12">
+                    <StackPanel Spacing="7">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><TextBlock Text="{Binding SupplierName}" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{Binding RateLabel}" FontWeight="SemiBold" /></Grid>
+                      <TextBlock Text="{Binding DateLabel}" Classes="muted" /><TextBlock Text="{Binding ItemName}" Classes="muted" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding QuantityLabel}" /><TextBlock Text="{Binding RateBasis}" Classes="muted" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding NetRateLabel}" Classes="muted" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding ReturnsLabel}" IsVisible="{Binding HasReturns}" Foreground="#B45309" FontSize="11" />
+                      <TextBlock Text="{Binding BillReference}" Classes="muted" TextWrapping="Wrap" />
+                      <Button Content="Open purchase" Command="{Binding OpenInvoiceCommand}" HorizontalAlignment="Left" FontSize="11" Padding="10,6" MinHeight="30" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

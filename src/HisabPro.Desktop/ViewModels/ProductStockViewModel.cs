@@ -95,6 +95,7 @@ public partial class ProductStockViewModel : ObservableObject
     {
         this.createDatabase = createDatabase;
         this.canWrite = canWrite;
+        HistoryBrowser = new PurchaseHistoryBrowserViewModel(createDatabase);
         formBaseline = CaptureFormState();
         PropertyChanged += (_, args) =>
         {
