@@ -20,7 +20,7 @@
     <Grid Grid.Row="2" IsVisible="{Binding IsSupplierNotesTab}">
       <controls:SupplierNotesView DataContext="{Binding SupplierNotes}" />
     </Grid>
-    <Grid Grid.Row="2" IsVisible="{Binding IsInvoicesTab}" ColumnDefinitions="*,250" ColumnSpacing="16" IsEnabled="{Binding !IsBusy}">
+    <controls:AdaptiveTwoPane Grid.Row="2" IsVisible="{Binding IsInvoicesTab}" ColumnDefinitions="*,250" ColumnSpacing="16" IsEnabled="{Binding !IsBusy}" FirstTitle="Supplier &amp; items" SecondTitle="Payment &amp; total">
       <ScrollViewer Name="PurchaseFormScroll" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="16" Margin="0,0,3,3">
           <Border Classes="card" Padding="18">
@@ -44,7 +44,7 @@
                   </ComboBox.ItemTemplate>
                 </ComboBox>
               </StackPanel>
-              <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="14">
+              <controls:ResponsiveFormGrid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="14">
                 <StackPanel Spacing="6">
                   <TextBlock Text="Supplier name *" Classes="field-label" />
                   <TextBox Text="{Binding SupplierName}" Watermark="Business or supplier name" />
@@ -61,10 +61,10 @@
                   <TextBlock Text="Supplier GSTIN" Classes="field-label" />
                   <TextBox Text="{Binding SupplierGstin}" Watermark="Optional" MaxLength="15" />
                 </StackPanel>
-              </Grid>
+              </controls:ResponsiveFormGrid>
               <Expander Header="GST &amp; state details" IsExpanded="True">
                 <StackPanel Spacing="12" Margin="0,12,0,0">
-                  <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <StackPanel Spacing="6">
                       <TextBlock Text="Your state code *" Classes="field-label" />
                       <TextBox Text="{Binding SellerStateCode}" Watermark="e.g. 27" MaxLength="2" />
@@ -73,7 +73,7 @@
                       <TextBlock Text="Supplier state code *" Classes="field-label" />
                       <TextBox Text="{Binding SupplierStateCode}" Watermark="e.g. 27" MaxLength="2" />
                     </StackPanel>
-                  </Grid>
+                  </controls:ResponsiveFormGrid>
                   <CheckBox Content="Item prices include GST" IsChecked="{Binding PricesIncludeGst}" FontSize="12" />
                   <TextBlock Text="{Binding GstClassificationHint}" Classes="muted" TextWrapping="Wrap" />
                 </StackPanel>
@@ -125,7 +125,7 @@
                             <Button Content="Use this existing item" Command="{Binding UseExistingProductCommand}" FontSize="11" Padding="8,5" MinHeight="28" HorizontalAlignment="Left" />
                           </StackPanel>
                         </Border>
-                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                        <controls:ResponsiveFormGrid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
                           <StackPanel Spacing="5">
                             <TextBlock Text="Quantity" Classes="field-label" />
                             <NumericUpDown Name="PurchaseItemQuantityInput" Value="{Binding Quantity}" Minimum="0.0001" Maximum="10000000" FormatString="0.####" />
@@ -142,7 +142,7 @@
                             <TextBlock Text="Disc. %" Classes="field-label" />
                             <NumericUpDown Value="{Binding DiscountPercent}" Minimum="0" Maximum="100" FormatString="0.##" />
                           </StackPanel>
-                        </Grid>
+                        </controls:ResponsiveFormGrid>
                         <Expander Header="Item details (optional)" IsVisible="{Binding IsNewProduct}">
                           <StackPanel Spacing="10" Margin="0,10,0,0">
                             <StackPanel Spacing="5">
@@ -150,10 +150,10 @@
                               <NumericUpDown Value="{Binding SellingPrice}" Minimum="0" Maximum="100000000" FormatString="0.00##" />
                               <TextBlock Text="Used as the price when selling this item. You can set it later." Classes="muted" TextWrapping="Wrap" />
                             </StackPanel>
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="10">
                               <StackPanel Spacing="5"><TextBlock Text="Item code" Classes="field-label" /><TextBox Text="{Binding NewItemSku, UpdateSourceTrigger=PropertyChanged}" Watermark="Automatic" MaxLength="80" /></StackPanel>
                               <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="HSN / SAC" Classes="field-label" /><TextBox Text="{Binding HsnSac}" Watermark="Optional" MaxLength="12" /></StackPanel>
-                            </Grid>
+                            </controls:ResponsiveFormGrid>
                           </StackPanel>
                         </Expander>
                         <Grid ColumnDefinitions="*,Auto">
@@ -239,9 +239,9 @@
           </Border>
         </Grid>
       </Border>
-    </Grid>
+    </controls:AdaptiveTwoPane>
     <Grid Grid.Row="2" IsVisible="{Binding IsHistoryTab}" RowDefinitions="Auto,*" RowSpacing="16">
-      <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+      <controls:ResponsiveFormGrid ColumnDefinitions="*,*,*" ColumnSpacing="12">
         <Border Classes="card" Padding="16">
           <StackPanel Spacing="6">
             <TextBlock Text="Net purchases" Classes="muted" />
@@ -260,7 +260,7 @@
             <TextBlock Text="{Binding TotalSupplierCreditAvailable, StringFormat='{}{0:N2}'}" FontSize="23" FontWeight="SemiBold" Foreground="#0F766E" />
           </StackPanel>
         </Border>
-      </Grid>
+      </controls:ResponsiveFormGrid>
       <Border Grid.Row="1" Classes="card">
         <Grid RowDefinitions="Auto,*">
           <StackPanel Margin="18" Spacing="5">

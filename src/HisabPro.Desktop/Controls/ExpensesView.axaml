@@ -3,7 +3,7 @@
              xmlns:vm="using:HisabPro.Desktop.ViewModels" x:Class="HisabPro.Desktop.Controls.ExpensesView"
              x:DataType="vm:ExpensesViewModel">
   <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
-    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+    <controls:ResponsiveFormGrid ColumnDefinitions="*,*,*" ColumnSpacing="12">
       <Border Classes="card" Padding="16,12">
         <StackPanel Spacing="5"><TextBlock Text="Expenses this month" Classes="muted" />
           <TextBlock Text="{Binding MonthTotal, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" /></StackPanel>
@@ -16,23 +16,23 @@
         <StackPanel Spacing="5"><TextBlock Text="Employee salaries" Classes="muted" />
           <TextBlock Text="{Binding SalariesTotal, StringFormat='{}{0:N2}'}" FontSize="24" FontWeight="SemiBold" /></StackPanel>
       </Border>
-    </Grid>
+    </controls:ResponsiveFormGrid>
     <StackPanel Grid.Row="1" Spacing="6">
       <Border Classes="error" IsVisible="{Binding HasError}"><TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" /></Border>
       <Border Classes="success" IsVisible="{Binding HasStatus}"><TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" /></Border>
       <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
     </StackPanel>
-    <Grid Grid.Row="2" ColumnDefinitions="1.1*,*" ColumnSpacing="14" IsEnabled="{Binding !IsBusy}">
+    <controls:AdaptiveTwoPane Grid.Row="2" ColumnDefinitions="1.1*,*" ColumnSpacing="14" IsEnabled="{Binding !IsBusy}" FirstTitle="History" SecondTitle="Add expense">
       <Border Classes="card">
         <Grid RowDefinitions="Auto,*,Auto">
           <StackPanel Margin="16" Spacing="10">
             <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Expense history" Classes="section-title" VerticalAlignment="Center" />
               <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" /></Grid>
             <TextBox Text="{Binding SearchText}" Watermark="Search payee, category or reference" />
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="8">
               <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" />
               <ComboBox Grid.Column="1" ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}" />
-            </Grid>
+            </controls:ResponsiveFormGrid>
             <TextBlock Text="{Binding ListSummary}" Classes="muted" />
           </StackPanel>
           <Grid Grid.Row="1">
@@ -80,12 +80,12 @@
                 <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" /></StackPanel>
               <StackPanel Spacing="6"><TextBlock Text="Paid to / employee name *" Classes="field-label" />
                 <TextBox Text="{Binding Payee}" Watermark="Person, employee or business" MaxLength="200" /></StackPanel>
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+              <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <StackPanel Spacing="6"><TextBlock Text="Amount paid *" Classes="field-label" />
                   <NumericUpDown Value="{Binding Amount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Payment date *" Classes="field-label" />
                   <controls:DateField SelectedDate="{Binding ExpenseDate}" HorizontalAlignment="Stretch" /></StackPanel>
-              </Grid>
+              </controls:ResponsiveFormGrid>
               <StackPanel Spacing="6"><TextBlock Text="Purpose / salary period *" Classes="field-label" />
                 <TextBox Text="{Binding Description}" Watermark="e.g. October salary, delivery freight, festival gifts"
                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="76" MaxLength="1000" /></StackPanel>
@@ -102,6 +102,6 @@
           </Border>
         </Grid>
       </Border>
-    </Grid>
+    </controls:AdaptiveTwoPane>
   </Grid>
 </UserControl>

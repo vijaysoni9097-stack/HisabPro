@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:vm="using:HisabPro.Desktop.ViewModels" x:Class="HisabPro.Desktop.Controls.SyncSettingsView" x:DataType="vm:SyncSettingsViewModel">
+ <ScrollViewer><StackPanel Spacing="16" MaxWidth="720" HorizontalAlignment="Stretch" IsEnabled="{Binding !IsBusy}">
+  <TextBlock Text="Your business on desktop and phone" Classes="section-title" TextWrapping="Wrap" />
+  <Border Classes="card" Padding="18"><StackPanel Spacing="10">
+   <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+   <TextBlock Text="For Local Wi-Fi, keep the desktop signed in and open, and connect the phone to the same Wi-Fi or local network. No hosted server, domain or internet connection is required. Business data stays on the desktop." TextWrapping="Wrap" Classes="muted" />
+   <WrapPanel><Button Content="Reconnect" Command="{Binding ReconnectCommand}" Margin="0,0,8,8" /><Button Content="Disconnect this device" Command="{Binding DisconnectCommand}" Margin="0,0,0,8" /></WrapPanel>
+  </StackPanel></Border>
+  <Border Classes="error" IsVisible="{Binding HasError}"><TextBlock Text="{Binding Error}" TextWrapping="Wrap" /></Border>
+  <Border Classes="card" Padding="18"><StackPanel Spacing="10">
+   <TextBlock Text="1. Start Local Wi-Fi pairing" FontWeight="SemiBold" />
+   <TextBlock Text="Start this on the desktop that has your business records. Its local address and secure QR are generated automatically. Allow HisabPro through the desktop firewall if asked." TextWrapping="Wrap" Classes="muted" />
+   <Button Content="Start Local Wi-Fi pairing" Command="{Binding StartLocalHostingCommand}" IsVisible="{Binding CanHostLocal}" Classes="primary" HorizontalAlignment="Left" />
+   <TextBlock Text="Local Wi-Fi hosting runs on the desktop. Use the QR or pairing key to connect this phone." IsVisible="{Binding !CanHostLocal}" TextWrapping="Wrap" Classes="muted" />
+   <Expander Header="Optional: internet relay for different networks">
+   <StackPanel Spacing="10" Margin="0,10,0,0">
+   <TextBox Text="{Binding RelayUrl}" Watermark="Enter the address of your running relay" />
+   <TextBlock Text="A real hosted relay is required. Example addresses such as sync.yourdomain.com are not services and will not work. Obtain the actual address from whoever sets up your relay." TextWrapping="Wrap" Classes="muted" />
+   <Button Content="Verify relay &amp; generate key" Command="{Binding StartHostingCommand}" HorizontalAlignment="Left" />
+   </StackPanel>
+   </Expander>
+   <Button Content="Show pairing QR and key" Command="{Binding RevealKeyCommand}" IsVisible="{Binding CanShowKey}" HorizontalAlignment="Left" />
+   <StackPanel IsVisible="{Binding ShowKey}" Spacing="10">
+    <TextBlock Text="{Binding ActiveRelayAddress}" Classes="muted" TextWrapping="Wrap" />
+    <Image Source="{Binding QrCode}" Width="280" Height="280" Stretch="Uniform" />
+    <TextBox Text="{Binding PairingKey}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="160" />
+    <TextBlock Text="This key gives access to your business. Share it only with devices you trust. Generating a new key disconnects all devices using the previous key." TextWrapping="Wrap" Foreground="#B45309" />
+   </StackPanel>
+  </StackPanel></Border>
+  <Border Classes="card" Padding="18"><StackPanel Spacing="10">
+   <TextBlock Text="2. Connect to an existing business" FontWeight="SemiBold" />
+   <TextBlock Text="Scan the desktop's QR or paste its pairing key. For Local Wi-Fi, both devices must be on the same network. This uses that business after restarting the app. Existing records on this device are kept separately; they are not merged." TextWrapping="Wrap" Classes="muted" />
+   <Button Content="Scan QR with camera" Command="{Binding ScanCommand}" IsVisible="{Binding CanScan}" HorizontalAlignment="Left" />
+   <TextBox Text="{Binding EnteredKey}" Watermark="Paste pairing key" PasswordChar="●" />
+   <Button Content="Pair with this business" Command="{Binding JoinCommand}" Classes="primary" HorizontalAlignment="Left" />
+  </StackPanel></Border>
+ </StackPanel></ScrollViewer>
+</UserControl>

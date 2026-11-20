@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.PairBusinessView" x:DataType="vm:SyncSettingsViewModel">
+  <StackPanel Spacing="12" IsEnabled="{Binding !IsBusy}">
+    <TextBlock Text="Connect both devices to the same Wi-Fi. On the desktop, open System settings → Sync devices → Start Local Wi-Fi pairing, then show its QR. Keep HisabPro signed in and open on the desktop."
+               Classes="muted" TextWrapping="Wrap" />
+    <Button Name="ScanDesktopPairingQr" Content="Scan desktop QR" Command="{Binding ScanCommand}"
+            IsVisible="{Binding CanScan}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+    <TextBox Name="DesktopPairingKey" Text="{Binding EnteredKey}" Watermark="Or paste the desktop pairing key" PasswordChar="●" />
+    <Button Name="PairLicensedDesktop" Content="Connect to my desktop" Classes="primary" Command="{Binding JoinCommand}"
+            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+    <TextBlock Text="Your desktop license covers this shared business. You do not need to copy its license file to the phone."
+               Classes="muted" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding Error}" Foreground="#B42318" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+    <StackPanel Spacing="8" IsVisible="{Binding IsConfigured}">
+      <TextBlock Text="{Binding Status}" Classes="muted" TextWrapping="Wrap" />
+      <WrapPanel>
+        <Button Content="Reconnect" Command="{Binding ReconnectCommand}" Margin="0,0,8,0" />
+        <Button Content="Disconnect" Command="{Binding DisconnectCommand}" />
+      </WrapPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

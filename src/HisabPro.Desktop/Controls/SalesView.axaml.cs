@@ -52,6 +52,8 @@ public sealed partial class SalesView : UserControl
             if (!IsEffectivelyVisible || model.HasInvoiceDetails) return;
             if (resetForm) this.FindControl<ScrollViewer>("SalesInvoiceFormScroll")!.Offset = default;
             var control = this.FindControl<Control>(target);
+            if (control is not null)
+                foreach (var pane in control.GetVisualAncestors().OfType<AdaptiveTwoPane>()) pane.Reveal(control);
             control?.BringIntoView();
             if (control is NumericUpDown numeric)
                 numeric.GetVisualDescendants().OfType<TextBox>().FirstOrDefault()?.Focus();

@@ -316,6 +316,7 @@ public partial class BackupImportViewModel : ObservableObject
 
     public async Task StartAutomaticBackupsAsync()
     {
+        if (LocalDatabase.IsPairedClient) return;
         if (automaticBackupLoopStarted)
         {
             return;
@@ -380,6 +381,11 @@ public partial class BackupImportViewModel : ObservableObject
 
     private bool ValidateBackupSettings()
     {
+        if (LocalDatabase.IsPairedClient)
+        {
+            ErrorMessage = "Manage shared business backups on the host device.";
+            return false;
+        }
         if (string.IsNullOrWhiteSpace(BackupDirectory))
         {
             ErrorMessage = "Choose a separate backup folder before saving the backup plan.";

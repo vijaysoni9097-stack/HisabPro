@@ -30,7 +30,7 @@
 
   <Grid>
   <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" IsEnabled="{Binding !HistoryBrowser.IsOpen}">
-    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+    <controls:ResponsiveFormGrid ColumnDefinitions="*,*,*" ColumnSpacing="10">
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="8" Padding="14,10">
         <StackPanel Spacing="2">
           <TextBlock Text="Active items" Classes="field-label" />
@@ -49,7 +49,7 @@
           <TextBlock Text="{Binding OutOfStockCount}" FontSize="22" FontWeight="SemiBold" Foreground="#B42318" />
         </StackPanel>
       </Border>
-    </Grid>
+    </controls:ResponsiveFormGrid>
 
     <StackPanel Grid.Row="1" Spacing="6">
       <Border Background="#FEF2F2" CornerRadius="6" Padding="10" IsVisible="{Binding HasError}">
@@ -70,7 +70,7 @@
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding IsBusy}" />
     </StackPanel>
 
-    <Grid Grid.Row="2" ColumnDefinitions="1.15*,*" ColumnSpacing="12" IsEnabled="{Binding !IsBusy}">
+    <controls:AdaptiveTwoPane Grid.Row="2" ColumnDefinitions="1.15*,*" ColumnSpacing="12" IsEnabled="{Binding !IsBusy}" FirstTitle="Stock list" SecondTitle="Item details">
       <!-- The stock list and editor scroll independently; their actions stay visible. -->
       <Border Background="White" CornerRadius="12" BorderBrush="#E2E8F0" BorderThickness="1">
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
@@ -161,7 +161,7 @@
                 <TextBlock Text="Item name *" Classes="field-label" />
                 <TextBox Text="{Binding ProductName}" Watermark="e.g. Item" MaxLength="200" />
               </StackPanel>
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+              <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <StackPanel Spacing="5">
                   <TextBlock Text="Item code / SKU" Classes="field-label" />
                   <TextBox Text="{Binding Sku}" Watermark="Auto-generated" MaxLength="80" />
@@ -170,7 +170,7 @@
                   <TextBlock Text="Unit *" Classes="field-label" />
                   <TextBox Text="{Binding BaseUnitCode}" Watermark="each, kg, meter" MaxLength="24" IsEnabled="{Binding CanEditBaseUnit}" />
                 </StackPanel>
-              </Grid>
+              </controls:ResponsiveFormGrid>
               <TextBlock Text="Unit is fixed once stock transactions are recorded." FontSize="10" Foreground="#64748B"
                          TextWrapping="Wrap" IsVisible="{Binding !CanEditBaseUnit}" />
               <StackPanel Spacing="5">
@@ -223,7 +223,7 @@
               </StackPanel>
 
               <TextBlock Text="Pricing" FontSize="12" FontWeight="SemiBold" />
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+              <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <StackPanel Spacing="5">
                   <TextBlock Text="Purchase price" Classes="field-label" />
                   <NumericUpDown Value="{Binding PurchasePrice}" Minimum="0" Maximum="100000000" Increment="1" FormatString="0.00##" />
@@ -232,7 +232,7 @@
                   <TextBlock Text="Selling price" Classes="field-label" />
                   <NumericUpDown Value="{Binding SellingPrice}" Minimum="0" Maximum="100000000" Increment="1" FormatString="0.00##" />
                 </StackPanel>
-              </Grid>
+              </controls:ResponsiveFormGrid>
               <TextBlock Text="Inventory" FontSize="12" FontWeight="SemiBold" />
               <StackPanel Spacing="5" IsVisible="{Binding IsNewProduct}">
                 <TextBlock Text="Opening stock" Classes="field-label" />
@@ -246,7 +246,7 @@
 
               <Expander Header="Tax &amp; additional details" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="12" Margin="0,10,0,0">
-                  <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                  <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="10">
                     <StackPanel Spacing="5">
                       <TextBlock Text="GST rate (%)" Classes="field-label" />
                       <NumericUpDown Value="{Binding GstRatePercent}" Minimum="0" Maximum="100" Increment="1" FormatString="0.###" />
@@ -255,7 +255,7 @@
                       <TextBlock Text="HSN / SAC" Classes="field-label" />
                       <TextBox Text="{Binding HsnSac}" Watermark="Optional" MaxLength="12" />
                     </StackPanel>
-                  </Grid>
+                  </controls:ResponsiveFormGrid>
                   <StackPanel Spacing="5">
                     <TextBlock Text="Barcode" Classes="field-label" />
                     <TextBox Text="{Binding Barcode}" Watermark="Scan or enter barcode" MaxLength="80" />
@@ -319,7 +319,7 @@
           </Border>
         </Grid>
       </Border>
-    </Grid>
+    </controls:AdaptiveTwoPane>
   </Grid>
     <controls:PurchaseHistoryBrowserView Name="StockPurchaseHistoryBrowser" DataContext="{Binding HistoryBrowser}" IsVisible="{Binding IsOpen}" />
   </Grid>

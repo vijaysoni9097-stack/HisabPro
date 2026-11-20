@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HisabPro.Infrastructure.Licensing;
 using HisabPro.Infrastructure.Persistence;
+using HisabPro.Infrastructure.Sync;
+using Avalonia.Threading;
 
 namespace HisabPro.Desktop.ViewModels;
 
@@ -24,6 +26,7 @@ public partial class MainWindowViewModel : ObservableObject
             ["Backup settings"] = "Choose where automatic and manual business data backups are stored.",
             ["Restore & import"] = "Restore a database backup or import CSV data by module.",
             ["License & recovery"] = "View license status, import renewal files, or reset the owner sign-in.",
+            ["Sync devices"] = "Connect your desktop and phone to the same business.",
             ["WhatsApp settings"] = "Configure automatic WhatsApp credit-balance notifications."
         };
 
@@ -80,6 +83,9 @@ public partial class MainWindowViewModel : ObservableObject
     private bool isWhatsAppSettings;
 
     [ObservableProperty]
+    private bool isSyncDevices;
+
+    [ObservableProperty]
     private bool isSystemSettingsExpanded;
 
     [ObservableProperty]
@@ -122,8 +128,17 @@ public partial class MainWindowViewModel : ObservableObject
     public BackupImportViewModel BackupImport { get; } = new();
     public LicenseViewModel License { get; } = new();
     public WhatsAppSettingsViewModel WhatsAppSettings { get; } = new();
+    public SyncSettingsViewModel SyncDevices { get; } = new();
+    public SyncSettingsViewModel ActivationPairing { get; } = new() { ActivateAfterPairing = true };
+
     public MainWindowViewModel()
     {
+        DeviceSyncService.Current.StateChanged += () => Dispatcher.UIThread.Post(License.RefreshLicenseStatus);
+        PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(IsAuthenticated))
+                HisabPro.Infrastructure.Sync.DeviceSyncService.Current.OwnerSignedIn = IsAuthenticated;
+        };
         Overview = new OverviewViewModel(section => NavigateAsync(section));
         License.CompleteOwnerRecoveryCommand.PropertyChanged += (_, args) =>
         {
@@ -156,10 +171,10 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task LoginAsync()
     {
-        var license = LicenseService.GetCurrentValidation();
+        var license = DeviceSyncService.Current.GetLicenseValidation();
         if (!license.IsSignatureValid || license.Payload?.Kind != "license")
         {
-            LoginError = "Import a valid signed HisabPro license file before signing in.";
+            LoginError = "Connect to your licensed desktop or activate this installation before signing in.";
             return;
         }
 
@@ -208,13 +223,13 @@ public partial class MainWindowViewModel : ObservableObject
         IsFirstRun = false;
         SignedInUsername = NewUsername.Trim();
         IsAuthenticated = true;
-        LicenseRuntime.SetLicense(true, LicenseService.GetCurrentValidation().Payload!.ExpiresAtUtc);
+        LicenseRuntime.SetLicense(true, DeviceSyncService.Current.GetLicenseValidation().Payload!.ExpiresAtUtc);
         LoginError = string.Empty;
         NewPassword = string.Empty;
         ConfirmPassword = string.Empty;
         await BackupImport.StartAutomaticBackupsAsync();
         await Overview.LoadAsync();
-        await NavigateAsync("Backup settings");
+        await NavigateAsync(LocalDatabase.IsPairedClient ? "Overview" : "Backup settings");
     }
 
     private static bool ValidateNewCredentials(string username, string password, string confirmation,
@@ -283,9 +298,10 @@ public partial class MainWindowViewModel : ObservableObject
         BackupImport.SetViewMode(IsBackupSettings, IsRestoreImport);
         IsLicenseAndRecovery = section == "License & recovery";
         IsWhatsAppSettings = section == "WhatsApp settings";
+        IsSyncDevices = section == "Sync devices";
         IsDashboard = !IsSales && !IsProducts && !IsPurchases && !IsExpenses && !IsSuppliers &&
                       !IsAccountsReports && !IsBusinessSettings && !IsBackupSettings && !IsRestoreImport &&
-                      !IsLicenseAndRecovery && !IsWhatsAppSettings;
+                      !IsLicenseAndRecovery && !IsWhatsAppSettings && !IsSyncDevices;
         if (IsSales)
         {
             await Sales.LoadAsync();

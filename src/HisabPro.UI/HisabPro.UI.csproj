@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HisabPro.Infrastructure/HisabPro.Infrastructure.csproj" />
+    <PackageReference Include="Avalonia" Version="11.3.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.6" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="QRCoder" Version="1.8.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../HisabPro.Desktop/ViewModels/**/*.cs" Link="ViewModels/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../HisabPro.Desktop/Controls/**/*.cs" Link="Controls/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../HisabPro.Desktop/App.axaml.cs" Link="App.axaml.cs" />
+    <AvaloniaXaml Include="../HisabPro.Desktop/App.axaml" Link="App.axaml" />
+    <AvaloniaXaml Include="../HisabPro.Desktop/Controls/**/*.axaml" Link="Controls/%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaXaml Include="../HisabPro.Desktop/Themes/**/*.axaml" Link="Themes/%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaResource Include="../HisabPro.Desktop/Assets/**" Link="Assets/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:controls="using:HisabPro.Desktop.Controls" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:HisabPro.Desktop.ViewModels"
              x:Class="HisabPro.Desktop.Controls.BackupImportView"
@@ -29,11 +29,13 @@
           <TextBlock Text="Automatic backup plan" FontSize="18" FontWeight="SemiBold" />
           <TextBlock Text="Use an external drive or a folder managed by your cloud-sync app. Keep the drive connected for scheduled backups."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding UsesFolders}">
             <TextBox Grid.Column="0" Text="{Binding BackupDirectory}" Watermark="Choose a backup folder" />
             <Button Grid.Column="1" Content="Choose folder" Command="{Binding ChooseBackupFolderCommand}" />
           </Grid>
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+          <Button Content="Save backup to phone / Files" Command="{Binding ExportPortableBackupCommand}" IsVisible="{Binding UsesPortableFiles}" HorizontalAlignment="Left" />
+          <TextBlock Text="Phone backups are kept inside HisabPro. Save a copy to Files to keep it when the app is removed. Scheduled backups run while the app is open." IsVisible="{Binding UsesPortableFiles}" TextWrapping="Wrap" Classes="muted" />
+          <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="12">
             <StackPanel Grid.Column="0" Spacing="5">
               <TextBlock Text="Back up every (days)" FontSize="12" FontWeight="SemiBold" />
               <TextBox Text="{Binding BackupIntervalDays}" />
@@ -42,12 +44,12 @@
               <TextBlock Text="Keep this many backups" FontSize="12" FontWeight="SemiBold" />
               <TextBox Text="{Binding RetentionCount}" />
             </StackPanel>
-          </Grid>
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          </controls:ResponsiveFormGrid>
+          <WrapPanel>
             <Button Content="Save backup plan" Command="{Binding SaveBackupSettingsCommand}" />
             <Button Classes="primary" Content="Back up now" Command="{Binding BackupNowCommand}"
                     Background="#0F766E" Foreground="White" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
       </Border>
 
@@ -59,11 +61,11 @@
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBlock Text="Restoring first saves a safety copy in the backup folder, then replaces this computer's current business data."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <WrapPanel>
             <Button Content="Choose backup file…" Command="{Binding ChooseBackupFileCommand}" />
             <Button Classes="primary" Content="Restore selected backup" Command="{Binding RestoreBackupCommand}"
                     Background="#0F766E" Foreground="White" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
       </Border>
 
@@ -75,7 +77,8 @@
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBox Grid.Column="0" Text="{Binding CsvDirectory}" Watermark="Choose a folder for templates or completed CSV files" />
-            <Button Grid.Column="1" Content="Choose folder" Command="{Binding ChooseCsvFolderCommand}" />
+            <Button Grid.Column="1" Content="Choose folder" Command="{Binding ChooseCsvFolderCommand}" IsVisible="{Binding UsesFolders}" />
+            <Button Grid.Column="1" Content="Select CSV files" Command="{Binding ChooseCsvFolderCommand}" IsVisible="{Binding UsesPortableFiles}" />
           </Grid>
           <TextBlock Text="Module" FontSize="12" FontWeight="SemiBold" />
           <ComboBox ItemsSource="{Binding CsvModules}" SelectedItem="{Binding SelectedCsvModule}">
@@ -87,11 +90,12 @@
           </ComboBox>
           <TextBlock Text="{Binding SelectedCsvModule.Description}"
                      FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Download CSV template" Command="{Binding ExportCsvTemplatesCommand}" />
+          <WrapPanel>
+            <Button Content="Download CSV template" Command="{Binding ExportCsvTemplatesCommand}" IsVisible="{Binding UsesFolders}" />
+            <Button Content="Save CSV templates" Command="{Binding ExportPortableTemplatesCommand}" IsVisible="{Binding UsesPortableFiles}" />
             <Button Classes="primary" Content="Import CSV" Command="{Binding ImportCsvCommand}"
                     Background="#0F766E" Foreground="White" />
-          </StackPanel>
+          </WrapPanel>
           <TextBlock Text="Opening stock represents the migration cutoff; importing historical stock movements again can double-count inventory. Dates use ISO 8601 and decimal numbers use a dot."
                      FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
         </StackPanel>

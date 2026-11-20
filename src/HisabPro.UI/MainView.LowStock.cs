@@ -6,7 +6,7 @@ using HisabPro.Desktop.ViewModels;
 
 namespace HisabPro.Desktop;
 
-public sealed partial class MainWindow
+public sealed partial class MainView
 {
     private void ConfigureLowStockTicker(MainWindowViewModel model)
     {
@@ -36,8 +36,8 @@ public sealed partial class MainWindow
         model.PropertyChanged += OnSessionChanged;
         foreach (var source in stockSources) source.PropertyChanged += OnStockOperationChanged;
         refreshTimer.Tick += (_, _) => Refresh();
-        Opened += (_, _) => { opened = true; refreshTimer.Start(); Refresh(); };
-        Closed += (_, _) =>
+        AttachedToVisualTree += (_, _) => { opened = true; refreshTimer.Start(); Refresh(); };
+        DetachedFromVisualTree += (_, _) =>
         {
             opened = false;
             refreshTimer.Stop();

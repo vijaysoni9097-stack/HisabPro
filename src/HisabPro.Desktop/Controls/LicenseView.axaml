@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:controls="using:HisabPro.Desktop.Controls" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:HisabPro.Desktop.ViewModels"
              x:Class="HisabPro.Desktop.Controls.LicenseView"
@@ -14,11 +14,16 @@
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
           <TextBlock Text="This installation" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="This device uses the desktop's verified license for the shared business. Renew the license on the desktop, then reconnect here."
+                     IsVisible="{Binding IsUsingHostLicense}" FontSize="12" TextWrapping="Wrap" Foreground="#0F766E" />
+          <Button Content="Refresh desktop license" Command="{Binding RefreshHostLicenseCommand}"
+                  IsVisible="{Binding IsUsingHostLicense}" HorizontalAlignment="Left" />
           <TextBlock Text="Share this installation ID with HisabPro support when requesting a license or renewal file."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBox Text="{Binding InstallationId}" IsReadOnly="True" />
           <Button Classes="primary" Content="Import or renew signed license"
                   Command="{Binding ImportLicenseCommand}"
+                  IsVisible="{Binding CanImportLocalLicense}"
                   Background="#0F766E" Foreground="White" Padding="12,9"
                   HorizontalAlignment="Left" />
           <TextBlock Text="The app verifies licenses offline. Renewals and transfers require a newly issued signed file. The customer should retain the original installation ID."

@@ -74,6 +74,8 @@ public static class BackupAndCsvMigration
     public static async Task<string> RestoreBackupAsync(string backupPath, string destinationDirectory,
         int retentionCount, CancellationToken cancellationToken = default)
     {
+        if (HisabPro.Infrastructure.Sync.DeviceSyncService.Current.IsConfigured)
+            throw new InvalidOperationException("Disconnect device syncing before restoring a backup, then reopen HisabPro. This prevents changing the database while another device is using it.");
         if (!File.Exists(backupPath))
         {
             throw new FileNotFoundException("The selected backup file could not be found.", backupPath);
@@ -147,6 +149,8 @@ public static class BackupAndCsvMigration
         CsvImportModule? module, DbContextOptions<HisabProDbContext>? databaseOptions,
         CancellationToken cancellationToken)
     {
+        if (databaseOptions is null && LocalDatabase.IsPairedClient)
+            throw new InvalidOperationException("Import CSV files on the business host so all paired devices use the same imported records.");
         if (!Directory.Exists(directory))
         {
             throw new DirectoryNotFoundException($"The CSV folder does not exist: {directory}");

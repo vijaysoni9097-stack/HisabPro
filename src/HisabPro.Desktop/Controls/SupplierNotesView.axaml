@@ -11,7 +11,7 @@
       <Border Classes="success" IsVisible="{Binding HasStatus}"><TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" /></Border>
       <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
     </StackPanel>
-    <Grid Grid.Row="2" ColumnDefinitions="0.95*,1.15*" ColumnSpacing="14" IsEnabled="{Binding !IsBusy}">
+    <controls:AdaptiveTwoPane Grid.Row="2" ColumnDefinitions="0.95*,1.15*" ColumnSpacing="14" IsEnabled="{Binding !IsBusy}" FirstTitle="History" SecondTitle="Add note">
       <Border Classes="card">
         <Grid RowDefinitions="Auto,*,Auto">
           <StackPanel Margin="16" Spacing="10">
@@ -105,7 +105,7 @@
                   <TextBox Text="{Binding SupplierReference}" Watermark="Number printed on the supplier's note" MaxLength="80" /></StackPanel>
                 <TextBlock Text="The amounts below must match the supplier document. Linked return credits copy the original return value and do not move stock or reduce the balance again."
                            Classes="muted" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10" IsEnabled="{Binding CanEnterAmounts}">
+                <controls:ResponsiveFormGrid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10" IsEnabled="{Binding CanEnterAmounts}">
                   <StackPanel Spacing="6"><TextBlock Text="Taxable / net amount" Classes="field-label" />
                     <NumericUpDown Value="{Binding TaxableAmount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
                   <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="IGST" Classes="field-label" />
@@ -114,7 +114,7 @@
                     <NumericUpDown Value="{Binding CgstAmount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
                   <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6"><TextBlock Text="SGST" Classes="field-label" />
                     <NumericUpDown Value="{Binding SgstAmount}" Minimum="0" Maximum="100000000" FormatString="0.00" /></StackPanel>
-                </Grid>
+                </controls:ResponsiveFormGrid>
                 <TextBlock Text="{Binding AdjustmentTotal, StringFormat='Note total: {0:N2}'}" FontSize="16" FontWeight="SemiBold" />
               </StackPanel>
               <StackPanel Spacing="6"><TextBlock Text="Reason *" Classes="field-label" />
@@ -127,6 +127,6 @@
           </Border>
         </Grid>
       </Border>
-    </Grid>
+    </controls:AdaptiveTwoPane>
   </Grid>
 </UserControl>

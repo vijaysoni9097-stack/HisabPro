@@ -3,11 +3,11 @@
   <Application.Resources>
     <ResourceDictionary>
       <Color x:Key="SystemAccentColor">#0F766E</Color>
-      <ResourceDictionary.MergedDictionaries><ResourceInclude Source="avares://HisabPro.Desktop/Themes/Controls.axaml" /></ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary.MergedDictionaries><ResourceInclude Source="avares://HisabPro.UI/Themes/Controls.axaml" /></ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
     <FluentTheme />
-    <StyleInclude Source="avares://HisabPro.Desktop/Themes/Workspace.axaml" />
+    <StyleInclude Source="avares://HisabPro.UI/Themes/Workspace.axaml" />
   </Application.Styles>
 </Application>

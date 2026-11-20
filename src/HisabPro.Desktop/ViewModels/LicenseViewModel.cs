@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HisabPro.Infrastructure.Licensing;
 using HisabPro.Infrastructure.Persistence;
+using HisabPro.Infrastructure.Sync;
 
 namespace HisabPro.Desktop.ViewModels;
 
@@ -53,6 +54,8 @@ public partial class LicenseViewModel : ObservableObject
     }
 
     public LicenseViewModel() => RefreshLicenseStatus();
+    public bool IsUsingHostLicense => DeviceSyncService.Current.UsesHostLicense;
+    public bool CanImportLocalLicense => !IsUsingHostLicense;
 
     public void ConfigurePickers(Func<Task<string?>> pickLicenseFile,
         Func<Task<string?>> pickRecoveryFile)
@@ -63,7 +66,9 @@ public partial class LicenseViewModel : ObservableObject
 
     public void RefreshLicenseStatus()
     {
-        var validation = LicenseService.GetCurrentValidation();
+        var validation = DeviceSyncService.Current.GetLicenseValidation();
+        OnPropertyChanged(nameof(IsUsingHostLicense));
+        OnPropertyChanged(nameof(CanImportLocalLicense));
         IsLicenseActivated = validation.IsSignatureValid && validation.Payload?.Kind == "license";
         IsLicenseReadOnly = validation.IsReadOnly;
         IsLicenseExpiringSoon = validation.IsExpiringSoon;
@@ -74,6 +79,11 @@ public partial class LicenseViewModel : ObservableObject
     [RelayCommand]
     private async Task ImportLicenseAsync()
     {
+        if (IsUsingHostLicense)
+        {
+            LicenseMessage = "This device uses the desktop license. Import the renewal on the desktop, then reconnect here.";
+            return;
+        }
         var file = await chooseLicenseFile();
         if (file is null)
         {
@@ -94,6 +104,15 @@ public partial class LicenseViewModel : ObservableObject
         {
             LicenseMessage = $"Could not read the license file: {exception.Message}";
         }
+    }
+
+    [RelayCommand]
+    private async Task RefreshHostLicenseAsync()
+    {
+        try { await DeviceSyncService.Current.ReconnectAsync(); RefreshLicenseStatus(); }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or
+            System.Net.WebSockets.WebSocketException or OperationCanceledException)
+        { LicenseMessage = exception.Message; }
     }
 
     [RelayCommand]

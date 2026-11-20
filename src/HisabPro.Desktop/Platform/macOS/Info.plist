@@ -20,5 +20,7 @@
   <string>1.0.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Connect to your phone on the same Wi-Fi to share HisabPro business data and its license.</string>
 </dict>
 </plist>

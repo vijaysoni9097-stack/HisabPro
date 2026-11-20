@@ -8,10 +8,12 @@
     <ApplicationIcon>Assets/hisabpro-app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Assets/**" />
+    <Compile Remove="ViewModels/**/*.cs;Controls/**/*.cs;App.axaml.cs" />
+    <AvaloniaXaml Remove="Controls/**/*.axaml;Themes/**/*.axaml;App.axaml" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../HisabPro.Core/HisabPro.Core.csproj" />
+    <ProjectReference Include="../HisabPro.UI/HisabPro.UI.csproj" />
     <ProjectReference Include="../HisabPro.Infrastructure/HisabPro.Infrastructure.csproj" />
     <PackageReference Include="Avalonia" Version="11.3.6" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.6" />

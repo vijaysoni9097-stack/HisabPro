@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:controls="using:HisabPro.Desktop.Controls" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:HisabPro.Desktop.ViewModels"
              x:Class="HisabPro.Desktop.Controls.WhatsAppSettingsView"
@@ -11,7 +11,7 @@
           <TextBlock Text="Enter the Meta WhatsApp Business phone number ID, a system-user access token, and an approved template. The template must have five body variables in order: customer name, invoice number, invoice total, amount paid, and balance due. Customers must have opted in to WhatsApp messages."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBlock Text="{Binding ConfigurationStatus}" FontSize="12" Foreground="#0F766E" />
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto">
+          <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto">
             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
               <TextBlock Text="Phone number ID" FontSize="11" Foreground="#526079" />
               <TextBox Text="{Binding PhoneNumberId}" Watermark="Meta WhatsApp phone number ID" />
@@ -33,7 +33,7 @@
               <TextBlock Text="Graph API version" FontSize="11" Foreground="#526079" />
               <TextBox Text="{Binding GraphApiVersion}" Watermark="vNN.N" />
             </StackPanel>
-          </Grid>
+          </controls:ResponsiveFormGrid>
           <TextBlock Text="The token is stored unencrypted in this computer's local HisabPro settings file, protected by file permissions. Protect your computer account and revoke/rotate the token if exposed. An accepted API request does not guarantee delivery."
                      FontSize="11" Foreground="#7C2D12" TextWrapping="Wrap" />
           <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:controls="using:HisabPro.Desktop.Controls" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:HisabPro.Desktop.ViewModels"
              x:Class="HisabPro.Desktop.Controls.BusinessSettingsView"
@@ -18,7 +18,7 @@
             <TextBlock Text="Use the registered name for records. Trade name and owner are optional."
                        FontSize="11" Foreground="#526079" />
           </StackPanel>
-          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
+          <controls:ResponsiveFormGrid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
               <TextBlock Text="Registered business name *" FontSize="12" Foreground="#526079" />
               <TextBox Text="{Binding BusinessName}" Watermark="Legal / registered name" />
@@ -43,7 +43,7 @@
               <TextBlock Text="Alternate phone" FontSize="12" Foreground="#526079" />
               <TextBox Text="{Binding AlternatePhoneNumber}" Watermark="Optional" />
             </StackPanel>
-          </Grid>
+          </controls:ResponsiveFormGrid>
           <StackPanel Spacing="4">
             <TextBlock Text="Business email" FontSize="12" Foreground="#526079" />
             <TextBox Text="{Binding EmailAddress}" Watermark="business@example.com" />
@@ -51,7 +51,7 @@
         </StackPanel>
       </Border>
 
-      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+      <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="16">
         <Border BorderThickness="1" BorderBrush="#E5EAF0" Grid.Column="0" Background="White" CornerRadius="12" Padding="20">
           <StackPanel Spacing="14">
             <StackPanel Spacing="4">
@@ -67,7 +67,7 @@
               <TextBlock Text="Address line 2" FontSize="12" Foreground="#526079" />
               <TextBox Text="{Binding AddressLine2}" Watermark="Landmark, suite, etc. (optional)" />
             </StackPanel>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="12">
               <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock Text="City" FontSize="12" Foreground="#526079" />
                 <TextBox Text="{Binding City}" />
@@ -76,8 +76,8 @@
                 <TextBlock Text="State / region" FontSize="12" Foreground="#526079" />
                 <TextBox Text="{Binding State}" />
               </StackPanel>
-            </Grid>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            </controls:ResponsiveFormGrid>
+            <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="12">
               <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock Text="State code" FontSize="12" Foreground="#526079" />
                 <TextBox Text="{Binding StateCode}" Watermark="2 digits, e.g. 27" MaxLength="2" />
@@ -86,7 +86,7 @@
                 <TextBlock Text="Postal / PIN code" FontSize="12" Foreground="#526079" />
                 <TextBox Text="{Binding PostalCode}" />
               </StackPanel>
-            </Grid>
+            </controls:ResponsiveFormGrid>
             <Border Background="#F5F7FB" CornerRadius="6" Padding="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Profile preview" FontSize="11" FontWeight="SemiBold" Foreground="#526079" />
@@ -135,7 +135,7 @@
                     Padding="18,10" Margin="0,6,0,0" />
           </StackPanel>
         </Border>
-      </Grid>
+      </controls:ResponsiveFormGrid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/HisabPro.Core/HisabPro.Core.csproj" />
+  <Project Path="src/HisabPro.Sync/HisabPro.Sync.csproj" />
+  <Project Path="src/HisabPro.Infrastructure/HisabPro.Infrastructure.csproj" />
+  <Project Path="src/HisabPro.UI/HisabPro.UI.csproj" />
+  <Project Path="src/HisabPro.Android/HisabPro.Android.csproj" />
+  <Project Path="src/HisabPro.iOS/HisabPro.iOS.csproj" />
+</Solution>

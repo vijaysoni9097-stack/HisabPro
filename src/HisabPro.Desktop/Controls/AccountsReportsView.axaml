@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:controls="using:HisabPro.Desktop.Controls" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:HisabPro.Desktop.ViewModels"
              x:Class="HisabPro.Desktop.Controls.AccountsReportsView"
@@ -90,7 +90,7 @@
           <TextBlock Text="Sales collections less purchase payments and expenses" Classes="muted" TextWrapping="Wrap" />
         </StackPanel></Border>
       </UniformGrid>
-      <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+      <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="16">
         <Border BorderThickness="1" BorderBrush="#E5EAF0" Grid.Column="0" Background="White" CornerRadius="12" Padding="18">
           <StackPanel Spacing="12">
             <StackPanel Spacing="4">
@@ -173,7 +173,7 @@
                        FontSize="11" Foreground="#526079" />
           </StackPanel>
         </Border>
-      </Grid>
+      </controls:ResponsiveFormGrid>
 
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="18">
         <StackPanel Spacing="10">

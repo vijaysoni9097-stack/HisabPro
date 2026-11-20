@@ -4,6 +4,12 @@
 
 HisabPro is a cross-platform desktop application for managing shop inventory, purchasing, sales, GST billing, payments, and accounts. It is designed to run on both Windows and macOS, with a local SQLite database.
 
+For step-by-step instructions covering all tabs and daily workflows, see [How to use HisabPro](howToUse.md).
+
+Android/iPhone projects, local Wi-Fi pairing, optional internet relay setup, and current native-build limitations are documented in [Mobile and device syncing](docs/mobile-sync.md). The Android debug build script is [`scripts/build-android.sh`](scripts/build-android.sh); a development APK is available under `artifacts/android/android-arm64/`. The phone can pair from its activation screen and use the host's verified license for that shared business. Use the updated desktop build under `artifacts/macos-local/` for this flow. Local Wi-Fi pairing generates its own address and QR and needs no hosting, domain or internet; keep both devices on the same network and the desktop signed in and open.
+
+For iPhone testing, [`scripts/build-ios.sh`](scripts/build-ios.sh) checks prerequisites and builds a simulator app or a signed development IPA. Full Xcode and a matching .NET iOS workload are required; physical iPhones also need Apple signing and provisioning. No iPhone IPA is available yet; see the [iPhone test build instructions](docs/mobile-sync.md#repeatable-iphone-test-build).
+
 ## Planned technology
 
 - C# and .NET 10

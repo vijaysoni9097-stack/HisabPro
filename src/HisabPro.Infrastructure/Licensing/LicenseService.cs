@@ -62,6 +62,17 @@ public static class LicenseService
         }
     }
 
+    public static PairedLicenseProof? GetPairingProof(Guid hostId)
+    {
+        if (!File.Exists(LicensePath)) return null;
+        var json = File.ReadAllText(LicensePath, Encoding.UTF8);
+        var installationId = InstallationId;
+        var validation = Validate(json, installationId);
+        return validation.IsSignatureValid && validation.Payload?.Kind == "license"
+            ? new PairedLicenseProof(hostId, installationId, json)
+            : null;
+    }
+
     public static LicenseValidation Validate(string licenseJson, string installationId,
         DateTime? nowUtc = null, string? verificationKeyPem = null)
     {

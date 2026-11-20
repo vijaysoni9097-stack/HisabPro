@@ -16,7 +16,7 @@
       </Border>
       <ProgressBar Height="2" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
     </StackPanel>
-    <Grid Grid.Row="2" ColumnDefinitions="*,280" ColumnSpacing="16" IsVisible="{Binding IsInvoiceEditor}">
+    <controls:AdaptiveTwoPane Grid.Row="2" ColumnDefinitions="*,280" ColumnSpacing="16" IsVisible="{Binding IsInvoiceEditor}" FirstTitle="Customer &amp; items" SecondTitle="Payment &amp; total">
       <ScrollViewer Name="SalesInvoiceFormScroll" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="16" Margin="0,0,3,3">
           <Border Classes="card" Padding="18">
@@ -28,10 +28,10 @@
                   <Button Content="Change" Classes="subtle" Command="{Binding ClearCustomerCommand}" FontSize="11" Padding="6,5" MinHeight="28" ToolTip.Tip="Choose another customer" />
                 </StackPanel>
               </Grid>
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+              <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="12">
                 <StackPanel Spacing="6"><TextBlock Text="Phone number" Classes="field-label" /><TextBox Name="CustomerPhoneInput" Text="{Binding CustomerPhoneNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Watermark="10-digit number" MaxLength="30" ToolTip.Tip="Use + and the country code for international numbers" /></StackPanel>
                 <StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="Customer name" Classes="field-label" /><TextBox Name="CustomerNameInput" Text="{Binding CustomerName}" Watermark="{Binding CustomerNameWatermark}" ToolTip.Tip="{Binding CustomerNameWatermark}" MaxLength="200" /></StackPanel>
-              </Grid>
+              </controls:ResponsiveFormGrid>
               <TextBlock Text="{Binding CustomerLookupMessage}" Classes="muted" TextWrapping="Wrap" />
               <ComboBox Name="MatchingCustomerInput" ItemsSource="{Binding MatchingCustomers}" SelectedItem="{Binding SelectedCustomer}" PlaceholderText="Choose the registered customer" IsVisible="{Binding HasMultipleCustomerMatches}">
                 <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:SalesCustomerOption"><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
@@ -137,7 +137,7 @@
                           </StackPanel>
                           <Button Grid.Column="2" Content="×" Classes="icon subtle" MinWidth="28" MinHeight="28" FontSize="18" Padding="0" Command="{Binding RemoveCommand}" VerticalAlignment="Bottom" ToolTip.Tip="Remove item" />
                         </Grid>
-                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                        <controls:ResponsiveFormGrid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
                           <StackPanel Spacing="5">
                             <TextBlock Text="Quantity" Classes="field-label" />
                             <NumericUpDown Value="{Binding Quantity}" Minimum="0.0001" Maximum="10000000" FormatString="0.####" />
@@ -155,7 +155,7 @@
                             <TextBlock Text="Discount %" Classes="field-label" />
                             <NumericUpDown Value="{Binding DiscountPercent}" Minimum="0" Maximum="100" FormatString="0.##" />
                           </StackPanel>
-                        </Grid>
+                        </controls:ResponsiveFormGrid>
                         <Grid ColumnDefinitions="78,*,Auto" ColumnSpacing="10">
                           <TextBox Text="{Binding HsnSac}" Watermark="HSN" MinHeight="30" Padding="7,4" FontSize="11" />
                           <TextBlock Grid.Column="1" Text="{Binding TaxableAmount, StringFormat='Before GST {0:₹#,##0.00;-₹#,##0.00;₹0.00}'}" Classes="muted" VerticalAlignment="Center" />
@@ -240,7 +240,7 @@
           </Border>
         </Grid>
       </Border>
-    </Grid>
+    </controls:AdaptiveTwoPane>
     <ScrollViewer Name="SalesHistoryScroll" Grid.Row="2" IsVisible="{Binding IsInvoiceHistory}" IsEnabled="{Binding !HasInvoiceDetails}">
       <StackPanel Spacing="16">
         <TextBox Text="{Binding HistorySearchText, UpdateSourceTrigger=PropertyChanged}" Watermark="Search customer, phone, invoice or payment number" />
