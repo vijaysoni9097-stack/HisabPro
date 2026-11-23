@@ -30,6 +30,14 @@ public sealed class Product
     public ICollection<StockMovement> StockMovements { get; } = new List<StockMovement>();
 }
 
+// Kept separate so catalog queries do not download every product's image.
+public sealed class ProductImage
+{
+    public int ProductId { get; set; }
+    public required byte[] Data { get; set; }
+    public Product? Product { get; set; }
+}
+
 public sealed class StockMovement
 {
     public int Id { get; set; }

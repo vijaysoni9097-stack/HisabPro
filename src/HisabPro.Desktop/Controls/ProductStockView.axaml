@@ -161,6 +161,7 @@
                 <TextBlock Text="Item name *" Classes="field-label" />
                 <TextBox Text="{Binding ProductName}" Watermark="e.g. Item" MaxLength="200" />
               </StackPanel>
+              <controls:ProductImageEditor DataContext="{Binding ProductImage}" />
               <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="10">
                 <StackPanel Spacing="5">
                   <TextBlock Text="Item code / SKU" Classes="field-label" />

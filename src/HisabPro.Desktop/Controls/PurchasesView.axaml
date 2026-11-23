@@ -145,6 +145,7 @@
                         </controls:ResponsiveFormGrid>
                         <Expander Header="Item details (optional)" IsVisible="{Binding IsNewProduct}">
                           <StackPanel Spacing="10" Margin="0,10,0,0">
+                            <controls:ProductImageEditor DataContext="{Binding ProductImage}" />
                             <StackPanel Spacing="5">
                               <TextBlock Text="Selling price" Classes="field-label" />
                               <NumericUpDown Value="{Binding SellingPrice}" Minimum="0" Maximum="100000000" FormatString="0.00##" />

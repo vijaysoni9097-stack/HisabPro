@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.ProductImageEditor"
+             x:DataType="vm:ProductImageViewModel">
+  <StackPanel Spacing="8">
+    <TextBlock Text="Product image (optional)" FontSize="11" Foreground="#526079" />
+    <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8"
+            Padding="8" IsVisible="{Binding HasImage}" HorizontalAlignment="Left">
+      <Image Name="PreviewImage" Width="144" Height="120" Stretch="Uniform" />
+    </Border>
+    <WrapPanel IsEnabled="{Binding !IsBusy}">
+      <Button Content="{Binding ChooseButtonText}" Click="ChooseImage" Margin="0,0,8,0" />
+      <Button Content="Remove image" Command="{Binding RemoveImageCommand}" IsVisible="{Binding HasImage}" />
+    </WrapPanel>
+    <TextBlock Text="JPG or PNG, up to 10 MB. Saved with this item."
+               FontSize="10" Foreground="#64748B" TextWrapping="Wrap" />
+    <ProgressBar Height="2" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Foreground="#B91C1C"
+               FontSize="11" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

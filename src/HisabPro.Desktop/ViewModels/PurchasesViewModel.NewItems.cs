@@ -12,6 +12,7 @@ public partial class PurchaseLineViewModel
     [ObservableProperty] private string newItemSku = string.Empty;
     [ObservableProperty] private decimal sellingPrice;
     [ObservableProperty] private PurchaseProductOption? suggestedProduct;
+    public ProductImageViewModel ProductImage { get; } = new();
     public System.Windows.Input.ICommand UseExistingProductCommand { get; set; } = null!;
     public bool HasExistingItemSuggestion => SuggestedProduct is not null;
     public string ExistingItemSuggestion => SuggestedProduct is { } product
@@ -123,6 +124,10 @@ public partial class PurchasesViewModel
                 SellingPrice = line.SellingPrice
             };
             database.Products.Add(product);
+            if (line.ProductImage.Data is { } imageData)
+            {
+                database.ProductImages.Add(new ProductImage { Product = product, Data = imageData });
+            }
             result.Add(line, product);
         }
         return result;

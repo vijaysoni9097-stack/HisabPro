@@ -95,6 +95,7 @@ public partial class ProductStockViewModel : ObservableObject
     {
         this.createDatabase = createDatabase;
         this.canWrite = canWrite;
+        ObserveProductImage();
         HistoryBrowser = new PurchaseHistoryBrowserViewModel(createDatabase);
         formBaseline = CaptureFormState();
         PropertyChanged += (_, args) =>
@@ -113,6 +114,22 @@ public partial class ProductStockViewModel : ObservableObject
     private bool isBusy;
 
     [ObservableProperty]
+    private ProductImageViewModel productImage = new();
+
+    private void ObserveProductImage() => ProductImage.PropertyChanged += OnProductImageChanged;
+
+    private void OnProductImageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(ProductImageViewModel.HasChanges))
+            OnPropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    partial void OnProductImageChanging(ProductImageViewModel value) =>
+        ProductImage.PropertyChanged -= OnProductImageChanged;
+
+    partial void OnProductImageChanged(ProductImageViewModel value) => ObserveProductImage();
+
+    [ObservableProperty]
     private ProductStockRow? editedProduct;
 
     [ObservableProperty]
@@ -122,7 +139,7 @@ public partial class ProductStockViewModel : ObservableObject
     private string navigationMessage = string.Empty;
 
     public bool HasPendingNavigation => NavigationMessage.Length > 0;
-    public bool HasUnsavedChanges => formBaseline != CaptureFormState();
+    public bool HasUnsavedChanges => formBaseline != CaptureFormState() || ProductImage.HasChanges;
     public bool CanAdjustStock => EditedProduct?.IsActive == true;
     public bool HasStockHistory => StockHistory.Count > 0;
     public string ProductListSummary => $"{FilteredProducts.Count} of {Products.Count} items";
@@ -512,6 +529,11 @@ public partial class ProductStockViewModel : ObservableObject
             ErrorMessage = validationMessage;
             return;
         }
+        if (ProductImage.IsBusy && ProductImage.LoadTask.IsCompleted)
+        {
+            ErrorMessage = "Finish choosing the product image before saving.";
+            return;
+        }
 
         var attributes = AttributeFields
             .Where(field => !string.IsNullOrWhiteSpace(field.Value))
@@ -521,6 +543,7 @@ public partial class ProductStockViewModel : ObservableObject
         IsBusy = true;
         try
         {
+            await ProductImage.LoadTask;
             await using var transaction = await database.Database.BeginTransactionAsync();
             var currentProductId = editingProductId;
             var wasEditing = currentProductId is not null;
@@ -616,6 +639,18 @@ public partial class ProductStockViewModel : ObservableObject
 
             await database.SaveChangesAsync();
 
+            if (ProductImage.HasChanges)
+            {
+                var image = await database.ProductImages.SingleOrDefaultAsync(item => item.ProductId == product.Id);
+                if (ProductImage.Data is { } imageData)
+                {
+                    if (image is null)
+                        database.ProductImages.Add(new ProductImage { ProductId = product.Id, Data = imageData });
+                    else image.Data = imageData;
+                }
+                else if (image is not null) database.ProductImages.Remove(image);
+            }
+
             if (!wasEditing && OpeningStock > 0)
             {
                 database.StockMovements.Add(new StockMovement
@@ -635,6 +670,7 @@ public partial class ProductStockViewModel : ObservableObject
             await LoadDataAsync();
             var savedRow = Products.Single(row => row.Id == product.Id);
             LoadProductForm(savedRow);
+            await ProductImage.LoadTask;
             if (!wasEditing)
             {
                 SearchText = string.Empty;
@@ -672,6 +708,13 @@ public partial class ProductStockViewModel : ObservableObject
         Sku = product.Sku;
         Barcode = product.Barcode ?? string.Empty;
         Description = product.Description ?? string.Empty;
+        ProductImage = new ProductImageViewModel();
+        ProductImage.Load(async () =>
+        {
+            await using var database = createDatabase();
+            return await database.ProductImages.AsNoTracking()
+                .Where(image => image.ProductId == product.Id).Select(image => image.Data).SingleOrDefaultAsync();
+        });
         BaseUnitCode = product.BaseUnitCode;
         HsnSac = product.HsnSac ?? string.Empty;
         GstRatePercent = product.GstRatePercent;
@@ -1039,6 +1082,7 @@ public partial class ProductStockViewModel : ObservableObject
         Sku = string.Empty;
         Barcode = string.Empty;
         Description = string.Empty;
+        ProductImage = new ProductImageViewModel();
         BaseUnitCode = "each";
         HsnSac = string.Empty;
         GstRatePercent = 0;

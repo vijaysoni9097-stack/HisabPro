@@ -17,6 +17,8 @@ public sealed class PurchaseNewItemTests
         var line = fixture.NewItem("New item", 4, 100);
         line.UnitCode = "box"; line.HsnSac = "1234"; line.SellingPrice = 150; line.GstRatePercent = 18;
         line.DiscountPercent = 10;
+        byte[] image = [1, 2, 3];
+        line.ProductImage.SetImage(image);
         vm.AmountPaid = 200;
         await vm.SavePurchaseCommand.ExecuteAsync(null);
         Assert.False(vm.HasError, vm.ErrorMessage);
@@ -31,6 +33,9 @@ public sealed class PurchaseNewItemTests
         Assert.Equal(100m, product.PurchasePrice);
         Assert.Equal(150m, product.SellingPrice);
         Assert.Equal(18m, product.GstRatePercent);
+        var productImage = await database.ProductImages.SingleAsync();
+        Assert.Equal(product.Id, productImage.ProductId);
+        Assert.Equal(image, productImage.Data);
         var invoice = await database.PurchaseInvoices.Include(item => item.Lines).SingleAsync();
         Assert.Equal(424.8m, invoice.GrandTotal);
         Assert.Equal(200m, invoice.AmountPaid);
@@ -45,6 +50,9 @@ public sealed class PurchaseNewItemTests
         var stock = new ProductStockViewModel(fixture.CreateDatabase, () => true);
         await stock.LoadAsync();
         Assert.Equal(4m, Assert.Single(stock.Products).StockOnHand);
+        stock.SelectedStockItem = stock.Products.Single();
+        await stock.ProductImage.LoadTask;
+        Assert.Equal(image, stock.ProductImage.Data);
         var sales = new SalesViewModel(fixture.CreateDatabase, () => true, _ => Task.CompletedTask);
         await sales.LoadAsync();
         Assert.Equal(product.Id, Assert.Single(sales.Products).Id);
@@ -208,6 +216,7 @@ public sealed class PurchaseNewItemTests
     {
         using var fixture = new Fixture();
         var line = fixture.NewItem("Retry item", 3, 10);
+        line.ProductImage.SetImage([1, 2, 3]);
         using (var db = fixture.CreateDatabase())
             await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER FailPurchase BEFORE INSERT ON PurchaseInvoices BEGIN SELECT RAISE(ABORT, 'Simulated purchase failure'); END;");
         await fixture.ViewModel.SavePurchaseCommand.ExecuteAsync(null);
@@ -217,6 +226,7 @@ public sealed class PurchaseNewItemTests
         using (var db = fixture.CreateDatabase())
         {
             Assert.Empty(await db.Products.ToListAsync());
+            Assert.Empty(await db.ProductImages.ToListAsync());
             Assert.Empty(await db.ProductCategories.ToListAsync());
             Assert.Empty(await db.PurchaseInvoices.ToListAsync());
             Assert.Empty(await db.StockMovements.ToListAsync());
@@ -228,6 +238,7 @@ public sealed class PurchaseNewItemTests
         Assert.Equal("ITEM-0001", (await saved.Products.SingleAsync()).Sku);
         Assert.Equal(3m, (await saved.StockMovements.SingleAsync()).QuantityInBaseUnit);
         Assert.Single(await saved.PurchaseInvoices.ToListAsync());
+        Assert.Equal(new byte[] { 1, 2, 3 }, (await saved.ProductImages.SingleAsync()).Data);
     }
 
     [Fact]

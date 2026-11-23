@@ -12,6 +12,7 @@ A step-by-step guide to the current HisabPro desktop application.
 | Set up business details and backups | [Step 5](#step-5-save-your-business-details) |
 | Add or manage suppliers | [Step 7](#step-7-add-a-supplier) |
 | Create products and manage stock | [Step 9](#step-9-create-a-product-and-enter-opening-stock) |
+| Show products to a customer | [Product gallery](#show-products-to-a-customer) |
 | Record a purchase, including a new item | [Step 15](#step-15-start-a-purchase-with-existing-items) |
 | View a purchase and compare supplier rates | [Step 18](#step-18-open-a-saved-purchase) |
 | Return stock or record supplier credit/debit notes | [Step 20](#step-20-return-stock-to-a-supplier) |
@@ -62,6 +63,7 @@ Use the left sidebar to move between these pages:
 |---|---|
 | **Overview** | Date-based business totals, quick actions, stock alerts, and recent activity. |
 | **Products & stock** | Product details, prices, opening stock, stock adjustments, categories, and supplier purchase rates. |
+| **Gallery** | A visual product collection with photos, selling prices, availability, and a customer showcase mode. |
 | **Sales & billing** | Customers, new bills, money received, old balances, customer credit, and sales history. |
 | **Purchases** | Supplier bills, received stock, new items, purchase history, stock returns, and supplier notes. |
 | **Expenses** | Money already paid for freight, salaries, gifts, rent, and other business costs. |
@@ -89,6 +91,18 @@ Understand these labels before entering payments:
 | **Change to give back** | Excess cash to return to the customer. |
 
 Calendar icons open date selection. On pages with separate forms and lists, each area may scroll independently. Expand optional sections to see additional fields.
+
+## Show products to a customer
+
+1. Save product details and optional photos in **Products & stock**, then open **Gallery** in the sidebar.
+2. Search by product name, code, category, description, or category details. Use the category and sort menus, **In stock only**, or **With photos** to narrow the collection.
+3. Turn off **Show prices** if you want to present photos and details without prices.
+4. Click **Show to customer** to hide the sidebar, business header, and low-stock ticker. Your trade name (or business name) heads the collection.
+5. Select a product to open its larger photo, description, category details, selling price, and availability. Use **Previous**, **Next**, or the left/right arrow keys to browse.
+6. Press **Escape** or **Back to collection** to close the product. Use **Exit showcase** or press **Escape** again to return to the workspace.
+7. Click **Refresh** after changing products or stock. Archived products do not appear. Products without a photo display an initial; zero-price products show **Ask for price**.
+
+Gallery does not change stock or create a bill. Prices are per unit; confirm final taxes and totals in **Sales & billing**. Showcase presents the catalog on this device; it does not create a public link or restrict access with a separate customer account.
 
 ## Step 5: Save your business details
 

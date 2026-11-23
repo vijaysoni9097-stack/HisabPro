@@ -12,6 +12,7 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<BusinessConfiguration> BusinessConfigurations => Set<BusinessConfiguration>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
     public DbSet<SalesInvoiceLine> SalesInvoiceLines => Set<SalesInvoiceLine>();
@@ -73,6 +74,13 @@ public sealed class HisabProDbContext(DbContextOptions<HisabProDbContext> option
                 .WithMany(category => category.Products)
                 .HasForeignKey(product => product.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ProductImage>(entity =>
+        {
+            entity.HasKey(image => image.ProductId);
+            entity.HasOne(image => image.Product).WithOne().HasForeignKey<ProductImage>(image => image.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<StockMovement>(entity =>

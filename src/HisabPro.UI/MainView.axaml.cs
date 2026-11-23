@@ -24,7 +24,13 @@ public sealed partial class MainView : UserControl
                     Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("LoginUsernameInput")?.Focus(), DispatcherPriority.Loaded);
             }
             viewModel.PropertyChanged += OnSessionChanged;
+            void OnGalleryChanged(object? sender, PropertyChangedEventArgs args)
+            {
+                if (args.PropertyName == nameof(viewModel.Gallery.IsShowcase)) UpdateLayoutForWidth();
+            }
+            viewModel.Gallery.PropertyChanged += OnGalleryChanged;
             DetachedFromVisualTree += (_, _) => viewModel.PropertyChanged -= OnSessionChanged;
+            DetachedFromVisualTree += (_, _) => viewModel.Gallery.PropertyChanged -= OnGalleryChanged;
             viewModel.ConfigureStoragePickers(
                 () => PickFolderAsync("Choose a backup folder"),
                 () => PickFolderAsync("Choose a folder for CSV files"),
@@ -142,16 +148,19 @@ public sealed partial class MainView : UserControl
     private void UpdateLayoutForWidth()
     {
         var compact = Bounds.Width < 760;
+        var showcase = DataContext is MainWindowViewModel { IsGallery: true, Gallery.IsShowcase: true };
         Classes.Set("compact", compact);
         var workspace = this.FindControl<Grid>("WorkspaceGrid")!;
-        workspace.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "212,*");
+        workspace.ColumnDefinitions = new ColumnDefinitions(compact || showcase ? "*" : "212,*");
         var navigation = this.FindControl<Border>("NavigationPanel")!;
-        navigation.IsVisible = !compact || menuOpen;
+        navigation.IsVisible = !showcase && (!compact || menuOpen);
         navigation.Width = compact ? Math.Min(280, Bounds.Width) : double.NaN;
         navigation.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
         navigation.ZIndex = 10;
         var content = this.FindControl<Grid>("WorkspaceContent")!;
-        Grid.SetColumn(content, compact ? 0 : 1);
+        Grid.SetColumn(content, compact || showcase ? 0 : 1);
+        this.FindControl<Border>("WorkspaceHeader")!.IsVisible = !showcase;
+        this.FindControl<Border>("WorkspaceTicker")!.IsVisible = !showcase;
         this.FindControl<Button>("MenuButton")!.IsVisible = compact;
         var login = this.FindControl<Grid>("LoginGrid")!;
         login.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "*,*");

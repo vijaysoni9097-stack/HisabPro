@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels" xmlns:controls="using:HisabPro.Desktop.Controls"
+             x:Class="HisabPro.Desktop.Controls.ProductGalleryView" x:DataType="vm:ProductGalleryViewModel"
+             Focusable="True" Background="#F5F7FA">
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Escape" Command="{Binding EscapeCommand}" />
+  </UserControl.KeyBindings>
+  <Grid>
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24" IsVisible="{Binding !HasSelection}">
+      <StackPanel Spacing="18" Grid.Row="0">
+        <controls:ResponsiveFormGrid ColumnDefinitions="*,Auto" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="6">
+            <TextBlock Text="THE COLLECTION" Foreground="#0F766E" FontSize="11" FontWeight="SemiBold" LetterSpacing="2" />
+            <TextBlock Text="{Binding BusinessName}" FontSize="30" FontWeight="SemiBold" LetterSpacing="-0.8"
+                       Foreground="#172F2B" TextWrapping="Wrap" />
+            <TextBlock Text="A closer look at what we have for you." FontSize="14" Foreground="#64748B" TextWrapping="Wrap" />
+          </StackPanel>
+          <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+            <Button Content="Refresh" Command="{Binding LoadCommand}" Margin="0,0,8,8" />
+            <Button Content="Show to customer" Classes="primary" Command="{Binding StartShowcaseCommand}"
+                    IsVisible="{Binding !IsShowcase}" Margin="0,0,0,8" />
+            <Button Content="Exit showcase" Command="{Binding EndShowcaseCommand}"
+                    IsVisible="{Binding IsShowcase}" Margin="0,0,0,8" />
+          </WrapPanel>
+        </controls:ResponsiveFormGrid>
+        <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="14">
+          <StackPanel Spacing="12">
+            <controls:ResponsiveFormGrid ColumnDefinitions="1.4*,*,*" ColumnSpacing="10" RowSpacing="10">
+              <TextBox Name="GallerySearch" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                       Watermark="Search the collection…" AutomationProperties.Name="Search products" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                        AutomationProperties.Name="Filter by category" />
+              <ComboBox Grid.Column="2" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}"
+                        AutomationProperties.Name="Sort products" />
+            </controls:ResponsiveFormGrid>
+            <WrapPanel>
+              <CheckBox Content="In stock only" IsChecked="{Binding InStockOnly}" Margin="0,0,20,0" />
+              <CheckBox Content="With photos" IsChecked="{Binding PhotosOnly}" Margin="0,0,20,0" />
+              <CheckBox Content="Show prices" IsChecked="{Binding ShowPrices}" Margin="0,0,20,0" />
+              <Button Content="Clear filters" Command="{Binding ClearFiltersCommand}" Classes="subtle" Padding="8,4" MinHeight="30" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Grid.Row="1" Spacing="10" Margin="0,16,0,12">
+        <Border IsVisible="{Binding HasError}" Background="#FFFBEB" Padding="12" CornerRadius="8">
+          <TextBlock Text="{Binding ErrorMessage}" Foreground="#92400E" TextWrapping="Wrap" />
+        </Border>
+        <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="3" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding ResultSummary}" Foreground="#526579" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="Select a product to explore" Foreground="#64748B" FontSize="12"
+                     IsVisible="{Binding HasProducts}" VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+
+      <Grid Grid.Row="2">
+        <ScrollViewer Name="GalleryScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding VisibleProducts}" Margin="0,0,4,8">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><controls:GalleryWrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GalleryProduct">
+                <Button Classes="gallery-card" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        Command="{Binding $parent[controls:ProductGalleryView].((vm:ProductGalleryViewModel)DataContext).OpenProductCommand}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}">
+                  <Grid RowDefinitions="210,Auto">
+                    <Border CornerRadius="12,12,0,0" ClipToBounds="True">
+                      <controls:GalleryImage Data="{Binding ImageData}" Initial="{Binding Initial}" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="16" Spacing="8">
+                      <TextBlock Text="{Binding Category}" FontSize="11" Foreground="#0F766E" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" Foreground="#172F2B"
+                                 TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                      <TextBlock Text="{Binding Sku}" Foreground="#64748B" FontSize="11" TextTrimming="CharacterEllipsis" />
+                      <WrapPanel Margin="0,6,0,0">
+                        <StackPanel Spacing="2" Margin="0,0,12,6" IsVisible="{Binding $parent[controls:ProductGalleryView].((vm:ProductGalleryViewModel)DataContext).ShowPrices}">
+                          <TextBlock Text="{Binding Price}" FontSize="18" FontWeight="SemiBold" Foreground="#172F2B" />
+                          <TextBlock Text="{Binding PriceUnit}" FontSize="11" Foreground="#64748B" />
+                        </StackPanel>
+                        <Border Classes="availability" Classes.available="{Binding InStock}"
+                                VerticalAlignment="Center" CornerRadius="5" Padding="7,4" Margin="0,0,0,6">
+                          <TextBlock Text="{Binding Availability}" FontSize="10" />
+                        </Border>
+                      </WrapPanel>
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <StackPanel IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Spacing="12" Margin="12">
+          <Border Background="#E5EFEB" CornerRadius="16" Padding="18" HorizontalAlignment="Center">
+            <Path Data="M 3,3 L 21,3 L 21,21 L 3,21 Z M 3,16 L 9,10 L 15,16 L 18,13 L 21,16 M 15,7 L 17,7"
+                  Stroke="#0F766E" StrokeThickness="1.4" Width="36" Height="36" Stretch="Uniform" />
+          </Border>
+          <TextBlock Text="{Binding EmptyTitle}" FontSize="22" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding EmptyDescription}" FontSize="14" Foreground="#64748B" TextAlignment="Center" TextWrapping="Wrap" />
+          <Button Content="Clear filters" Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+      <StackPanel Grid.Row="3" Spacing="10" Margin="0,12,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="14" IsVisible="{Binding HasMultiplePages}">
+          <Button Content="Previous" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanPreviousPage}" />
+          <TextBlock Text="{Binding PageLabel}" VerticalAlignment="Center" Foreground="#64748B" FontSize="12" />
+          <Button Content="Next" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanNextPage}" />
+        </StackPanel>
+        <TextBlock Text="Selling prices are per unit. Final taxes and totals are confirmed at billing."
+                   IsVisible="{Binding ShowPrices}" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" TextAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+    <!-- The detail layer covers gallery controls, keeping the customer focused on one item. -->
+    <Border Name="ProductDetailLayer" IsVisible="{Binding HasSelection}" Background="#F5F7FA" Padding="24">
+      <Grid RowDefinitions="Auto,*,Auto" RowSpacing="18">
+        <Grid ColumnDefinitions="*,Auto">
+          <Button Name="CloseGalleryProduct" Content="Back to collection" Command="{Binding CloseProductCommand}" HorizontalAlignment="Left" />
+          <TextBlock Grid.Column="1" Text="{Binding SelectionPosition}" FontSize="13" Foreground="#64748B" VerticalAlignment="Center" />
+        </Grid>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+          <Grid Name="GalleryDetailGrid" ColumnDefinitions="1.4*,*" ColumnSpacing="28" RowSpacing="20">
+            <Border Background="White" CornerRadius="16" ClipToBounds="True" MinHeight="260">
+              <controls:GalleryImage Name="DetailImage" Data="{Binding SelectedProduct.ImageData}" Initial="{Binding SelectedProduct.Initial}" Height="420" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="18" VerticalAlignment="Center" Margin="0,12">
+              <TextBlock Text="{Binding SelectedProduct.Category}" FontSize="13" Foreground="#0F766E" />
+              <TextBlock Text="{Binding SelectedProduct.Name}" FontSize="30" FontWeight="SemiBold" LetterSpacing="-0.5" TextWrapping="Wrap" Foreground="#172F2B" />
+              <TextBlock Text="{Binding SelectedProduct.Sku}" FontSize="13" Foreground="#64748B" />
+              <Border Height="1" Background="#DDE6E2" />
+              <StackPanel Spacing="5" IsVisible="{Binding ShowPrices}">
+                <TextBlock Text="{Binding SelectedProduct.Price}" FontSize="28" FontWeight="SemiBold" Foreground="#172F2B" />
+                <TextBlock Text="{Binding SelectedProduct.PriceUnit}" FontSize="13" Foreground="#64748B" />
+              </StackPanel>
+              <Border Classes="availability" Classes.available="{Binding SelectedProduct.InStock}" CornerRadius="6" Padding="10,6" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding SelectedProduct.Availability}" FontSize="12" />
+              </Border>
+              <TextBlock Text="{Binding SelectedProduct.Description}" IsVisible="{Binding SelectedProduct.HasDescription}"
+                         FontSize="15" LineHeight="24" Foreground="#526579" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SelectedProduct.Attributes}" IsVisible="{Binding SelectedProduct.HasAttributes}"
+                         FontSize="14" LineHeight="22" Foreground="#526579" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*">
+          <Button Content="Previous" Command="{Binding PreviousProductCommand}" IsEnabled="{Binding CanPreviousProduct}" HorizontalAlignment="Left" />
+          <TextBlock Grid.Column="1" Text="Esc to close" FontSize="11" Foreground="#64748B" VerticalAlignment="Center" Margin="12,0" />
+          <Button Grid.Column="2" Content="Next" Command="{Binding NextProductCommand}" IsEnabled="{Binding CanNextProduct}" HorizontalAlignment="Right" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+  <UserControl.Styles>
+    <Style Selector="Button.gallery-card">
+      <Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="13" />
+      <Setter Property="BorderBrush" Value="#E0E8E4" /><Setter Property="Background" Value="White" />
+    </Style>
+    <Style Selector="Button.gallery-card:pointerover /template/ Border#Frame">
+      <Setter Property="Background" Value="White" /><Setter Property="BorderBrush" Value="#7DAA9E" />
+      <Setter Property="BoxShadow" Value="0 5 18 0 #140F302A" />
+    </Style>
+    <Style Selector="Border.availability"><Setter Property="Background" Value="#EDF0F3" /></Style>
+    <Style Selector="Border.availability TextBlock"><Setter Property="Foreground" Value="#64748B" /></Style>
+    <Style Selector="Border.availability.available"><Setter Property="Background" Value="#E9F4EE" /></Style>
+    <Style Selector="Border.availability.available TextBlock"><Setter Property="Foreground" Value="#247452" /></Style>
+    <Style Selector="CheckBox"><Setter Property="FontSize" Value="12" /></Style>
+  </UserControl.Styles>
+</UserControl>

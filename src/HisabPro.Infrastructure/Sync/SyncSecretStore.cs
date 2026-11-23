@@ -8,8 +8,13 @@ public interface ISyncSecretStore
 {
     string? Read();
     void Write(string secret);
+    // Mobile secure stores do not display macOS-style authorization dialogs.
+    void WriteWithoutUserInteraction(string secret) => Write(secret);
     void Delete();
 }
+
+public sealed class SyncCredentialAccessException() : InvalidOperationException(
+    "Sync needs Keychain access. Open Sync devices and choose Reconnect to authorize it.");
 
 // Platform hosts replace this with Android Keystore or iOS Keychain.
 public sealed class DesktopSyncSecretStore : ISyncSecretStore
@@ -27,6 +32,11 @@ public sealed class DesktopSyncSecretStore : ISyncSecretStore
         if (OperatingSystem.IsMacOS()) { Keychain.Write(secret); return; }
         if (OperatingSystem.IsWindows()) { File.WriteAllBytes(WindowsPath, WindowsProtect(Encoding.UTF8.GetBytes(secret), true)); return; }
         throw new PlatformNotSupportedException("Secure pairing storage is available on macOS, Windows, Android and iPhone.");
+    }
+    public void WriteWithoutUserInteraction(string secret)
+    {
+        if (OperatingSystem.IsMacOS()) { Keychain.Write(secret, allowUserInteraction: false); return; }
+        Write(secret);
     }
     public void Delete()
     {
@@ -70,7 +80,7 @@ public sealed class DesktopSyncSecretStore : ISyncSecretStore
         [DllImport(Security)] private static extern int SecItemAdd(IntPtr query,IntPtr result);
         [DllImport(Security)] private static extern int SecItemDelete(IntPtr query);
         [DllImport(Security)] private static extern int SecItemUpdate(IntPtr query,IntPtr attributes);
-        private static T WithQuery<T>(Func<IntPtr,T> action, bool read=false)
+        private static T WithQuery<T>(Func<IntPtr,T> action, bool read=false, bool allowUserInteraction=true)
         {
             var service=CFStringCreateWithCString(IntPtr.Zero,Service,0x08000100);
             var account=CFStringCreateWithCString(IntPtr.Zero,Environment.UserName,0x08000100);
@@ -80,6 +90,11 @@ public sealed class DesktopSyncSecretStore : ISyncSecretStore
                 var keys=new List<IntPtr>{Constant("kSecClass"),Constant("kSecAttrService"),Constant("kSecAttrAccount")};
                 var values=new List<IntPtr>{Constant("kSecClassGenericPassword"),service,account};
                 if(read) { keys.Add(Constant("kSecReturnData")); values.Add(Marshal.ReadIntPtr(NativeLibrary.GetExport(NativeLibrary.Load(CoreFoundation),"kCFBooleanTrue"))); }
+                if (!allowUserInteraction)
+                {
+                    keys.Add(Constant("kSecUseAuthenticationUI"));
+                    values.Add(Constant("kSecUseAuthenticationUIFail"));
+                }
                 query=CFDictionaryCreate(IntPtr.Zero,keys.ToArray(),values.ToArray(),keys.Count,IntPtr.Zero,IntPtr.Zero);
                 return action(query);
             }
@@ -93,7 +108,7 @@ public sealed class DesktopSyncSecretStore : ISyncSecretStore
             try {var bytes=new byte[(int)CFDataGetLength(result)];Marshal.Copy(CFDataGetBytePtr(result),bytes,0,bytes.Length);return Encoding.UTF8.GetString(bytes);}
             finally {CFRelease(result);}
         },true);
-        public static void Write(string secret)=>WithQuery(query=>
+        public static void Write(string secret, bool allowUserInteraction=true)=>WithQuery(query=>
         {
             var bytes=Encoding.UTF8.GetBytes(secret);var data=CFDataCreate(IntPtr.Zero,bytes,bytes.Length);
             var attributes=CFDictionaryCreate(IntPtr.Zero,[Constant("kSecValueData")],[data],1,IntPtr.Zero,IntPtr.Zero);
@@ -103,20 +118,33 @@ public sealed class DesktopSyncSecretStore : ISyncSecretStore
                 if(status==-25300)
                 {
                     // Add requires the identity and data in one dictionary.
-                    return WithAdd(data);
+                    return WithAdd(data, allowUserInteraction);
                 }
+                if(status!=0 && !allowUserInteraction) throw new SyncCredentialAccessException();
                 if(status!=0)throw new InvalidOperationException("Could not save the pairing key to macOS Keychain.");
                 return 0;
             }
             finally {CFRelease(attributes);CFRelease(data);}
-        });
-        private static int WithAdd(IntPtr data)
+        }, allowUserInteraction: allowUserInteraction);
+        private static int WithAdd(IntPtr data, bool allowUserInteraction)
         {
             var service=CFStringCreateWithCString(IntPtr.Zero,Service,0x08000100);
             var account=CFStringCreateWithCString(IntPtr.Zero,Environment.UserName,0x08000100);
-            var query=CFDictionaryCreate(IntPtr.Zero,[Constant("kSecClass"),Constant("kSecAttrService"),Constant("kSecAttrAccount"),Constant("kSecValueData")],
-                [Constant("kSecClassGenericPassword"),service,account,data],4,IntPtr.Zero,IntPtr.Zero);
-            try {var status=SecItemAdd(query,IntPtr.Zero);if(status!=0)throw new InvalidOperationException("Could not save pairing credentials.");return 0;}
+            var keys = new List<IntPtr> { Constant("kSecClass"), Constant("kSecAttrService"), Constant("kSecAttrAccount"), Constant("kSecValueData") };
+            var values = new List<IntPtr> { Constant("kSecClassGenericPassword"), service, account, data };
+            if (!allowUserInteraction)
+            {
+                keys.Add(Constant("kSecUseAuthenticationUI"));
+                values.Add(Constant("kSecUseAuthenticationUIFail"));
+            }
+            var query=CFDictionaryCreate(IntPtr.Zero,keys.ToArray(),values.ToArray(),keys.Count,IntPtr.Zero,IntPtr.Zero);
+            try
+            {
+                var status=SecItemAdd(query,IntPtr.Zero);
+                if(status!=0 && !allowUserInteraction) throw new SyncCredentialAccessException();
+                if(status!=0)throw new InvalidOperationException("Could not save pairing credentials.");
+                return 0;
+            }
             finally {CFRelease(query);CFRelease(service);CFRelease(account);}
         }
         public static void Delete()=>WithQuery(query=>{var status=SecItemDelete(query);if(status!=0&&status!=-25300)throw new InvalidOperationException("Could not remove pairing credentials.");return 0;});

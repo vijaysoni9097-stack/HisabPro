@@ -17,6 +17,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             ["Overview"] = "Your sales, purchases, expenses, and stock at a glance.",
             ["Products & stock"] = "Manage products, category-specific attributes, units, and stock movements.",
+            ["Gallery"] = "Explore your product collection and present it to customers.",
             ["Sales & billing"] = "Create sales invoices, record payments, and manage GST billing.",
             ["Expenses"] = "Record freight, salaries, gifts, and other business payments.",
             ["Purchases"] = "Record supplier purchases, purchase returns, and related payments.",
@@ -44,6 +45,9 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private bool isProducts;
+
+    [ObservableProperty]
+    private bool isGallery;
 
     [ObservableProperty]
     private bool isPurchases;
@@ -120,6 +124,7 @@ public partial class MainWindowViewModel : ObservableObject
     public LowStockTickerViewModel LowStock { get; } = new();
     public SalesViewModel Sales { get; } = new();
     public ProductStockViewModel ProductStock { get; } = new();
+    public ProductGalleryViewModel Gallery { get; } = new();
     public PurchasesViewModel Purchases { get; } = new();
     public ExpensesViewModel Expenses { get; } = new();
     public SuppliersViewModel Suppliers { get; } = new();
@@ -155,6 +160,7 @@ public partial class MainWindowViewModel : ObservableObject
     private void Logout()
     {
         if (!CanLogout()) return;
+        Gallery.EndShowcase();
         IsAuthenticated = false;
         SignedInUsername = string.Empty;
         Username = string.Empty;
@@ -285,9 +291,11 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         PageTitle = section;
+        if (section != "Gallery") Gallery.EndShowcase();
         PageDescription = description;
         IsSales = section == "Sales & billing";
         IsProducts = section == "Products & stock";
+        IsGallery = section == "Gallery";
         IsPurchases = section == "Purchases";
         IsExpenses = section == "Expenses";
         IsSuppliers = section == "Suppliers";
@@ -299,7 +307,7 @@ public partial class MainWindowViewModel : ObservableObject
         IsLicenseAndRecovery = section == "License & recovery";
         IsWhatsAppSettings = section == "WhatsApp settings";
         IsSyncDevices = section == "Sync devices";
-        IsDashboard = !IsSales && !IsProducts && !IsPurchases && !IsExpenses && !IsSuppliers &&
+        IsDashboard = !IsSales && !IsProducts && !IsGallery && !IsPurchases && !IsExpenses && !IsSuppliers &&
                       !IsAccountsReports && !IsBusinessSettings && !IsBackupSettings && !IsRestoreImport &&
                       !IsLicenseAndRecovery && !IsWhatsAppSettings && !IsSyncDevices;
         if (IsSales)
@@ -309,6 +317,10 @@ public partial class MainWindowViewModel : ObservableObject
         else if (IsProducts)
         {
             await ProductStock.LoadAsync();
+        }
+        else if (IsGallery)
+        {
+            await Gallery.LoadAsync();
         }
         else if (IsPurchases)
         {

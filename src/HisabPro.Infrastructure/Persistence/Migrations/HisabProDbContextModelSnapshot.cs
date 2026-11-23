@@ -263,6 +263,20 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                     b.ToTable("ProductCategories");
                 });
 
+            modelBuilder.Entity("HisabPro.Core.Inventory.ProductImage", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.HasKey("ProductId");
+
+                    b.ToTable("ProductImages");
+                });
+
             modelBuilder.Entity("HisabPro.Core.Inventory.StockMovement", b =>
                 {
                     b.Property<int>("Id")
@@ -1082,6 +1096,17 @@ namespace HisabPro.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("HisabPro.Core.Inventory.ProductImage", b =>
+                {
+                    b.HasOne("HisabPro.Core.Inventory.Product", "Product")
+                        .WithOne()
+                        .HasForeignKey("HisabPro.Core.Inventory.ProductImage", "ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("HisabPro.Core.Inventory.StockMovement", b =>

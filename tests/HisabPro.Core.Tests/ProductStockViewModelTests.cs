@@ -10,6 +10,116 @@ namespace HisabPro.Core.Tests;
 
 public sealed class ProductStockViewModelTests
 {
+    private static readonly byte[] ImageBytes = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aCKsAAAAASUVORK5CYII=");
+
+    [Fact]
+    public async Task CreatesReopensReplacesAndRemovesAProductImage()
+    {
+        using var fixture = new InventoryFixture();
+        var vm = fixture.ViewModel;
+        vm.ProductName = "With photo";
+        vm.ProductImage.SetImage(ImageBytes);
+        await vm.SaveProductCommand.ExecuteAsync(null);
+        Assert.False(vm.HasError, vm.ErrorMessage);
+        Assert.False(vm.HasUnsavedChanges);
+        using (var database = fixture.CreateDatabase())
+            Assert.Equal(ImageBytes, (await database.ProductImages.SingleAsync()).Data);
+
+        var reopened = new ProductStockViewModel(fixture.CreateDatabase, () => true);
+        await reopened.LoadAsync();
+        reopened.SelectedStockItem = Assert.Single(reopened.Products);
+        await reopened.ProductImage.LoadTask;
+        Assert.Equal(ImageBytes, reopened.ProductImage.Data);
+        Assert.False(reopened.HasUnsavedChanges);
+        var replacement = ImageBytes.Concat(new byte[] { 0 }).ToArray();
+        reopened.ProductImage.SetImage(replacement);
+        Assert.True(reopened.HasUnsavedChanges);
+        await reopened.SaveProductCommand.ExecuteAsync(null);
+        Assert.False(reopened.HasError, reopened.ErrorMessage);
+        using (var database = fixture.CreateDatabase())
+            Assert.Equal(replacement, (await database.ProductImages.SingleAsync()).Data);
+
+        reopened.ProductImage.RemoveImageCommand.Execute(null);
+        await reopened.SaveProductCommand.ExecuteAsync(null);
+        Assert.False(reopened.HasError, reopened.ErrorMessage);
+        Assert.False(reopened.ProductImage.HasImage);
+        Assert.False(reopened.HasUnsavedChanges);
+        using var saved = fixture.CreateDatabase();
+        Assert.Empty(await saved.ProductImages.ToListAsync());
+        Assert.Single(await saved.Products.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ImageOnlyChangesAreProtectedAndDiscardRestoresTheSavedImage()
+    {
+        using var fixture = new InventoryFixture();
+        var (first, second) = await fixture.SeedAsync();
+        var vm = fixture.ViewModel;
+        await vm.LoadAsync();
+        vm.SelectedStockItem = vm.Products.Single(row => row.Id == first.Id);
+        await vm.ProductImage.LoadTask;
+        vm.ProductImage.SetImage(ImageBytes);
+        await vm.SaveProductCommand.ExecuteAsync(null);
+        vm.ProductImage.RemoveImageCommand.Execute(null);
+        Assert.True(vm.HasUnsavedChanges);
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.False(vm.ProductImage.HasImage);
+        Assert.True(vm.HasUnsavedChanges);
+        vm.DiscardProductChangesCommand.Execute(null);
+        await vm.ProductImage.LoadTask;
+        Assert.Equal(ImageBytes, vm.ProductImage.Data);
+        Assert.False(vm.HasUnsavedChanges);
+
+        vm.ProductImage.RemoveImageCommand.Execute(null);
+        vm.SelectedStockItem = vm.Products.Single(row => row.Id == second.Id);
+        Assert.True(vm.HasPendingNavigation);
+        Assert.Equal(first.Id, vm.EditedProduct!.Id);
+        vm.DiscardProductChangesCommand.Execute(null);
+        await vm.ProductImage.LoadTask;
+        Assert.Equal(second.Id, vm.EditedProduct!.Id);
+        Assert.False(vm.ProductImage.HasImage);
+        Assert.False(vm.HasUnsavedChanges);
+        using var saved = fixture.CreateDatabase();
+        Assert.Equal(first.Id, (await saved.ProductImages.SingleAsync()).ProductId);
+    }
+
+    [Fact]
+    public async Task CanAddImageLaterAndEditingOtherFieldsPreservesIt()
+    {
+        using var fixture = new InventoryFixture();
+        await fixture.SeedAsync();
+        var vm = fixture.ViewModel;
+        await vm.LoadAsync();
+        vm.SelectedStockItem = vm.Products.First();
+        await vm.ProductImage.LoadTask;
+        Assert.False(vm.ProductImage.HasImage);
+        vm.ProductImage.SetImage(ImageBytes);
+        await vm.SaveProductCommand.ExecuteAsync(null);
+        vm.ProductName = "Renamed";
+        await vm.SaveProductCommand.ExecuteAsync(null);
+        Assert.False(vm.HasError, vm.ErrorMessage);
+        using var saved = fixture.CreateDatabase();
+        Assert.Equal(ImageBytes, (await saved.ProductImages.SingleAsync()).Data);
+        Assert.Equal(2, await saved.Products.CountAsync());
+    }
+
+    [Fact]
+    public async Task ReadOnlyLicenseCannotChangeImages()
+    {
+        using var fixture = new InventoryFixture();
+        await fixture.SeedAsync();
+        var vm = new ProductStockViewModel(fixture.CreateDatabase, () => false);
+        await vm.LoadAsync();
+        vm.SelectedStockItem = vm.Products.First();
+        await vm.ProductImage.LoadTask;
+        vm.ProductImage.SetImage(ImageBytes);
+        await vm.SaveProductCommand.ExecuteAsync(null);
+        Assert.True(vm.HasError);
+        using var saved = fixture.CreateDatabase();
+        Assert.Empty(await saved.ProductImages.ToListAsync());
+    }
+
     [Fact]
     public async Task CreatesProductWithoutCategoryOrCodeAndPostsOpeningStockOnlyOnce()
     {

@@ -496,6 +496,11 @@ public partial class PurchasesViewModel : ObservableObject
                 return;
             }
 
+            if (Lines.Any(line => line.IsNewProduct && line.ProductImage.IsBusy))
+            {
+                ErrorMessage = "Finish choosing product images before saving the purchase.";
+                return;
+            }
             var newProducts = await PrepareNewProductsAsync(database);
             if (newProducts is null) return;
             // Product IDs are needed by both invoice lines and stock movements. These writes

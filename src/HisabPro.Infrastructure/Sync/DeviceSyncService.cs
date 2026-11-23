@@ -25,11 +25,15 @@ public sealed class DeviceSyncService
     private LocalPairingServer? localServer;
     private Task? reconnectLoop;
     private bool pendingRestart;
+    private bool backgroundCredentialAccessBlocked;
     private readonly SemaphoreSlim gate=new(1,1);
     private readonly Func<PairedLicenseProof?, Guid, LicenseValidation> verifySharedLicense;
-    public DeviceSyncService(Func<PairedLicenseProof?, Guid, LicenseValidation>? verifySharedLicense = null)
+    private readonly Func<System.Net.IPAddress> findDesktopAddress;
+    public DeviceSyncService(Func<PairedLicenseProof?, Guid, LicenseValidation>? verifySharedLicense = null,
+        Func<System.Net.IPAddress>? findDesktopAddress = null)
     {
         this.verifySharedLicense = verifySharedLicense ?? ((proof, host) => PairedLicense.Validate(proof, host));
+        this.findDesktopAddress = findDesktopAddress ?? LocalNetworkAddress.FindDesktopAddress;
     }
     public bool IsPairingReady => IsHost && !pendingRestart && relay is { IsConnected: true } &&
         relay.RemotePeer == relay.DeviceId;
@@ -55,8 +59,9 @@ public sealed class DeviceSyncService
             invitation=PairingInvitation.Parse(profile.Invitation);
             ConfigureDatabase();
             reconnectLoop ??= ReconnectLoopAsync();
-            await ReconnectAsync().ConfigureAwait(false);
+            await ReconnectCoreAsync(allowUserInteraction: false).ConfigureAwait(false);
         }
+        catch (SyncCredentialAccessException exception) { SetStatus(exception.Message); }
         catch (RelayConfigurationException exception) { SetStatus(exception.Message); }
         catch (Exception exception) when(exception is IOException or InvalidOperationException or FormatException or System.Net.WebSockets.WebSocketException or System.Security.Cryptography.CryptographicException or OperationCanceledException)
         {SetStatus(IsLocalWifi ? "Keep both devices on the same Wi-Fi and HisabPro open on the desktop. Use Reconnect in Sync devices." : profile?.IsHost==false ? "Connect to the internet and open the host app to sync. Use Reconnect in Sync devices." : "Sync could not connect. Open Sync devices to reconnect.");}
@@ -89,6 +94,7 @@ public sealed class DeviceSyncService
                 if (relay is not null) await relay.DisposeAsync().ConfigureAwait(false);
                 if (host is not null) await host.DisposeAsync().ConfigureAwait(false);
                 relay = null; host = null; profile = joined; invitation = candidate; pendingRestart = false;
+                backgroundCredentialAccessBlocked = false;
                 ConfigureDatabase();
                 reconnectLoop ??= ReconnectLoopAsync();
             }
@@ -115,7 +121,7 @@ public sealed class DeviceSyncService
             throw new InvalidOperationException("Start Local Wi-Fi pairing on the desktop, then scan its QR with this phone.");
         if (LocalDatabase.IsPairedClient)
             throw new InvalidOperationException("This device already uses another business host. Disconnect and reopen HisabPro before hosting its local business.");
-        var server = new LocalPairingServer(address ?? LocalNetworkAddress.FindDesktopAddress());
+        var server = new LocalPairingServer(address ?? findDesktopAddress());
         try
         {
             var pairing = PairingInvitation.CreateLocal(server.Endpoint, server.CertificateSha256);
@@ -145,6 +151,7 @@ public sealed class DeviceSyncService
             var previousDatabase = host;
             var previousLocalServer = localServer;
             profile = saved; invitation = candidate; relay = trial; host = trialDatabase; pendingRestart = false;
+            backgroundCredentialAccessBlocked = false;
             localServer = trialLocalServer;
             trial = null; trialDatabase = null;
             if (previousRelay is not null) await previousRelay.DisposeAsync().ConfigureAwait(false);
@@ -166,12 +173,12 @@ public sealed class DeviceSyncService
         }
     }
 
-    private void EnsureLocalServer()
+    private void EnsureLocalServer(bool allowUserInteraction)
     {
         if (!IsHost || invitation?.IsLocalWifi != true || localServer is not null) return;
         if (profile?.LocalCertificatePfx is null)
             throw new InvalidOperationException("Start Local Wi-Fi pairing again to generate a new secure QR.");
-        var server = new LocalPairingServer(LocalNetworkAddress.FindDesktopAddress(), new Uri(invitation.RelayUrl).Port, profile.LocalCertificatePfx);
+        var server = new LocalPairingServer(findDesktopAddress(), new Uri(invitation.RelayUrl).Port, profile.LocalCertificatePfx);
         try
         {
             if (server.CertificateSha256 != invitation.CertificateSha256)
@@ -180,8 +187,9 @@ public sealed class DeviceSyncService
             server.Start(updated);
             if (updated != invitation)
             {
-                profile = profile with { Invitation = updated.Encode() };
-                Secrets.Write(JsonSerializer.Serialize(profile));
+                var updatedProfile = profile with { Invitation = updated.Encode() };
+                SaveProfile(updatedProfile, allowUserInteraction);
+                profile = updatedProfile;
             }
             invitation = updated;
             localServer = server;
@@ -241,12 +249,15 @@ public sealed class DeviceSyncService
             return new DbContextOptionsBuilder<HisabProDbContext>().UseSqlite(new RemoteDatabaseConnection(new RelayDatabase(relay),LocalSchemaId()),contextOwnsConnection:true).Options;
         };
     }
-    public async Task ReconnectAsync()
+    public Task ReconnectAsync() => ReconnectCoreAsync(allowUserInteraction: true);
+
+    private async Task ReconnectCoreAsync(bool allowUserInteraction)
     {
         await gate.WaitAsync().ConfigureAwait(false);
         var connectionAttempted = false;
         try
         {
+            if (allowUserInteraction) backgroundCredentialAccessBlocked = false;
             if (pendingRestart) throw new InvalidOperationException("Close and reopen HisabPro to finish connecting the selected business.");
             if(invitation is null)throw new InvalidOperationException("Set up or join a business first.");
             connectionAttempted = true;
@@ -255,7 +266,7 @@ public sealed class DeviceSyncService
             SetStatus(IsLocalWifi ? "Connecting to the desktop over Local Wi-Fi…" : "Connecting to the configured relay. Pairing is not ready yet.");
             if(previousRelay is not null)await previousRelay.DisposeAsync().ConfigureAwait(false);
             if(previousDatabase is not null)await previousDatabase.DisposeAsync().ConfigureAwait(false);
-            EnsureLocalServer();
+            EnsureLocalServer(allowUserInteraction);
             var (connection, database) = CreateConnection(invitation, IsHost);
             relay=connection; host=database;
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
@@ -265,7 +276,7 @@ public sealed class DeviceSyncService
                 throw new IOException("This device was not registered as the relay host. Check the relay setup.");
             if(!IsHost)
             {
-                await RefreshPairedLicenseAsync(connection).ConfigureAwait(false);
+                await RefreshPairedLicenseAsync(connection, allowUserInteraction).ConfigureAwait(false);
             }
             SetStatus(IsLocalWifi
                 ? "Connected over Local Wi-Fi. Keep HisabPro open on the desktop and both devices on the same network."
@@ -273,6 +284,7 @@ public sealed class DeviceSyncService
         }
         catch (Exception exception) when (connectionAttempted && (exception is IOException or InvalidOperationException or OperationCanceledException or System.Net.WebSockets.WebSocketException))
         {
+            if (exception is SyncCredentialAccessException) backgroundCredentialAccessBlocked = true;
             var failedRelay = relay; var failedDatabase = host;
             relay = null; host = null;
             if (failedRelay is not null) await failedRelay.DisposeAsync().ConfigureAwait(false);
@@ -293,32 +305,45 @@ public sealed class DeviceSyncService
             if(localServer is not null)await localServer.DisposeAsync().ConfigureAwait(false);
             localServer=null;
             relay=null;host=null;Secrets.Delete();profile=null;invitation=null;pendingRestart=false;
+            backgroundCredentialAccessBlocked = false;
             // Keep the current database selection until restart so loaded drafts cannot switch businesses.
             SetStatus("Disconnected. Close and reopen HisabPro to return to this device's own business. To revoke a shared key, stop hosting and generate a new key.");
         }
         finally {gate.Release();}
     }
     private void SetStatus(string text){Status=text;StateChanged?.Invoke();}
-    private async Task RefreshPairedLicenseAsync(RelayConnection connection)
+    private void SaveProfile(SyncProfile value, bool allowUserInteraction)
+    {
+        var secret = JsonSerializer.Serialize(value);
+        if (allowUserInteraction) Secrets.Write(secret);
+        else Secrets.WriteWithoutUserInteraction(secret);
+    }
+
+    private async Task RefreshPairedLicenseAsync(RelayConnection connection, bool allowUserInteraction)
     {
         if (profile?.IsHost != false || invitation is null) return;
+        PairedLicenseProof proof;
         try
         {
-            var proof = await PairedLicense.FetchAsync(connection, invitation.HostId, verifySharedLicense).ConfigureAwait(false);
-            if (profile.LicenseProof != proof)
-            {
-                profile = profile with { LicenseProof = proof };
-                Secrets.Write(JsonSerializer.Serialize(profile));
-            }
-            StateChanged?.Invoke();
+            proof = await PairedLicense.FetchAsync(connection, invitation.HostId, verifySharedLicense).ConfigureAwait(false);
         }
         catch (InvalidOperationException)
         {
+            var hadProof = profile.LicenseProof is not null;
             profile = profile with { LicenseProof = null };
-            Secrets.Write(JsonSerializer.Serialize(profile));
             StateChanged?.Invoke();
+            // Clear the in-memory proof even when secure storage is unavailable.
+            // Repeated rejected license checks must not repeatedly write Keychain.
+            if (hadProof) SaveProfile(profile, allowUserInteraction);
             throw;
         }
+        if (profile.LicenseProof != proof)
+        {
+            var updated = profile with { LicenseProof = proof };
+            SaveProfile(updated, allowUserInteraction);
+            profile = updated;
+        }
+        StateChanged?.Invoke();
     }
     private async Task ReconnectLoopAsync()
     {
@@ -327,16 +352,21 @@ public sealed class DeviceSyncService
         while (await timer.WaitForNextTickAsync().ConfigureAwait(false))
         {
             ticks++;
-            if (profile is null || pendingRestart) continue;
+            if (profile is null || pendingRestart || backgroundCredentialAccessBlocked) continue;
             try
             {
-                if (relay?.IsConnected != true) await ReconnectAsync().ConfigureAwait(false);
+                if (relay?.IsConnected != true) await ReconnectCoreAsync(allowUserInteraction: false).ConfigureAwait(false);
                 else if (!IsHost && relay.RemotePeer != Guid.Empty && ticks % 6 == 0)
                 {
                     await gate.WaitAsync().ConfigureAwait(false);
-                    try { if (relay is { IsConnected: true }) await RefreshPairedLicenseAsync(relay).ConfigureAwait(false); }
+                    try { if (relay is { IsConnected: true }) await RefreshPairedLicenseAsync(relay, allowUserInteraction: false).ConfigureAwait(false); }
                     finally { gate.Release(); }
                 }
+            }
+            catch (SyncCredentialAccessException exception)
+            {
+                backgroundCredentialAccessBlocked = true;
+                SetStatus(exception.Message);
             }
             catch (Exception exception) when (exception is IOException or InvalidOperationException or System.Net.WebSockets.WebSocketException or OperationCanceledException or FormatException or System.Security.Cryptography.CryptographicException)
             { SetStatus(IsLocalWifi ? "Waiting for the desktop on your local Wi-Fi. HisabPro will reconnect automatically." : "Sync is waiting for internet and the host app. It will reconnect automatically."); }
