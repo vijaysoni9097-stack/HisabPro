@@ -25,7 +25,7 @@ jobs:
       - name: Verify activation and licensing
         run: >-
           dotnet test tests/HisabPro.Core.Tests/HisabPro.Core.Tests.csproj
-          --filter "FullyQualifiedName~Activation|FullyQualifiedName~License"
+          --filter "FullyQualifiedName~Activation|FullyQualifiedName~License|FullyQualifiedName~LocalWifiTests"
           --disable-build-servers -m:1 -p:UseSharedCompilation=false -p:NuGetAudit=false
       - name: Build the self-contained Windows setup
         run: ./scripts/package-windows.ps1 -ActivationManifest ./build/first-test.activation.json
