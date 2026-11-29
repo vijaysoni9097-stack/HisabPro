@@ -1,0 +1,34 @@
+services:
+  activation:
+    build:
+      context: ../..
+      dockerfile: deploy/activation/Dockerfile
+    restart: unless-stopped
+    environment:
+      HISABPRO_ACTIVATION_DATABASE: /data/activation.db
+      HISABPRO_ACTIVATION_CODE_KEY_FILE: /run/secrets/code-key.bin
+      HISABPRO_ACTIVATION_SIGNING_KEY_FILE: /run/secrets/license-private.pem
+      HISABPRO_ACTIVATION_GATEWAY_TOKEN: ${HISABPRO_ACTIVATION_GATEWAY_TOKEN:?Set a random server-only website gateway token}
+      HISABPRO_ACTIVATION_PUBLIC_ORIGIN: https://www.engineersquare.in
+    volumes:
+      - ${HISABPRO_ACTIVATION_DATA_DIR:?Set the persistent data directory}:/data
+      - ${HISABPRO_ACTIVATION_SECRETS_DIR:?Set the secrets directory}:/run/secrets:ro
+    expose:
+      - "8080"
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - activation
+    environment:
+      HISABPRO_ACTIVATION_DOMAIN: ${HISABPRO_ACTIVATION_DOMAIN:?Set the activation domain}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:

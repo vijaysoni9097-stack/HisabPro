@@ -77,6 +77,8 @@ The signed-in app footer shows a red, continuously scrolling **Low stock** ticke
 
 On first launch, the app displays an installation ID. Send it to HisabPro support to receive a signed license file; import the file, then create the owner's username and password. Owner credentials are stored as salted PBKDF2 hashes in the user's application-data directory. There is no shared `admin/admin` login. For owner recovery, support verifies the customer and supplies a signed, single-use recovery file that authorizes the customer to set a new username and password.
 
+Windows installers can require a five-digit code with a one-time internet activation check. The first successful activation binds that code and its signed offline license to one Windows computer; another computer cannot redeem the same code. The new activation service, operator code-issuance command, and Windows packaging script are documented in [Windows activation](docs/windows-activation.md). A production HTTPS activation host and the existing private signing key must be configured, then the customer-specific setup must be built on Windows before distribution.
+
 Use **Log out** below the account name at the bottom of the left sidebar to return to login. Sign-in and recovery fields are cleared, and business navigation is unavailable until you sign back in. Unfinished business forms stay in memory while the app remains open, so the owner can resume them after signing in again; logging out does not save or delete those drafts.
 
 The developer-only license issuer is [`HisabPro.LicenseIssuer`](tools/HisabPro.LicenseIssuer/HisabPro.LicenseIssuer.csproj). For example:

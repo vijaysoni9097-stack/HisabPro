@@ -53,6 +53,32 @@ public sealed class SyncCredentialAccessTests
     }
 
     [Fact]
+    public async Task MacHostPairingRestoresFromAppStorageWithoutKeychainAuthorization()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"hisabpro-host-sync-{Guid.NewGuid():N}");
+        var store = new MacSyncSecretStore(directory);
+        store.Write(await SavedHostAsync());
+        var service = new DeviceSyncService(findDesktopAddress: () => IPAddress.Loopback)
+        {
+            Secrets = new MacSyncSecretStore(directory)
+        };
+        try
+        {
+            await service.RestoreAsync();
+            Assert.True(service.IsPairingReady, service.Status);
+            Assert.True(service.IsHost);
+            Assert.DoesNotContain("Keychain", service.Status);
+            var updated = JsonSerializer.Deserialize<SyncProfile>(store.Read()!)!;
+            Assert.Equal("127.0.0.1", new Uri(PairingInvitation.Parse(updated.Invitation).RelayUrl).Host);
+        }
+        finally
+        {
+            await service.DisconnectAsync();
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task DeniedBackgroundAccessPreservesSavedPairingAndManualReconnectCanAuthorizeIt()
     {
         var saved = await SavedHostAsync();
@@ -65,7 +91,7 @@ public sealed class SyncCredentialAccessTests
             Assert.Equal(saved, secrets.Value);
             Assert.Equal(0, secrets.InteractiveWrites);
             Assert.Equal(1, secrets.SilentWrites);
-            Assert.Contains("Keychain", service.Status);
+            Assert.Contains("sync settings", service.Status);
             Assert.Contains("Reconnect", service.Status);
 
             await service.ReconnectAsync();

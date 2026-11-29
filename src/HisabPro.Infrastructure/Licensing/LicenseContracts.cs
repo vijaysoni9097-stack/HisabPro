@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace HisabPro.Infrastructure.Licensing;
 
 public sealed record LicensePayload(
@@ -7,7 +9,8 @@ public sealed record LicensePayload(
     string InstallationId,
     DateTime IssuedAtUtc,
     DateTime ExpiresAtUtc,
-    string? OwnerUsername = null);
+    string? OwnerUsername = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeviceId = null);
 
 public sealed record SignedLicense(LicensePayload Payload, string Signature);
 

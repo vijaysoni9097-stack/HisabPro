@@ -18,6 +18,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../src/HisabPro.Relay/HisabPro.Relay.csproj" />
+    <ProjectReference Include="../../src/HisabPro.Activation/HisabPro.Activation.csproj" />
     <ProjectReference Include="../../src/HisabPro.Core/HisabPro.Core.csproj" />
     <ProjectReference Include="../../src/HisabPro.Desktop/HisabPro.Desktop.csproj" />
     <ProjectReference Include="../../src/HisabPro.Infrastructure/HisabPro.Infrastructure.csproj" />

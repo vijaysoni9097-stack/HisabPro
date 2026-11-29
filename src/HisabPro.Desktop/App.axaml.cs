@@ -4,6 +4,8 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using HisabPro.Infrastructure.Persistence;
 using HisabPro.Infrastructure.Sync;
+using HisabPro.Infrastructure.Licensing;
+using HisabPro.Desktop.Controls;
 using Microsoft.EntityFrameworkCore;
 
 namespace HisabPro.Desktop;
@@ -31,6 +33,11 @@ public class App : Application
     {
         try
         {
+            if (OperatingSystem.IsWindows() && ActivationOffer.LoadEmbedded() is { } offer && !WindowsActivation.IsActivated)
+            {
+                show(new WindowsActivationView(offer, () => InitializeBusinessAsync(show)));
+                return;
+            }
             await DeviceSyncService.Current.RestoreAsync();
             if (!LocalDatabase.IsPairedClient)
             {
