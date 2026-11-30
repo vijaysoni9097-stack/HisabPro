@@ -51,9 +51,10 @@ public sealed class DeviceSyncService
     }
     public async Task RestoreAsync()
     {
+        // A damaged saved profile must not silently open a different local business.
+        var saved = Secrets.Read();
         try
         {
-            var saved=Secrets.Read();
             if(saved is null)return;
             profile=JsonSerializer.Deserialize<SyncProfile>(saved)??throw new FormatException();
             invitation=PairingInvitation.Parse(profile.Invitation);
@@ -333,7 +334,7 @@ public sealed class DeviceSyncService
             profile = profile with { LicenseProof = null };
             StateChanged?.Invoke();
             // Clear the in-memory proof even when secure storage is unavailable.
-            // Repeated rejected license checks must not repeatedly write Keychain.
+            // Repeated rejected license checks must not repeatedly write secure storage.
             if (hadProof) SaveProfile(profile, allowUserInteraction);
             throw;
         }

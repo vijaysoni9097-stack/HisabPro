@@ -1,0 +1,3 @@
+{$HISABPRO_ACTIVATION_DOMAIN} {
+    reverse_proxy activation:8080
+}

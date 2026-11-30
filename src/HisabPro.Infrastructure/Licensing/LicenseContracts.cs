@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace HisabPro.Infrastructure.Licensing;
 
 public sealed record LicensePayload(
@@ -7,7 +9,9 @@ public sealed record LicensePayload(
     string InstallationId,
     DateTime IssuedAtUtc,
     DateTime ExpiresAtUtc,
-    string? OwnerUsername = null);
+    string? OwnerUsername = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeviceId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ProductId = null);
 
 public sealed record SignedLicense(LicensePayload Payload, string Signature);
 
@@ -30,10 +34,10 @@ public static class LicenseRuntime
     private static volatile RuntimeState current = new(true, null);
 
     public const string ReadOnlyMessage =
-        "This HisabPro license has expired. Import a renewed license file to make business changes.";
+        "This HisabPro licence is expired or revoked. Contact Engineer Square for a renewal.";
 
     public static bool CanWrite =>
-        current is { IsActive: true } state &&
+        !UniversalLicensing.IsRevoked && current is { IsActive: true } state &&
         (state.ExpiresAtUtc is null || DateTime.UtcNow < state.ExpiresAtUtc.Value);
 
     public static void SetLicense(bool isActive, DateTime? expiresAtUtc) =>

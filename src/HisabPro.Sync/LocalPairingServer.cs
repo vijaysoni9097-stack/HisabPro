@@ -14,9 +14,14 @@ namespace HisabPro.Sync;
 // The certificate's private key is stored only in the host's OS-protected sync profile.
 public sealed class LocalPairingServer : IAsyncDisposable
 {
-    private static X509KeyStorageFlags CertificateStorageFlags => OperatingSystem.IsMacOS()
-        ? X509KeyStorageFlags.Exportable
-        : X509KeyStorageFlags.EphemeralKeySet | X509KeyStorageFlags.Exportable;
+    // Schannel cannot use an ephemeral imported private key for server TLS.
+    // UserKeySet keeps its temporary key container scoped to the Windows user;
+    // disposing the certificate releases it. Certificate pinning is unchanged.
+    private static X509KeyStorageFlags CertificateStorageFlags => OperatingSystem.IsWindows()
+        ? X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.Exportable
+        : OperatingSystem.IsMacOS()
+            ? X509KeyStorageFlags.Exportable
+            : X509KeyStorageFlags.EphemeralKeySet | X509KeyStorageFlags.Exportable;
     private readonly TcpListener listener;
     private readonly X509Certificate2 certificate;
     private readonly LocalPairingRoom room = new();

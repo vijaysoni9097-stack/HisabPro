@@ -41,6 +41,21 @@ public partial class LicenseViewModel : ObservableObject
     [ObservableProperty]
     private bool hasValidRecoveryFile;
 
+    [ObservableProperty] private string renewalCode = string.Empty;
+    [RelayCommand]
+    private async Task ApplyRenewalCodeAsync()
+    {
+        try { await UniversalLicensing.ActivateAsync(RenewalCode); RenewalCode=string.Empty; RefreshLicenseStatus(); }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or InvalidOperationException)
+        { LicenseMessage=e.Message; }
+    }
+    [RelayCommand]
+    private async Task CheckOnlineRenewalAsync()
+    {
+        try { await UniversalLicensing.RefreshAsync(); RefreshLicenseStatus(); }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or InvalidOperationException)
+        { LicenseMessage=e.Message; }
+    }
     private string? recoveryId;
 
     public void ClearRecoveryForm()

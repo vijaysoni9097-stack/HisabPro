@@ -4,7 +4,9 @@
   <Project Path="src/HisabPro.UI/HisabPro.UI.csproj" />
   <Project Path="src/HisabPro.Sync/HisabPro.Sync.csproj" />
   <Project Path="src/HisabPro.Relay/HisabPro.Relay.csproj" />
+  <Project Path="src/HisabPro.Activation/HisabPro.Activation.csproj" />
   <Project Path="src/HisabPro.Desktop/HisabPro.Desktop.csproj" />
   <Project Path="tools/HisabPro.LicenseIssuer/HisabPro.LicenseIssuer.csproj" />
+  <Project Path="tools/HisabPro.Activate/HisabPro.Activate.csproj" />
   <Project Path="tests/HisabPro.Core.Tests/HisabPro.Core.Tests.csproj" />
 </Solution>

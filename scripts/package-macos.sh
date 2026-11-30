@@ -33,7 +33,7 @@ mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources"
   --configuration Release \
   --runtime "$runtime_identifier" \
   --disable-build-servers -m:1 -p:UseSharedCompilation=false \
-  --self-contained false \
+  --self-contained true \
   --output "$app_path/Contents/MacOS"
 
 cp "$repo_root/src/HisabPro.Desktop/Assets/hisabpro-app.icns" \

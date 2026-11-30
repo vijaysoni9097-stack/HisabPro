@@ -9,15 +9,15 @@ public static class LicenseService
 {
     private const string PublicKeyPem = """
         -----BEGIN PUBLIC KEY-----
-        MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyFS1Q0yIIG8DQUR5mcA+
-        XmX7LuIKDT5ao1jR3IiGgvQ/JoRuNqSixQ1keyj4fxGpuHtCD1VR/IRxTIMymQeM
-        rr+wKQgJcyNFialuhCnLbaSIvFTZtoeE2MVt0r68QP0K+Tjes4x+GfkSZiXFo5hD
-        UCoJ13UkffRrsbjBVF9RIClFmz4NQZ4F4r3GmfLqQvqT9ADbfhivVlc5/pTO+TnH
-        6X+brkJ57pHp9T+zdQ8zOb007g0L0AaTzJ3MWltPaGasQxdZpyuaV6WN6oyk0jmK
-        HmKLoR2eEwRnhBzvtcK8ZZwwQ9gOb91pvGYJtunkQ0dueIzFOzrgu68tfCus5vYx
-        UvAMg2S7B5913bZqt4aqEHYcQtSlE1aoW4EecWeqUW1pMnJ2puxc+mDjb2hhSeT4
-        74Pk/B+Jm0llXkgyuqVxKI9uavmqWa2y+F0yfqfPxsprLd5fa9vC+VL4EfyKEr5j
-        AVzTBZpM0auaPJzZh8i00bd0KkVJkXtFNLgitqxJYWNpAgMBAAE=
+        MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAumE2k3Mup+5lYP77gJyI
+        H/SpCLOT8F37B1VTmtoIlXr2P86R/cLoh4u76z7qLRBybIwyRJX2r2o0Wtv1TMsK
+        tCWKuZFP90mXuwF6+e5ce3ufqhpTFMVzw8eb+KGVXqcAe2KuB02Xp7O+fWnr3qhv
+        xMu9bP0PVYslMEhQ5hF6m9cMRz708srp4CqfxqDCkbkm9Ky9gj0/rkaRGT4LCVxs
+        nQ8kOjmf++1ths4U3QfILb7V2sTNsOEsEYWGBPE+kPbXLqLoqgYObbfY1X8pGFYc
+        IphKXkCetbNxvFRR1/at2/Q2iStjmt70+nH7qBJK4TZDU1c2NDmtBTIl4I63Pa9V
+        sym8iQ0bA5weiK45t2Z/oEkUW2+IJbBDJEbbX+xSONIFR9qJv798jQg/pHZKhaZS
+        sSBc/iWrvtFl/1RJl5jI5BI7/CG7qsSqaoydv/81ZVY3b/pJQJXzz5uRUm/8OLeB
+        iGZdUktYZKuf1SU+SKyjorb6Gjm6IFdw+npSwYP/fkt3AgMBAAE=
         -----END PUBLIC KEY-----
         """;
 
@@ -27,7 +27,7 @@ public static class LicenseService
         WriteIndented = true
     };
 
-    private static readonly string LicensePath =
+    private static string LicensePath =>
         Path.Combine(LocalDatabase.GetApplicationDataDirectory(), "license.json");
 
     public static string InstallationId
@@ -37,7 +37,9 @@ public static class LicenseService
             var settings = DesktopSettingsStore.Load();
             if (string.IsNullOrWhiteSpace(settings.InstallationId))
             {
-                settings.InstallationId = Guid.NewGuid().ToString("N");
+                settings.InstallationId = OperatingSystem.IsWindows()
+                    ? WindowsDeviceIdentity.GetDeviceId()[..32]
+                    : Guid.NewGuid().ToString("N");
                 DesktopSettingsStore.Save(settings);
             }
             return settings.InstallationId;
@@ -54,9 +56,13 @@ public static class LicenseService
 
         try
         {
-            return Validate(File.ReadAllText(LicensePath), InstallationId);
+            var result = ValidateLocalLicense(File.ReadAllText(LicensePath));
+            UniversalLicensing.CheckRevocation(result.Payload);
+            return UniversalLicensing.IsRevoked && result.IsSignatureValid
+                ? result with { IsExpired = true, DaysRemaining = 0, Message = "This licence has been revoked. Contact Engineer Square. Your business data is preserved." }
+                : result;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException)
         {
             return Invalid($"The local license file could not be read: {exception.Message}");
         }
@@ -67,14 +73,14 @@ public static class LicenseService
         if (!File.Exists(LicensePath)) return null;
         var json = File.ReadAllText(LicensePath, Encoding.UTF8);
         var installationId = InstallationId;
-        var validation = Validate(json, installationId);
+        var validation = ValidateLocalLicense(json);
         return validation.IsSignatureValid && validation.Payload?.Kind == "license"
             ? new PairedLicenseProof(hostId, installationId, json)
             : null;
     }
 
     public static LicenseValidation Validate(string licenseJson, string installationId,
-        DateTime? nowUtc = null, string? verificationKeyPem = null)
+        DateTime? nowUtc = null, string? verificationKeyPem = null, bool allowRevocation = false)
     {
         SignedLicense? signedLicense;
         try
@@ -102,7 +108,8 @@ public static class LicenseService
             payload.IssuedAtUtc.Kind != DateTimeKind.Utc ||
             payload.ExpiresAtUtc <= payload.IssuedAtUtc ||
             string.IsNullOrWhiteSpace(payload.CustomerName) ||
-            payload.Kind is not ("license" or "owner-reset"))
+            (payload.ProductId is not null && payload.ProductId != "hisabpro") ||
+            (payload.Kind is not ("license" or "owner-reset") && !(allowRevocation && payload.Kind == "revocation")))
         {
             return Invalid("The signed license has invalid or incomplete details.");
         }
@@ -112,7 +119,7 @@ public static class LicenseService
         {
             signature = Convert.FromBase64String(signedLicense.Signature);
         }
-        catch (FormatException)
+        catch (Exception exception) when (exception is FormatException or ArgumentNullException)
         {
             return Invalid("The license signature is malformed.");
         }
@@ -137,6 +144,25 @@ public static class LicenseService
         return new LicenseValidation(true, expired, daysRemaining, message, payload);
     }
 
+    public static LicenseValidation ValidateForDevice(string licenseJson, string installationId, string deviceId,
+        DateTime? nowUtc = null, string? verificationKeyPem = null)
+    {
+        var validation = Validate(licenseJson, installationId, nowUtc, verificationKeyPem);
+        return validation.IsSignatureValid && validation.Payload?.DeviceId is { } boundDevice &&
+            !string.Equals(boundDevice, deviceId, StringComparison.Ordinal)
+            ? Invalid("This license was activated on another computer. Contact HisabPro support for a new activation code.")
+            : validation;
+    }
+
+    private static LicenseValidation ValidateLocalLicense(string json)
+    {
+        var validation = Validate(json, InstallationId);
+        if (!validation.IsSignatureValid || validation.Payload?.DeviceId is null) return validation;
+        return OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? ValidateForDevice(json, InstallationId, DesktopDeviceIdentity.GetDeviceId())
+            : Invalid("This licence was issued for a desktop computer.");
+    }
+
     public static LicenseValidation ImportLicenseFile(string sourcePath)
     {
         if (!File.Exists(sourcePath))
@@ -144,8 +170,12 @@ public static class LicenseService
             throw new FileNotFoundException("The selected license file could not be found.", sourcePath);
         }
 
-        var json = File.ReadAllText(sourcePath, Encoding.UTF8);
-        var validation = Validate(json, InstallationId);
+        return ImportLicenseJson(File.ReadAllText(sourcePath, Encoding.UTF8));
+    }
+
+    public static LicenseValidation ImportLicenseJson(string json)
+    {
+        var validation = ValidateLocalLicense(json);
         if (!validation.IsSignatureValid || validation.Payload?.Kind != "license")
         {
             return validation.Payload?.Kind == "owner-reset"
@@ -160,7 +190,8 @@ public static class LicenseService
         var temporaryPath = $"{LicensePath}.{Guid.NewGuid():N}.tmp";
         File.WriteAllText(temporaryPath, json, Encoding.UTF8);
         File.Move(temporaryPath, LicensePath, overwrite: true);
-        return validation;
+        UniversalLicensing.CheckRevocation(validation.Payload);
+        return UniversalLicensing.IsRevoked ? validation with { IsExpired = true, Message = "This licence has been revoked. Request a new renewal." } : validation;
     }
 
     public static LicenseValidation ImportOwnerRecoveryFile(string sourcePath)

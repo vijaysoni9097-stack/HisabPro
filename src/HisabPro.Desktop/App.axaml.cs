@@ -4,6 +4,8 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using HisabPro.Infrastructure.Persistence;
 using HisabPro.Infrastructure.Sync;
+using HisabPro.Infrastructure.Licensing;
+using HisabPro.Desktop.Controls;
 using Microsoft.EntityFrameworkCore;
 
 namespace HisabPro.Desktop;
@@ -27,10 +29,35 @@ public class App : Application
         }
         base.OnFrameworkInitializationCompleted();
     }
+    private static bool refreshStarted;
+    private static void StartLicenceRefresh()
+    {
+        if (refreshStarted) return;
+        refreshStarted=true;
+        _ = Task.Run(async () => {
+            using var timer=new PeriodicTimer(TimeSpan.FromMinutes(15));
+            while (await timer.WaitForNextTickAsync()) await UniversalLicensing.RefreshWhenAvailableAsync();
+        });
+    }
     private static async Task InitializeBusinessAsync(Action<Control> show)
     {
         try
         {
+            if (OperatingSystem.IsWindows() && ActivationOffer.LoadEmbedded() is { } offer && !WindowsActivation.IsActivated)
+            {
+                show(new WindowsActivationView(offer, () => InitializeBusinessAsync(show)));
+                return;
+            }
+            if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())
+            {
+                await UniversalLicensing.RefreshWhenAvailableAsync();
+                if (!UniversalLicensing.IsRegistered || !WindowsActivation.IsActivated || UniversalLicensing.IsRevoked)
+                {
+                    show(new InstallationActivationView(() => InitializeBusinessAsync(show)));
+                    return;
+                }
+                StartLicenceRefresh();
+            }
             await DeviceSyncService.Current.RestoreAsync();
             if (!LocalDatabase.IsPairedClient)
             {

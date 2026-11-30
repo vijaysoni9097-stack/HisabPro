@@ -1,0 +1,12 @@
+.git
+artifacts
+**/bin
+**/obj
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.pem
+**/*.key
+**/code-key.bin
+.aws
+.azure

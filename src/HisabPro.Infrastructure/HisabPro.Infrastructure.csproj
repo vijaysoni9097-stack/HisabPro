@@ -5,6 +5,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="HisabPro.Core.Tests" />
+    <EmbeddedResource Include="$(HisabProActivationManifest)" LogicalName="HisabPro.activation.json"
+                      Condition="'$(HisabProActivationManifest)' != ''" />
     <ProjectReference Include="../HisabPro.Core/HisabPro.Core.csproj" />
     <ProjectReference Include="../HisabPro.Sync/HisabPro.Sync.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
