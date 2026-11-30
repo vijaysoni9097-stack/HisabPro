@@ -45,7 +45,7 @@ public sealed class DesktopSyncSecretStore : ISyncSecretStore
     [DllImport("crypt32.dll", SetLastError=true)] [return:MarshalAs(UnmanagedType.Bool)]
     private static extern bool CryptUnprotectData(ref Blob input, IntPtr description, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, out Blob output);
     [DllImport("kernel32.dll")] private static extern IntPtr LocalFree(IntPtr pointer);
-    private static byte[] WindowsProtect(byte[] bytes, bool protect)
+    internal static byte[] WindowsProtect(byte[] bytes, bool protect)
     {
         var input = new Blob { Size=bytes.Length, Data=Marshal.AllocHGlobal(bytes.Length) };
         try

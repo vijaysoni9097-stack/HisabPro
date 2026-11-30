@@ -26,7 +26,12 @@
                   IsVisible="{Binding CanImportLocalLicense}"
                   Background="#0F766E" Foreground="White" Padding="12,9"
                   HorizontalAlignment="Left" />
-          <TextBlock Text="The app verifies licenses offline. Renewals and transfers require a newly issued signed file. The customer should retain the original installation ID."
+          <StackPanel IsVisible="{Binding CanImportLocalLicense}" Spacing="10">
+            <TextBox Text="{Binding RenewalCode}" MaxLength="5" Watermark="Five-digit renewal code" />
+            <Button Content="Apply renewal code" Command="{Binding ApplyRenewalCodeCommand}" />
+            <Button Content="Check online renewal" Command="{Binding CheckOnlineRenewalCommand}" />
+          </StackPanel>
+          <TextBlock Text="Renew with a five-digit code, import a signed licence file, or check online. Files work only on the computer they were issued for. Revocation is checked at startup and every 15 minutes while online."
                      FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
         </StackPanel>
       </Border>

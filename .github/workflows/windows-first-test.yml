@@ -1,4 +1,4 @@
-name: Build first Windows test installer
+name: Build universal Windows installer
 
 on:
   push:
@@ -28,14 +28,11 @@ jobs:
           --filter "FullyQualifiedName~Activation|FullyQualifiedName~License|FullyQualifiedName~LocalWifiTests"
           --disable-build-servers -m:1 -p:UseSharedCompilation=false -p:NuGetAudit=false
       - name: Build the self-contained Windows setup
-        run: ./scripts/package-windows.ps1 -ActivationManifest ./build/first-test.activation.json
-      - name: Check Windows helper and record installer checksum
+        run: ./scripts/package-windows.ps1
+      - name: Record installer checksum
         run: |
-          $manifest = Get-Content ./build/first-test.activation.json -Raw | ConvertFrom-Json
-          $output = Join-Path $PWD "artifacts/windows/$($manifest.activationId)"
-          & "$output/activation-helper/HisabPro.Activate.exe" --check
-          if ($LASTEXITCODE -ne 1) { throw "Expected a fresh, unactivated Windows runner." }
-          $exe = Get-Item "$output/HisabPro-Setup-$($manifest.activationId).exe"
+          $output = Join-Path $PWD "artifacts/windows/universal"
+          $exe = Get-Item "$output/HisabPro-Setup-x64.exe"
           $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText("$($exe.FullName).sha256", "$hash  $($exe.Name)`n")
           Write-Output "Installer built: $($exe.Name) ($($exe.Length) bytes)"
@@ -43,7 +40,7 @@ jobs:
           exit 0
       - uses: actions/upload-artifact@v7
         with:
-          name: HisabPro-Windows-x64-first-test
+          name: HisabPro-Windows-x64-universal
           path: |
             artifacts/windows/*/HisabPro-Setup-*.exe
             artifacts/windows/*/HisabPro-Setup-*.exe.sha256

@@ -1,10 +1,21 @@
 param(
-    [Parameter(Mandatory = $true)][string]$ActivationManifest,
+    [string]$ActivationManifest,
     [string]$InnoCompiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 )
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows -and $PSVersionTable.PSVersion.Major -ge 6) { throw 'Run this script on Windows.' }
 $repo = Split-Path -Parent $PSScriptRoot
+if (-not $ActivationManifest) {
+    if (-not (Test-Path -LiteralPath $InnoCompiler)) { throw 'Install Inno Setup 6.' }
+    $output = Join-Path $repo 'artifacts/windows/universal'
+    $desktop = Join-Path $output 'desktop'
+    & dotnet publish (Join-Path $repo 'src/HisabPro.Desktop/HisabPro.Desktop.csproj') -c Release -r win-x64 --self-contained true --disable-build-servers -m:1 '-p:UseSharedCompilation=false' -o $desktop
+    if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
+    & $InnoCompiler "/DPublishDir=$desktop" "/DSetupOutputDir=$output" (Join-Path $repo 'installer/windows/HisabProUniversal.iss')
+    if ($LASTEXITCODE -ne 0) { throw 'Windows setup compilation failed.' }
+    Write-Output "Universal installer: $output/HisabPro-Setup-x64.exe"
+    exit 0
+}
 $manifestPath = (Resolve-Path -LiteralPath $ActivationManifest).Path
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $activationId = [string]$manifest.activationId

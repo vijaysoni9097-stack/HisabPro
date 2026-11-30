@@ -56,7 +56,11 @@ public static class LicenseService
 
         try
         {
-            return ValidateLocalLicense(File.ReadAllText(LicensePath));
+            var result = ValidateLocalLicense(File.ReadAllText(LicensePath));
+            UniversalLicensing.CheckRevocation(result.Payload);
+            return UniversalLicensing.IsRevoked && result.IsSignatureValid
+                ? result with { IsExpired = true, DaysRemaining = 0, Message = "This licence has been revoked. Contact Engineer Square. Your business data is preserved." }
+                : result;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException)
         {
@@ -76,7 +80,7 @@ public static class LicenseService
     }
 
     public static LicenseValidation Validate(string licenseJson, string installationId,
-        DateTime? nowUtc = null, string? verificationKeyPem = null)
+        DateTime? nowUtc = null, string? verificationKeyPem = null, bool allowRevocation = false)
     {
         SignedLicense? signedLicense;
         try
@@ -104,7 +108,8 @@ public static class LicenseService
             payload.IssuedAtUtc.Kind != DateTimeKind.Utc ||
             payload.ExpiresAtUtc <= payload.IssuedAtUtc ||
             string.IsNullOrWhiteSpace(payload.CustomerName) ||
-            payload.Kind is not ("license" or "owner-reset"))
+            (payload.ProductId is not null && payload.ProductId != "hisabpro") ||
+            (payload.Kind is not ("license" or "owner-reset") && !(allowRevocation && payload.Kind == "revocation")))
         {
             return Invalid("The signed license has invalid or incomplete details.");
         }
@@ -153,9 +158,9 @@ public static class LicenseService
     {
         var validation = Validate(json, InstallationId);
         if (!validation.IsSignatureValid || validation.Payload?.DeviceId is null) return validation;
-        return OperatingSystem.IsWindows()
-            ? ValidateForDevice(json, InstallationId, WindowsDeviceIdentity.GetDeviceId())
-            : Invalid("This license was activated for a Windows computer.");
+        return OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? ValidateForDevice(json, InstallationId, DesktopDeviceIdentity.GetDeviceId())
+            : Invalid("This licence was issued for a desktop computer.");
     }
 
     public static LicenseValidation ImportLicenseFile(string sourcePath)
@@ -185,7 +190,8 @@ public static class LicenseService
         var temporaryPath = $"{LicensePath}.{Guid.NewGuid():N}.tmp";
         File.WriteAllText(temporaryPath, json, Encoding.UTF8);
         File.Move(temporaryPath, LicensePath, overwrite: true);
-        return validation;
+        UniversalLicensing.CheckRevocation(validation.Payload);
+        return UniversalLicensing.IsRevoked ? validation with { IsExpired = true, Message = "This licence has been revoked. Request a new renewal." } : validation;
     }
 
     public static LicenseValidation ImportOwnerRecoveryFile(string sourcePath)
