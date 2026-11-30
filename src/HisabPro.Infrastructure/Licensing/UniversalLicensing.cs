@@ -69,7 +69,7 @@ public static class UniversalLicensing
             body["customerName"]=customer.Trim(); body["email"]=email.Trim();body["phone"]=phone.Trim();body["businessName"]=business.Trim();
             body["platform"]=OperatingSystem.IsWindows()?"windows":"macos";body["machineName"]=Environment.MachineName;
             body["osVersion"]=RuntimeInformation.OSDescription;body["architecture"]=RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
-            body["appVersion"]=typeof(UniversalLicensing).Assembly.GetName().Version?.ToString()??"1.0.3";
+            body["appVersion"]=System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)??"1.0.3";
             body["installedAt"]=credential.InstalledAt;body["consent"]=true;
             var result=await SendAsync("register",body);
             SaveCredential(credential with { Registered=true,Reference=result.Id });
