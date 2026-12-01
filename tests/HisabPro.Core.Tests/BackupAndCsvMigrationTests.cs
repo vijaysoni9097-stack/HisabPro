@@ -31,7 +31,7 @@ public sealed class BackupAndCsvMigrationTests
         {
             var sourcePath = Path.Combine(temporaryDirectory, "working.db");
             var backupDirectory = Path.Combine(temporaryDirectory, "backups");
-            await using (var connection = new SqliteConnection($"Data Source={sourcePath}"))
+            await using (var connection = new SqliteConnection($"Data Source={sourcePath};Pooling=False"))
             {
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
@@ -44,7 +44,7 @@ public sealed class BackupAndCsvMigrationTests
 
             Assert.NotEqual(Path.GetFullPath(sourcePath), Path.GetFullPath(backupPath));
             await using var backupConnection = new SqliteConnection(
-                new SqliteConnectionStringBuilder { DataSource = backupPath, Mode = SqliteOpenMode.ReadOnly }.ToString());
+                new SqliteConnectionStringBuilder { DataSource = backupPath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
             await backupConnection.OpenAsync();
             await using var verify = backupConnection.CreateCommand();
             verify.CommandText = "SELECT Value FROM Sample;";
@@ -187,7 +187,7 @@ public sealed class BackupAndCsvMigrationTests
 
             var databasePath = Path.Combine(temporaryDirectory, "test.db");
             var options = new DbContextOptionsBuilder<HisabProDbContext>()
-                .UseSqlite($"Data Source={databasePath}")
+                .UseSqlite($"Data Source={databasePath};Pooling=False")
                 .Options;
             await using (var setup = new HisabProDbContext(options))
             {
@@ -243,7 +243,7 @@ public sealed class BackupAndCsvMigrationTests
                 "PUR-1,W-1,Widget,ea,1,5,5\n");
 
             var options = new DbContextOptionsBuilder<HisabProDbContext>()
-                .UseSqlite($"Data Source={Path.Combine(temporaryDirectory, "test.db")}")
+                .UseSqlite($"Data Source={Path.Combine(temporaryDirectory, "test.db")};Pooling=False")
                 .Options;
             await using (var setup = new HisabProDbContext(options))
             {
@@ -295,7 +295,7 @@ public sealed class BackupAndCsvMigrationTests
                 "HP-1,UNKNOWN,Widget,ea,1,1,1\n");
 
             var options = new DbContextOptionsBuilder<HisabProDbContext>()
-                .UseSqlite($"Data Source={Path.Combine(temporaryDirectory, "test.db")}")
+                .UseSqlite($"Data Source={Path.Combine(temporaryDirectory, "test.db")};Pooling=False")
                 .Options;
             await using (var setup = new HisabProDbContext(options))
             {
