@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HisabPro.Core.Tests" />
+    <EmbeddedResource Include="../../docs/ROOM_AI_MODEL_LICENSE.txt" LogicalName="HisabPro.RoomAI.LICENSE.txt" />
     <EmbeddedResource Include="$(HisabProActivationManifest)" LogicalName="HisabPro.activation.json"
                       Condition="'$(HisabProActivationManifest)' != ''" />
     <ProjectReference Include="../HisabPro.Core/HisabPro.Core.csproj" />

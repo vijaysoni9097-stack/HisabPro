@@ -139,6 +139,8 @@
                          FontSize="15" LineHeight="24" Foreground="#526579" TextWrapping="Wrap" />
               <TextBlock Text="{Binding SelectedProduct.Attributes}" IsVisible="{Binding SelectedProduct.HasAttributes}"
                          FontSize="14" LineHeight="22" Foreground="#526579" TextWrapping="Wrap" />
+              <Button Content="Try in customer's room" Click="OpenRoomVisualizer" Classes="primary"
+                      IsVisible="{Binding SupportsRoomVisualizer}" HorizontalAlignment="Left" />
             </StackPanel>
           </Grid>
         </ScrollViewer>

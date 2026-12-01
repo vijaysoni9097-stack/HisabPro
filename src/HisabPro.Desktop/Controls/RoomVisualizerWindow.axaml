@@ -1,0 +1,87 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:HisabPro.Desktop.ViewModels" xmlns:controls="using:HisabPro.Desktop.Controls"
+        x:Class="HisabPro.Desktop.Controls.RoomVisualizerWindow" x:DataType="vm:RoomVisualizerViewModel"
+        Title="HisabPro · Room visualizer" Width="1160" Height="800" MinWidth="850" MinHeight="620"
+        WindowStartupLocation="CenterOwner" Background="#F5F7FA" RequestedThemeVariant="Light">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20" RowSpacing="14">
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Try it in your room" FontSize="25" FontWeight="SemiBold" Foreground="#173C35" />
+        <TextBlock Text="Your customer's space. Your actual products." Foreground="#64748B" />
+      </StackPanel>
+      <Button Grid.Column="1" Content="Close" Click="CloseWindow" VerticalAlignment="Center" />
+    </Grid>
+    <Grid Grid.Row="1" ColumnDefinitions="*,300" ColumnSpacing="18">
+      <Grid RowDefinitions="*,Auto,Auto" RowSpacing="10">
+        <Border Background="#E6ECE9" CornerRadius="10" ClipToBounds="True">
+          <Grid>
+            <controls:RoomCanvas Name="Canvas" />
+            <StackPanel IsVisible="{Binding !HasRoom}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="330" Spacing="12" Margin="20">
+              <TextBlock Text="Start with a room photo" FontSize="23" FontWeight="SemiBold" TextAlignment="Center" Foreground="#173C35" />
+              <TextBlock Text="Choose a clear, well-lit view of the floor or wall you want to preview." TextWrapping="Wrap" TextAlignment="Center" Foreground="#526579" />
+              <Button Content="Import room photo" Click="ImportRoom" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <ComboBox ItemsSource="{Binding EditModes}" SelectedItem="{Binding EditMode}" IsEnabled="{Binding HasSurface}" AutomationProperties.Name="Edit surface" />
+          <ToggleSwitch Grid.Column="1" Content="Before" IsChecked="{Binding ShowBefore}" IsEnabled="{Binding HasRoom}" />
+        </Grid>
+        <StackPanel Grid.Row="2" Spacing="6">
+          <CheckBox Content="Keep AI object mask (protect furniture)" IsChecked="{Binding KeepAiMask}" IsVisible="{Binding HasSurface}" FontSize="12" />
+          <TextBlock Text="{Binding GeometryHint}" TextWrapping="Wrap" FontSize="12" Foreground="#526579" />
+          <WrapPanel IsVisible="{Binding HasSurface}">
+            <Button Content="Reset AI edges" Command="{Binding ResetEdgesCommand}" Margin="0,0,8,0" />
+            <Button Content="Undo last protection" Command="{Binding UndoProtectionCommand}" />
+          </WrapPanel>
+        </StackPanel>
+      </Grid>
+      <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="12" Margin="0,0,8,0">
+          <TextBlock Text="1. ROOM &amp; SURFACE" FontWeight="SemiBold" FontSize="12" Foreground="#0F766E" />
+          <Button Content="Import room photo…" Click="ImportRoom" IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch" />
+          <TextBlock Text="Surface to detect" FontSize="12" />
+          <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="Surface to detect" />
+          <CheckBox IsChecked="{Binding HasConsent}" IsEnabled="{Binding !IsBusy}">
+            <TextBlock Text="Enable free on-device AI. First use downloads a 238 MB model; room photos stay on this computer." TextWrapping="Wrap" FontSize="12" />
+          </CheckBox>
+          <Button Content="Detect with free AI" Command="{Binding DetectCommand}" IsEnabled="{Binding CanDetect}" Classes="primary" HorizontalAlignment="Stretch" />
+          <Button Content="Cancel detection" Command="{Binding CancelDetectionCommand}" IsVisible="{Binding IsBusy}" />
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" />
+          <TextBlock Text="No account, API key, card or usage fee. Internet is needed only for the first model download. Detection and product changes run locally." FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+          <Border Height="1" Background="#DDE6E2" Margin="0,4" />
+          <TextBlock Text="2. PRODUCT &amp; FINISH" FontWeight="SemiBold" FontSize="12" Foreground="#0F766E" />
+          <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" AutomationProperties.Name="Preview product">
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GalleryProduct"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="{Binding SelectedProduct.Sku}" FontSize="11" Foreground="#64748B" />
+          <ComboBox ItemsSource="{Binding Materials}" SelectedItem="{Binding Material}" AutomationProperties.Name="Material type" />
+          <StackPanel IsVisible="{Binding !IsPaint}" Spacing="9">
+            <Button Content="Import flat tile swatch…" Click="ImportSwatch" HorizontalAlignment="Stretch" />
+            <TextBlock Text="{Binding SwatchMessage}" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+            <TextBlock Text="Tile columns across surface" FontSize="12" />
+            <Slider Minimum="1" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Columns}" AutomationProperties.Name="Tile columns" />
+            <TextBlock Text="Tile rows along surface" FontSize="12" />
+            <Slider Minimum="1" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Rows}" AutomationProperties.Name="Tile rows" />
+            <TextBlock Text="Grout width" FontSize="12" />
+            <Slider Minimum="0" Maximum="0.05" Value="{Binding Grout}" AutomationProperties.Name="Grout width" />
+            <CheckBox Content="Rotate swatch 90°" IsChecked="{Binding Rotate}" />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding IsPaint}" Spacing="6">
+            <TextBlock Text="Paint colour (hex)" FontSize="12" />
+            <TextBox Text="{Binding PaintHex, UpdateSourceTrigger=PropertyChanged}" Watermark="#D9CDB9" MaxLength="7" AutomationProperties.Name="Paint colour" />
+            <TextBlock Text="Starts with the product photo's centre colour. Enter the manufacturer's colour for a closer match." FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Spacing="5">
+        <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="12" Foreground="#526579" />
+        <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" FontSize="12" Foreground="#B42318" />
+        <TextBlock Text="Concept preview. Colour, scale and AI edges are approximate; confirm with physical samples and measurements." TextWrapping="Wrap" FontSize="11" Foreground="#64748B" />
+      </StackPanel>
+      <Button Grid.Column="1" Content="Export preview…" Click="ExportPreview" IsEnabled="{Binding CanExport}" VerticalAlignment="Center" Classes="primary" />
+    </Grid>
+  </Grid>
+</Window>

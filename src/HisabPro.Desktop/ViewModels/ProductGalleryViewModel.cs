@@ -58,6 +58,17 @@ public partial class ProductGalleryViewModel : ObservableObject
     public bool IsEmpty => !IsBusy && !HasProducts;
     public bool HasError => ErrorMessage.Length > 0;
     public bool HasSelection => SelectedProduct is not null;
+    public bool SupportsRoomVisualizer => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+    public IReadOnlyList<GalleryProduct> VisualizerProducts => products;
+    public async Task<byte[]?> GetVisualizerProductImageAsync(GalleryProduct product)
+    {
+        if (product.ImageData is { } image) return image;
+        return await Task.Run(async () =>
+        {
+            await using var database = createDatabase();
+            return await database.ProductImages.AsNoTracking().Where(p => p.ProductId == product.Id).Select(p => p.Data).SingleOrDefaultAsync();
+        });
+    }
     public bool HasMultiplePages => filtered.Count > PageSize;
     public bool CanPreviousPage => pageIndex > 0;
     public bool CanNextPage => (pageIndex + 1) * PageSize < filtered.Count;

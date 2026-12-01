@@ -23,6 +23,8 @@ The full product scope and delivery pipeline are documented in [`.azure/project-
 
 The cross-platform application includes product and stock management, sales and GST invoicing, purchases, inline customer entry, a supplier directory, business settings, accounts and reports, a live business overview, local database backup/restore, CSV migration, and offline signed-license activation.
 
+The desktop product gallery includes **Try in customer's room** for tile/flooring and paint previews: import a room photo, detect a floor or wall with free on-device AI, apply catalog materials, correct edges, compare before/after, and export a PNG. The first use downloads a verified 238 MB model; later detection works offline, without an API key or card. See [Room visualizer setup and usage](docs/ROOM_VISUALIZER.md).
+
 ## Build and run
 
 Install the .NET 10 SDK, then run:

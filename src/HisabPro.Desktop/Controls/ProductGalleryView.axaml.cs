@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using HisabPro.Desktop.ViewModels;
 
@@ -10,6 +11,7 @@ namespace HisabPro.Desktop.Controls;
 public sealed partial class ProductGalleryView : UserControl
 {
     private ProductGalleryViewModel? model;
+    private bool visualizerOpen;
     public ProductGalleryView()
     {
         InitializeComponent();
@@ -36,6 +38,17 @@ public sealed partial class ProductGalleryView : UserControl
             if (args.Key == Key.Left) { model.PreviousProductCommand.Execute(null); args.Handled = true; }
             if (args.Key == Key.Right) { model.NextProductCommand.Execute(null); args.Handled = true; }
         };
+    }
+    private async void OpenRoomVisualizer(object? sender, RoutedEventArgs args)
+    {
+        if (visualizerOpen || model?.SelectedProduct is not { } selected || TopLevel.GetTopLevel(this) is not Window owner) return;
+        visualizerOpen = true;
+        try
+        {
+            var visualizer = new RoomVisualizerViewModel(model.VisualizerProducts, selected, model.GetVisualizerProductImageAsync);
+            await new RoomVisualizerWindow(visualizer).ShowDialog(owner);
+        }
+        finally { visualizerOpen = false; }
     }
     private void BindModel()
     {

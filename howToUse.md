@@ -104,6 +104,8 @@ Calendar icons open date selection. On pages with separate forms and lists, each
 
 Gallery does not change stock or create a bill. Prices are per unit; confirm final taxes and totals in **Sales & billing**. Showcase presents the catalog on this device; it does not create a public link or restrict access with a separate customer account.
 
+On Windows and macOS, open a product and select **Try in customer's room** to import a room photo, detect a floor or wall with free on-device AI, and preview tiles, flooring or paint. You can switch products, correct edges, protect furniture, compare the original, and export a PNG. The first use downloads a 238 MB model; later detections work offline. No API account, card or paid AI service is required. Follow the [room visualizer setup and showroom guide](docs/ROOM_VISUALIZER.md); confirm colours and dimensions with physical samples before purchase.
+
 ## Step 5: Save your business details
 
 1. Open **Business settings**.
