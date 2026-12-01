@@ -9,6 +9,13 @@ namespace HisabPro.Core.Tests;
 public class LocalRoomAiTests
 {
     [Fact]
+    public void NativeCpuAiRuntimeLoadsWithoutDownloadingAModel()
+    {
+        var environment = Microsoft.ML.OnnxRuntime.OrtEnv.Instance();
+        environment.DisableTelemetryEvents();
+        Assert.Contains("CPUExecutionProvider", environment.GetAvailableProviders());
+    }
+    [Fact]
     public void SegmentationSeparatesFloorWallAndFurnitureAndRendererRespectsPixelMask()
     {
         const int edge = 16, plane = edge * edge;

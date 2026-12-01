@@ -78,5 +78,5 @@ Only the public model file is downloaded. The model host/CDN can see normal down
 
 - Desktop: `dotnet test tests/HisabPro.Core.Tests/HisabPro.Core.Tests.csproj --filter 'FullyQualifiedName~LocalRoomAiTests|FullyQualifiedName~RoomVisualizerTests'`.
 - macOS packaging: `bash scripts/package-macos.sh --no-launch`.
-- Windows packaging: run `scripts/package-windows.ps1` on Windows with the existing Inno Setup prerequisites. The desktop runtime package includes Windows x64 native inference support; the Windows installer still needs testing on Windows.
+- Standard releases: run `node scripts/build-release.mjs` after committing and pushing the source. It builds and verifies Windows x64 and Mac arm64 on native runners, collects the complete pair and cleans old generated files. See `docs/DESKTOP_RELEASES.md`. The native packaging scripts remain available for platform-specific debugging.
 - Actual local inference was checked on a public room photograph on macOS: floor and wall were both detected and rendered, with zero changes outside their AI pixel masks. The photo and generated previews are temporary test assets and are not bundled with HisabPro. This single-photo check does not establish accuracy for every room.

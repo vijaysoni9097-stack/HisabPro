@@ -27,6 +27,8 @@ The desktop product gallery includes **Try in customer's room** for tile/floorin
 
 ## Build and run
 
+For distributable builds, use [Windows and Mac releases](docs/DESKTOP_RELEASES.md): `node scripts/build-release.mjs` builds both native platforms from the same pushed commit, verifies the pair, retains it in `artifacts/releases/latest/`, and cleans older generated files only after success.
+
 Install the .NET 10 SDK, then run:
 
 ```sh

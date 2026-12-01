@@ -62,7 +62,7 @@ def atomic_directory(staged, destination):
 
 def record(platform, runtime, file, directory, root=ROOT):
     file, directory = Path(file), Path(directory)
-    if platform not in PLATFORMS or runtime != PLATFORMS[platform]:
+    if platform not in PLATFORMS or (runtime != PLATFORMS[platform] and not (platform == "macos" and runtime == "osx-x64")):
         raise ValueError("Release packages must be Windows x64 or Mac arm64.")
     commit, dirty = source(root)
     item = {"platform": platform, "runtime": runtime, "version": version(root), "sourceCommit": commit,
@@ -79,7 +79,7 @@ def check_package(item, directory):
     name = item.get("file", "")
     if not NAME.fullmatch(name):
         raise ValueError("Package filename must be a plain basename.")
-    if item.get("runtime") != PLATFORMS.get(item.get("platform")):
+    if item.get("runtime") != PLATFORMS.get(item.get("platform")) and not (item.get("platform") == "macos" and item.get("runtime") == "osx-x64"):
         raise ValueError("Unsupported platform/runtime combination.")
     file = Path(directory) / name
     if file.is_symlink() or not file.is_file() or file.stat().st_size != item.get("bytes") or sha256(file) != item.get("sha256"):
@@ -178,17 +178,21 @@ def cleanup(root=ROOT, apply=False):
             if any(part in ("bin", "obj") for part in project.relative_to(root).parts): continue
             candidates += [project.parent / "bin", project.parent / "obj"]
     running = []
-    if sys.platform != "win32":
+    if sys.platform == "win32":
+        result = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-Process | ForEach-Object { try { $_.Path } catch {} }"], capture_output=True, text=True)
+        if result.returncode: raise ValueError("Cannot check running apps; cleanup was left unapplied.")
+        running = [line.strip() for line in result.stdout.splitlines()]
+    else:
         result = subprocess.run(["ps", "-axo", "comm="], capture_output=True, text=True)
         if result.returncode: raise ValueError("Cannot check running apps; cleanup was left unapplied.")
-        running = result.stdout.splitlines()
+        running = [line.strip() for line in result.stdout.splitlines()]
     protected = {".db", ".sqlite", ".sqlite3", ".pem", ".key", ".pfx", ".p12", ".keystore"}
     removed, skipped, total = [], [], 0
     for directory in sorted(set(candidates)):
         if not directory.exists(): continue
         if directory.is_symlink() or root.resolve() not in directory.resolve().parents:
             skipped.append(str(directory)); continue
-        if any(command.startswith(str(directory) + os.sep) for command in running):
+        if any(command.casefold().startswith((str(directory) + os.sep).casefold()) for command in running):
             skipped.append(str(directory) + " (running app)"); continue
         files = list(directory.rglob("*"))
         if any(p.is_symlink() or p.suffix.lower() in protected or re.search(r"(private[-_]?key|activation[-_]?ledger|credentials|secrets)\.(json|txt)$", p.name, re.I) for p in files):
