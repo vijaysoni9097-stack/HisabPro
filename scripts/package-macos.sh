@@ -9,7 +9,10 @@ case "${1:-}" in
 esac
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-app_path="$repo_root/artifacts/macos/HisabPro.app"
+mkdir -p "$repo_root/artifacts/.staging"
+stage_path="$(mktemp -d "$repo_root/artifacts/.staging/macos.XXXXXX")"
+trap 'rm -rf "$stage_path"' EXIT
+app_path="$stage_path/HisabPro.app"
 runtime_identifier="osx-arm64"
 
 if [[ "$(uname -m)" == "x86_64" ]]; then
@@ -40,9 +43,17 @@ cp "$repo_root/src/HisabPro.Desktop/Assets/hisabpro-app.icns" \
   "$app_path/Contents/Resources/HisabPro.icns"
 cp "$repo_root/src/HisabPro.Desktop/Platform/macOS/Info.plist" \
   "$app_path/Contents/Info.plist"
+app_version="$(python3 "$repo_root/scripts/desktop_release.py" version)"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $app_version" "$app_path/Contents/Info.plist"
 chmod +x "$app_path/Contents/MacOS/HisabPro.Desktop"
 codesign --force --deep --sign - "$app_path"
 codesign --verify --deep --strict "$app_path"
+archive_path="$stage_path/HisabPro-$app_version-mac-${runtime_identifier#osx-}.zip"
+ditto -c -k --sequesterRsrc --keepParent "$app_path" "$archive_path"
+python3 "$repo_root/scripts/desktop_release.py" record --platform macos --runtime "$runtime_identifier" \
+  --file "$archive_path" --directory "$stage_path"
+python3 "$repo_root/scripts/desktop_release.py" promote --staged "$stage_path" --destination "$repo_root/artifacts/macos"
+app_path="$repo_root/artifacts/macos/HisabPro.app"
 
 echo "Packaged $app_path"
 if [[ "$launch_app" == true ]]; then

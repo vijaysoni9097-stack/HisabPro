@@ -1,7 +1,10 @@
+#ifndef AppVersion
+  #error AppVersion must be supplied by package-windows.ps1
+#endif
 [Setup]
 AppId={{99D932E2-D23E-48B9-83D0-BA8F3819EB71}
 AppName=HisabPro
-AppVersion=1.0.3
+AppVersion={#AppVersion}
 AppPublisher=EngineerSquare
 DefaultDirName={localappdata}\Programs\HisabPro
 DefaultGroupName=HisabPro

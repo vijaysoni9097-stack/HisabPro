@@ -7,13 +7,26 @@ if (-not $IsWindows -and $PSVersionTable.PSVersion.Major -ge 6) { throw 'Run thi
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not $ActivationManifest) {
     if (-not (Test-Path -LiteralPath $InnoCompiler)) { throw 'Install Inno Setup 6.' }
-    $output = Join-Path $repo 'artifacts/windows/universal'
+    $stageRoot = Join-Path $repo 'artifacts/.staging'
+    New-Item -ItemType Directory -Force $stageRoot | Out-Null
+    $output = Join-Path $stageRoot ('windows-' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory $output | Out-Null
     $desktop = Join-Path $output 'desktop'
+    try {
+    $version = (& python (Join-Path $repo 'scripts/desktop_release.py') version).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read the app version.' }
     & dotnet publish (Join-Path $repo 'src/HisabPro.Desktop/HisabPro.Desktop.csproj') -c Release -r win-x64 --self-contained true --disable-build-servers -m:1 '-p:UseSharedCompilation=false' -o $desktop
     if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
-    & $InnoCompiler "/DPublishDir=$desktop" "/DSetupOutputDir=$output" (Join-Path $repo 'installer/windows/HisabProUniversal.iss')
+    & $InnoCompiler "/DPublishDir=$desktop" "/DSetupOutputDir=$output" "/DAppVersion=$version" (Join-Path $repo 'installer/windows/HisabProUniversal.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Windows setup compilation failed.' }
-    Write-Output "Universal installer: $output/HisabPro-Setup-x64.exe"
+    & python (Join-Path $repo 'scripts/desktop_release.py') record --platform windows --runtime win-x64 --file (Join-Path $output 'HisabPro-Setup-x64.exe') --directory $output
+    if ($LASTEXITCODE -ne 0) { throw 'Windows package validation failed.' }
+    & python (Join-Path $repo 'scripts/desktop_release.py') promote --staged $output --destination (Join-Path $repo 'artifacts/windows/universal')
+    if ($LASTEXITCODE -ne 0) { throw 'Windows package promotion failed.' }
+    Write-Output "Universal installer: $repo/artifacts/windows/universal/HisabPro-Setup-x64.exe"
+    } finally {
+        if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Recurse -Force }
+    }
     exit 0
 }
 $manifestPath = (Resolve-Path -LiteralPath $ActivationManifest).Path
