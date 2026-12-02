@@ -24,8 +24,11 @@ public static class LicenseService
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true
+        WriteIndented = true,
+        // Signed bytes must not depend on the OS running the verifier.
+        NewLine = "\n"
     };
+    private static readonly JsonSerializerOptions LegacyWindowsJsonOptions = new(JsonOptions) { NewLine = "\r\n" };
 
     private static string LicensePath =>
         Path.Combine(LocalDatabase.GetApplicationDataDirectory(), "license.json");
@@ -127,8 +130,9 @@ public static class LicenseService
         using var rsa = RSA.Create();
         rsa.ImportFromPem(verificationKeyPem ?? PublicKeyPem);
         var payloadBytes = JsonSerializer.SerializeToUtf8Bytes(payload, JsonOptions);
-        if (!rsa.VerifyData(payloadBytes, signature, HashAlgorithmName.SHA256,
-                RSASignaturePadding.Pss))
+        if (!rsa.VerifyData(payloadBytes, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss) &&
+            !rsa.VerifyData(JsonSerializer.SerializeToUtf8Bytes(payload, LegacyWindowsJsonOptions), signature,
+                HashAlgorithmName.SHA256, RSASignaturePadding.Pss))
         {
             return Invalid("The license signature could not be verified.");
         }

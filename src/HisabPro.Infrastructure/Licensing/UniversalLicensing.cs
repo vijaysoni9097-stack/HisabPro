@@ -87,8 +87,10 @@ public static class UniversalLicensing
     {
         if (json is null) return;
         var validation=LicenseService.ValidateForDevice(json,LicenseService.InstallationId,DesktopDeviceIdentity.GetDeviceId());
-        if (!validation.IsSignatureValid || validation.Payload?.ProductId!="hisabpro" || validation.Payload.DeviceId!=DesktopDeviceIdentity.GetDeviceId() || validation.Payload.Kind!="license")
+        if (!validation.IsSignatureValid) throw new InvalidOperationException(validation.Message);
+        if (validation.Payload?.ProductId!="hisabpro" || validation.Payload.DeviceId!=DesktopDeviceIdentity.GetDeviceId() || validation.Payload.Kind!="license")
             throw new InvalidOperationException("The licence does not match this product and computer.");
+        if (validation.IsExpired) throw new InvalidOperationException(validation.Message);
         var current=LicenseService.GetCurrentValidation();
         if (current.Payload is not null && current.Payload.IssuedAtUtc>validation.Payload.IssuedAtUtc) return;
         if (!validation.IsExpired) LicenseService.ImportLicenseJson(json);
