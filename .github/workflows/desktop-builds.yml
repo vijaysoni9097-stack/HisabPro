@@ -147,3 +147,26 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/build-release.mjs prune
+
+  publish-downloads:
+    name: Publish verified downloads to GitHub
+    needs: paired-release
+    if: vars.DOWNLOADS_PUBLISH_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: HisabPro-desktop-release
+          path: artifacts/publishing
+      - uses: Vijaysoni9097/engineersquare-downloads/.github/actions/publish@231388760f76cb9cc81c883be2686da785eb070d
+        with:
+          product: hisabpro
+          manifest: artifacts/publishing/release-manifest.json
+          directory: artifacts/publishing
+          app-id: ${{ vars.DOWNLOADS_APP_ID }}
+          private-key: ${{ secrets.DOWNLOADS_APP_PRIVATE_KEY }}
+
