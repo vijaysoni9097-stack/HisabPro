@@ -9,3 +9,5 @@ artifacts/
 .DS_Store
 **/__pycache__/
 *.pyc
+
+config/*-google-drive-client.json

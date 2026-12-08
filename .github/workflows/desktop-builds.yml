@@ -54,6 +54,19 @@ jobs:
           if ($env:EXPECTED_SHA -and $actual -ne $env:EXPECTED_SHA) { throw 'The branch changed; refusing to build another commit.' }
           $version = (python scripts/desktop_release.py version).Trim()
           if ($env:GITHUB_REF.StartsWith('refs/tags/v') -and $env:GITHUB_REF -ne "refs/tags/v$version") { throw 'Tag and project version differ.' }
+      - name: Configure Google Drive desktop client when provided
+        shell: pwsh
+        env:
+          GOOGLE_DRIVE_CLIENT_JSON: ${{ secrets.HISABPRO_GOOGLE_DRIVE_CLIENT_JSON }}
+        run: |
+          if ($env:GOOGLE_DRIVE_CLIENT_JSON) {
+            $config = $env:GOOGLE_DRIVE_CLIENT_JSON | ConvertFrom-Json
+            if (-not $config.installed.client_id -or -not $config.installed.client_secret) { throw 'Use Google OAuth Desktop app JSON for HisabPro.' }
+            New-Item -ItemType Directory -Force config | Out-Null
+            [System.IO.File]::WriteAllText((Join-Path $PWD 'config/hisabpro-google-drive-client.json'), $env:GOOGLE_DRIVE_CLIENT_JSON)
+          } else {
+            Write-Host 'Google Drive client is not configured; the app will show the setup message.'
+          }
       - name: Verify packaging and cleanup logic
         run: python -m unittest discover -s tests/release -v
       - name: Run desktop, licensing, sync and visualizer regression tests

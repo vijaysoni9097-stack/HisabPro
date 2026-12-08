@@ -2,12 +2,15 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>1.0.5</Version>
+    <Version>1.0.6</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>Assets/hisabpro-app.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../config/hisabpro-google-drive-client.json" Link="google-drive-client.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('../../config/hisabpro-google-drive-client.json')" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Remove="ViewModels/**/*.cs;Controls/**/*.cs;App.axaml.cs" />
     <AvaloniaXaml Remove="Controls/**/*.axaml;Themes/**/*.axaml;App.axaml" />

@@ -100,6 +100,7 @@ public partial class BackupImportViewModel : ObservableObject
     {
         IsBackupSettings = showBackupSettings;
         IsRestoreImport = showRestoreImport;
+        OnPropertyChanged(nameof(SupportsGoogleDrive));
     }
 
     [RelayCommand]
@@ -323,6 +324,7 @@ public partial class BackupImportViewModel : ObservableObject
         }
 
         automaticBackupLoopStarted = true;
+        _ = RunDriveScheduleAsync();
         await RunScheduledBackupIfDueAsync();
         _ = RunBackupScheduleAsync();
     }

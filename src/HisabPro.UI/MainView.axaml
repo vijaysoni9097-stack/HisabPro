@@ -128,6 +128,9 @@
           <controls:WhatsAppSettingsView Margin="24" DataContext="{Binding WhatsAppSettings}" />
         </Grid>
         <StackPanel Grid.Row="2">
+          <Border Background="#FFF3D6" Padding="20,10" IsVisible="{Binding BackupImport.NeedsDriveReminder}">
+            <TextBlock Text="No successful Google Drive backup for seven days. Connect this computer to the internet. Open Backup settings to retry or reconnect your Google account." TextWrapping="Wrap" Foreground="#7A4300" />
+          </Border>
           <Border Name="WorkspaceTicker">
             <controls:LowStockTicker Name="FooterLowStockTicker" DataContext="{Binding LowStock}" IsVisible="{Binding HasLowStockItems}" />
           </Border>

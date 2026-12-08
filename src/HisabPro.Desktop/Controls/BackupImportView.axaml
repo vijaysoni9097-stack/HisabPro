@@ -23,6 +23,20 @@
       <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
                  IsVisible="{Binding HasStatus}" />
 
+      <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20" IsVisible="{Binding SupportsGoogleDrive}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Your Google Drive" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="Connect your own Google account once. HisabPro uploads a database backup daily while this computer and app are running, and keeps the latest two backup days. Local backups continue separately." TextWrapping="Wrap" />
+          <TextBlock Text="{Binding DriveStatus}" TextWrapping="Wrap" />
+          <WrapPanel>
+            <Button Content="Connect Google Drive" Command="{Binding ConnectDriveCommand}" />
+            <Button Content="Back up to Drive now" Command="{Binding BackupToDriveCommand}" />
+            <Button Content="Disconnect Drive" Command="{Binding DisconnectDriveCommand}" />
+          </WrapPanel>
+          <TextBlock Text="Backups are in HisabPro Backups in your Drive. Download a .db file there to restore with Restore &amp; import. Disconnecting keeps existing backups." TextWrapping="Wrap" Classes="muted" />
+        </StackPanel>
+      </Border>
+
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20"
               IsVisible="{Binding IsBackupSettings}">
         <StackPanel Spacing="12">
