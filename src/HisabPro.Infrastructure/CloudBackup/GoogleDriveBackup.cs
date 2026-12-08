@@ -43,6 +43,15 @@ public sealed class GoogleDriveBackup
         snapshot = createSnapshot ?? ((folder, ct) => BackupAndCsvMigration.CreateBackupAsync(folder, 1, ct));
         http = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(10) };
     }
+    private FileStream? ProcessLock(bool required)
+    {
+        Directory.CreateDirectory(directory);
+        var options = new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.None };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        try { return new FileStream(Path.Combine(directory, "worker.lock"), options); }
+        catch (IOException) when (!required) { return null; }
+        catch (IOException e) { throw new InvalidOperationException("Another HisabPro window is managing Google Drive backups. Try again shortly.", e); }
+    }
     public DriveBackupState Status() => File.Exists(StatePath)
         ? JsonSerializer.Deserialize<DriveBackupState>(File.ReadAllText(StatePath)) ?? throw new InvalidDataException("Backup settings are damaged.") : new();
     private static void PrivateFile(string path, byte[] bytes)
@@ -84,6 +93,7 @@ public sealed class GoogleDriveBackup
         await gate.WaitAsync(ct);
         try
         {
+            using var processLock = ProcessLock(true);
             var configPath = new[] { Path.Combine(AppContext.BaseDirectory, "google-drive-client.json"), Path.Combine(directory, "google-drive-client.json") }.FirstOrDefault(File.Exists)
                 ?? throw new InvalidOperationException("Google Drive is not configured in this build. Ask Engineer Square to complete the Google Drive setup guide.");
             using var config = JsonDocument.Parse(await File.ReadAllTextAsync(configPath, ct));
@@ -142,6 +152,7 @@ public sealed class GoogleDriveBackup
         await gate.WaitAsync(ct);
         try
         {
+            using var processLock = ProcessLock(true);
             if (File.Exists(TokenPath)) File.Delete(TokenPath);
             if (!OperatingSystem.IsWindows()) new MacSyncSecretStore(directory).Delete();
             var state = Status(); state.Connected = false; state.Message = "Google Drive disconnected. Existing Drive backups were kept."; Save(state);
@@ -183,6 +194,9 @@ public sealed class GoogleDriveBackup
         string? snapshotDirectory = null;
         try
         {
+            if (!Status().Connected) { if (force) throw new InvalidOperationException("Connect your Google Drive first."); return; }
+            using var processLock = ProcessLock(force);
+            if (processLock is null) return;
             var state = Status(); var now = DateTime.UtcNow;
             if (force && !state.Connected) throw new InvalidOperationException("Connect your Google Drive first.");
             if (!state.Connected || (!force && (!DriveBackupPolicy.IsDue(state.LastSuccessUtc, now, TimeZoneInfo.Local) ||

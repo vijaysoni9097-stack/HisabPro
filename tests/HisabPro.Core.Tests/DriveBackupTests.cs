@@ -78,6 +78,29 @@ public class DriveBackupTests
         }
         finally { Directory.Delete(root, true); }
     }
+    [Fact]
+    public async Task CompetingWindowsCannotRotateBackupsOrDisconnectTheAccount()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "hisabpro-drive-lock-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(root, "state.json"), JsonSerializer.Serialize(new DriveBackupState { Connected = true }));
+            var service = new GoogleDriveBackup(root, new DriveHandler(false));
+            using (var otherWindow = new FileStream(Path.Combine(root, "worker.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+            {
+                await service.RunAsync();
+                var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.RunAsync(true));
+                Assert.Contains("Another HisabPro window", error.Message);
+                await Assert.ThrowsAsync<InvalidOperationException>(() => service.DisconnectAsync());
+                Assert.True(service.Status().Connected);
+                Assert.Null(service.Status().LastAttemptUtc);
+            }
+            await service.DisconnectAsync();
+            Assert.False(service.Status().Connected);
+        }
+        finally { Directory.Delete(root, true); }
+    }
     private static DriveBackupFile F(string id, string date) => new(id, date, DateTime.Parse(date, null, System.Globalization.DateTimeStyles.AdjustToUniversal));
     private sealed class DriveHandler(bool failUpload) : HttpMessageHandler
     {
