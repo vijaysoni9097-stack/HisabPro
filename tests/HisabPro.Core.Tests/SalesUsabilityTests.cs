@@ -21,7 +21,7 @@ public sealed class SalesUsabilityTests
         Assert.Equal("₹75.00", vm.PaymentOutcomeAmount);
         vm.AmountPaid = 100;
         Assert.Equal("Fully paid", vm.PaymentOutcomeTitle);
-        Assert.Equal("₹0.00", vm.PaymentOutcomeAmount);
+        Assert.Equal("₹100.00", vm.PaymentOutcomeAmount);
         vm.AmountPaid = 120;
         Assert.True(vm.HasExtraPayment);
         Assert.Equal("Change to give back", vm.PaymentOutcomeTitle);
@@ -33,6 +33,38 @@ public sealed class SalesUsabilityTests
         using var database = fixture.CreateDatabase();
         Assert.Empty(await database.SalesInvoices.ToListAsync());
         Assert.Empty(await database.CustomerPayments.ToListAsync());
+    }
+
+    [Fact]
+    public async Task FullyPaidShowsDiscountedBillTotalIncludingGst()
+    {
+        using var fixture = new Fixture();
+        var vm = await fixture.PrepareAsync(10);
+        vm.ApplyGst = true;
+        vm.Lines[0].DiscountPercent = 10;
+        vm.Lines[0].GstRatePercent = 5;
+        Assert.Equal(9.45m, vm.GrandTotal);
+
+        vm.AmountPaid = 9.45m;
+        Assert.Equal("Fully paid", vm.PaymentOutcomeTitle);
+        Assert.Equal("₹9.45", vm.PaymentOutcomeAmount);
+        Assert.Equal(0, vm.BalanceDue);
+
+        vm.AmountPaid = 5;
+        Assert.Equal("Customer still owes", vm.PaymentOutcomeTitle);
+        Assert.Equal("₹4.45", vm.PaymentOutcomeAmount);
+    }
+
+    [Fact]
+    public async Task FullyPaidShowsBillValueWhenCustomerCreditCoversThePayment()
+    {
+        using var fixture = new Fixture();
+        await fixture.SeedBalancesAsync(0, 100);
+        var vm = await fixture.PrepareAsync(100);
+        Assert.Equal(0, vm.AmountPaid);
+        Assert.Equal(100, vm.CustomerCreditApplied);
+        Assert.Equal("Fully paid", vm.PaymentOutcomeTitle);
+        Assert.Equal("₹100.00", vm.PaymentOutcomeAmount);
     }
 
     [Fact]

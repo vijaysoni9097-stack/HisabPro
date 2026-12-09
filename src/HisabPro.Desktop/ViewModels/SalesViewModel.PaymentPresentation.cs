@@ -71,7 +71,7 @@ public partial class SalesViewModel
         : CreditAfterPayment > 0 ? "Customer credit left"
         : "Fully paid";
     public string PaymentOutcomeAmount => MoneyText.Format(HasNoLines ? 0 : HasPaymentEntryProblem ? IsPayLater ? AmountPaid : Math.Max(0, AmountPaid - TotalToCollect) : HasChangeDue ? ChangeDue
-        : BalanceDue > 0 ? BalanceDue : CreditAfterPayment > 0 ? -CreditAfterPayment : 0);
+        : BalanceDue > 0 ? BalanceDue : CreditAfterPayment > 0 ? -CreditAfterPayment : Math.Max(0, GrandTotal));
     public string PaymentOutcomeColor => !HasNoLines && (HasPaymentEntryProblem || (!HasChangeDue && BalanceDue > 0)) ? "#B45309" : "#0F766E";
     public string PaymentOutcomeExplanation => HasNoLines ? "Add an item to continue."
         : GrandTotal <= 0 ? "The bill needs a price before it can be saved."

@@ -94,6 +94,14 @@ python -m app.drive_restore /path/to/Preclinic-YYYY-MM-DD.preclinic --confirm-em
 
 The recovery passphrase is prompted privately. The utility verifies/decrypts the archive and restores the clinic, users, patient documents and relationships in one transaction. It refuses to overwrite any existing records. Start Preclinic and sign in using the restored clinic's administrator account. Old sessions and Drive credentials are not restored; connect Drive again separately. Keep the original database and its backups until recovery has been checked.
 
+## Live test and publishing status — 9 December 2026
+
+All three actual implementations passed real OAuth, token refresh, synthetic backup upload/download and recovery checks. HisabPro's downloaded SQLite database passed integrity checks; Karivo restored its encrypted backup into an empty workspace; Preclinic restored its encrypted backup and synthetic document into an empty database. No customer records were used.
+
+The Engineer Square consent app is **External / In production**. The approved backup privacy disclosures are live at [engineersquare.in/privacy](https://engineersquare.in/privacy). Google confirms that scope verification is not required for the configured non-sensitive `drive.file` scope. Separate branding verification remains pending; production publishing does not mean Google has verified the branding.
+
+See [GOOGLE_DRIVE_LIVE_TESTS.md](GOOGLE_DRIVE_LIVE_TESTS.md) for evidence and rollout limits. Existing pre-configuration installer pairs and hosted Preclinic have not been replaced by the live tests; configure the build/backend credentials as documented before customer rollout.
+
 ## Verify before customer rollout
 
 1. Connect each app with a Google test account; check the folder belongs to that account, not the developer.
