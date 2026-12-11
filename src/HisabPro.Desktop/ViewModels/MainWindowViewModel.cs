@@ -19,6 +19,7 @@ public partial class MainWindowViewModel : ObservableObject
             ["Products & stock"] = "Manage products, category-specific attributes, units, and stock movements.",
             ["Gallery"] = "Explore your product collection and present it to customers.",
             ["Sales & billing"] = "Create sales invoices, record payments, and manage GST billing.",
+            ["Customers"] = "Search customer contacts and review their sales history.",
             ["Expenses"] = "Record freight, salaries, gifts, and other business payments.",
             ["Purchases"] = "Record supplier purchases, purchase returns, and related payments.",
             ["Suppliers"] = "Maintain supplier contact and tax details.",
@@ -42,6 +43,9 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private bool isSales;
+
+    [ObservableProperty]
+    private bool isCustomers;
 
     [ObservableProperty]
     private bool isProducts;
@@ -123,6 +127,7 @@ public partial class MainWindowViewModel : ObservableObject
     public OverviewViewModel Overview { get; }
     public LowStockTickerViewModel LowStock { get; } = new();
     public SalesViewModel Sales { get; } = new();
+    public CustomersViewModel Customers { get; } = new();
     public ProductStockViewModel ProductStock { get; } = new();
     public ProductGalleryViewModel Gallery { get; } = new();
     public PurchasesViewModel Purchases { get; } = new();
@@ -294,6 +299,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (section != "Gallery") Gallery.EndShowcase();
         PageDescription = description;
         IsSales = section == "Sales & billing";
+        IsCustomers = section == "Customers";
         IsProducts = section == "Products & stock";
         IsGallery = section == "Gallery";
         IsPurchases = section == "Purchases";
@@ -307,12 +313,16 @@ public partial class MainWindowViewModel : ObservableObject
         IsLicenseAndRecovery = section == "License & recovery";
         IsWhatsAppSettings = section == "WhatsApp settings";
         IsSyncDevices = section == "Sync devices";
-        IsDashboard = !IsSales && !IsProducts && !IsGallery && !IsPurchases && !IsExpenses && !IsSuppliers &&
+        IsDashboard = !IsSales && !IsCustomers && !IsProducts && !IsGallery && !IsPurchases && !IsExpenses && !IsSuppliers &&
                       !IsAccountsReports && !IsBusinessSettings && !IsBackupSettings && !IsRestoreImport &&
                       !IsLicenseAndRecovery && !IsWhatsAppSettings && !IsSyncDevices;
         if (IsSales)
         {
             await Sales.LoadAsync();
+        }
+        else if (IsCustomers)
+        {
+            await Customers.LoadAsync();
         }
         else if (IsProducts)
         {
