@@ -29,6 +29,8 @@ public partial class SalesViewModel
                 ErrorMessage = "This invoice is no longer available. Reopen Sales & billing to refresh history.";
                 return;
             }
+            var businessConfiguration = await database.BusinessConfigurations.AsNoTracking()
+                .SingleOrDefaultAsync(configuration => configuration.Id == 1);
             var allocations = await database.CustomerPaymentAllocations.AsNoTracking()
                 .Where(allocation => allocation.SalesInvoiceId == invoiceId ||
                     allocation.FundingPayment!.SourceSalesInvoiceId == invoiceId || allocation.SettlementPayment!.SourceSalesInvoiceId == invoiceId)
@@ -42,7 +44,7 @@ public partial class SalesViewModel
             var currentCredit = customerPayments.Sum(payment => Math.Max(0,
                 payment.AmountReceived - payment.FundedAllocations.Sum(allocation => allocation.Amount)));
             InvoiceDetails = new SalesInvoiceDetailsViewModel(invoice, allocations, CloseInvoiceDetailsCommand, sourcePayments,
-                id => new AsyncRelayCommand(() => OpenInvoiceAsync(id)), currentCredit);
+                id => new AsyncRelayCommand(() => OpenInvoiceAsync(id)), currentCredit, businessConfiguration);
         }
         catch (Exception exception) when (exception is SqliteException or InvalidOperationException)
         {

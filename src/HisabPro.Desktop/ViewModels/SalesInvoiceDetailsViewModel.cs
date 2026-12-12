@@ -1,5 +1,11 @@
+using System.ComponentModel;
+using System.IO;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using HisabPro.Core.Business;
 using HisabPro.Core.Sales;
+using HisabPro.UI.Printing;
 
 namespace HisabPro.Desktop.ViewModels;
 
@@ -42,8 +48,9 @@ public sealed record InvoiceAdjustmentDetails(string InvoiceNumber, DateTime App
     public string Explanation { get; init; } = Description;
 }
 
-public sealed class SalesInvoiceDetailsViewModel
+public sealed partial class SalesInvoiceDetailsViewModel : ObservableObject
 {
+    [ObservableProperty] private string printStatusMessage = string.Empty;
     public int Id { get; }
     public string InvoiceNumber { get; }
     public string CustomerName { get; }
@@ -90,6 +97,14 @@ public sealed class SalesInvoiceDetailsViewModel
     public string CreditExplanation => $"{MoneyText.Format(CreditCreated)} extra money was kept for the customer's next purchase.";
     public decimal BalanceDue => Math.Max(0, GrandTotal - AmountPaid);
     public string PaymentStatus => BalanceDue == 0 ? "Paid" : AmountPaid > 0 ? "Partially paid" : "Unpaid";
+    public string BusinessName { get; }
+    public string TradeName { get; }
+    public string BusinessAddress { get; }
+    public string BusinessGstin { get; }
+    public string BusinessPhone { get; }
+    public string BusinessEmail { get; }
+    public string BusinessDisplayName => string.IsNullOrWhiteSpace(TradeName) ? BusinessName : TradeName;
+    public bool HasPrintStatusMessage => !string.IsNullOrWhiteSpace(PrintStatusMessage);
     public IReadOnlyList<InvoiceItemDetails> Items { get; }
     public IReadOnlyList<InvoicePaymentDetails> Payments { get; }
     public IReadOnlyList<InvoiceAdjustmentDetails> OtherInvoiceAdjustments { get; }
@@ -99,7 +114,8 @@ public sealed class SalesInvoiceDetailsViewModel
     public ICommand CloseCommand { get; }
 
     public SalesInvoiceDetailsViewModel(SalesInvoice invoice, IReadOnlyList<CustomerPaymentAllocation> allocations, ICommand closeCommand,
-        IReadOnlyList<CustomerPayment>? sourcePayments = null, Func<int, ICommand>? openInvoice = null, decimal currentCustomerCredit = 0)
+        IReadOnlyList<CustomerPayment>? sourcePayments = null, Func<int, ICommand>? openInvoice = null, decimal currentCustomerCredit = 0,
+        BusinessConfiguration? businessConfiguration = null)
     {
         Id = invoice.Id;
         InvoiceNumber = invoice.InvoiceNumber;
@@ -114,6 +130,16 @@ public sealed class SalesInvoiceDetailsViewModel
             : invoice.AmountPaid < invoice.GrandTotal ? "Not yet cleared" : "Clearance date not recorded";
         PriceBasis = invoice.PricesIncludeGst ? "Item prices include GST" : "Item prices exclude GST";
         PaymentMode = invoice.PaymentMode;
+        BusinessName = businessConfiguration?.BusinessName ?? string.Empty;
+        TradeName = businessConfiguration?.TradeName ?? string.Empty;
+        BusinessAddress = string.Join(", ", new[]
+        {
+            businessConfiguration?.AddressLine1, businessConfiguration?.AddressLine2,
+            businessConfiguration?.City, businessConfiguration?.State, businessConfiguration?.PostalCode
+        }.Where(value => !string.IsNullOrWhiteSpace(value)));
+        BusinessGstin = businessConfiguration?.Gstin ?? string.Empty;
+        BusinessPhone = businessConfiguration?.PhoneNumber ?? string.Empty;
+        BusinessEmail = businessConfiguration?.EmailAddress ?? string.Empty;
         TaxableAmount = invoice.TaxableAmount;
         DiscountAmount = invoice.DiscountAmount;
         CgstAmount = invoice.CgstAmount;
@@ -184,6 +210,24 @@ public sealed class SalesInvoiceDetailsViewModel
             });
         }
         OtherInvoiceAdjustments = otherAdjustments.AsReadOnly();
+    }
+
+    partial void OnPrintStatusMessageChanged(string value) => OnPropertyChanged(nameof(HasPrintStatusMessage));
+
+    [RelayCommand]
+    private void PrintInvoice()
+    {
+        PrintStatusMessage = string.Empty;
+        try
+        {
+            SalesInvoicePrintService.OpenPrintDialog(this);
+            PrintStatusMessage = "Invoice opened for printing. Choose a printer or Save as PDF.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                           InvalidOperationException or Win32Exception or PlatformNotSupportedException)
+        {
+            PrintStatusMessage = $"Could not open the invoice print dialog: {exception.Message}";
+        }
     }
 
     private static string Recorded(string? value) => string.IsNullOrWhiteSpace(value) ? "Not recorded" : value;

@@ -4,12 +4,14 @@
   <UserControl.KeyBindings><KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" /></UserControl.KeyBindings>
   <Grid RowDefinitions="Auto,*" RowSpacing="14" Background="#F5F7FA">
     <Border Classes="card" Padding="18">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
         <StackPanel Spacing="5">
           <TextBlock Text="{Binding InvoiceNumber}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
           <WrapPanel><TextBlock Text="{Binding InvoiceDate}" Classes="muted" Margin="0,0,12,0" /><TextBlock Text="{Binding PaymentStatus}" Foreground="#0F766E" FontWeight="SemiBold" FontSize="12" /></WrapPanel>
+          <TextBlock Text="{Binding PrintStatusMessage}" IsVisible="{Binding HasPrintStatusMessage}" Classes="muted" TextWrapping="Wrap" FontSize="12" />
         </StackPanel>
-        <Button Name="BackToInvoiceHistory" Grid.Column="1" Content="← Back to bills" Command="{Binding CloseCommand}" VerticalAlignment="Center" FontSize="12" />
+        <Button Grid.Column="1" Content="Print invoice" Command="{Binding PrintInvoiceCommand}" VerticalAlignment="Center" FontSize="12" />
+        <Button Name="BackToInvoiceHistory" Grid.Column="2" Content="← Back to bills" Command="{Binding CloseCommand}" VerticalAlignment="Center" FontSize="12" />
       </Grid>
     </Border>
     <ScrollViewer Name="InvoiceDetailsScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
