@@ -8,7 +8,7 @@
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
           <TextBlock Text="WhatsApp Business Cloud API" FontSize="18" FontWeight="SemiBold" />
-          <TextBlock Text="Enter the Meta WhatsApp Business phone number ID, a system-user access token, and an approved template. The template must have five body variables in order: customer name, invoice number, invoice total, amount paid, and balance due. Customers must have opted in to WhatsApp messages."
+          <TextBlock Text="Enter the Meta WhatsApp Business phone number ID, a system-user access token, and an approved template. The template must have five body variables in order: customer name, invoice/payment reference, invoice total or payment amount, amount paid, and balance due. Customers must have opted in to WhatsApp messages. Business copies go to the phone number in Business settings."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBlock Text="{Binding ConfigurationStatus}" FontSize="12" Foreground="#0F766E" />
           <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto">
@@ -18,7 +18,7 @@
             </StackPanel>
             <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
               <TextBlock Text="Approved template name" FontSize="11" Foreground="#526079" />
-              <TextBox Text="{Binding TemplateName}" Watermark="e.g. credit_balance_notice" />
+              <TextBox Text="{Binding TemplateName}" Watermark="hisabpro_invoice_notification" />
             </StackPanel>
             <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
               <TextBlock Text="Access token" FontSize="11" Foreground="#526079" />

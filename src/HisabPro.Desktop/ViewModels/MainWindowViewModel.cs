@@ -29,7 +29,7 @@ public partial class MainWindowViewModel : ObservableObject
             ["Restore & import"] = "Restore a database backup or import CSV data by module.",
             ["License & recovery"] = "View license status, import renewal files, or reset the owner sign-in.",
             ["Sync devices"] = "Connect your desktop and phone to the same business.",
-            ["WhatsApp settings"] = "Configure automatic WhatsApp credit-balance notifications."
+            ["WhatsApp settings"] = "Configure automatic invoice and customer-payment WhatsApp notifications."
         };
 
     [ObservableProperty]

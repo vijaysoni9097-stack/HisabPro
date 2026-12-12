@@ -38,6 +38,7 @@
             <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
               <TextBlock Text="Primary phone" FontSize="12" Foreground="#526079" />
               <TextBox Text="{Binding PhoneNumber}" Watermark="Business contact number" />
+              <TextBlock Text="WhatsApp invoice and payment copies are sent here." FontSize="11" Foreground="#526079" />
             </StackPanel>
             <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
               <TextBlock Text="Alternate phone" FontSize="12" Foreground="#526079" />

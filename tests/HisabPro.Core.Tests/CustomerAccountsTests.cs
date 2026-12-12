@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using HisabPro.Core.Business;
 using HisabPro.Core.Sales;
 using HisabPro.Desktop.ViewModels;
+using HisabPro.Infrastructure.Messaging;
 using HisabPro.Infrastructure.Persistence;
 using HisabPro.Infrastructure.Sales;
 using Microsoft.Data.Sqlite;
@@ -93,6 +94,88 @@ public sealed class CustomerAccountsTests
         Assert.Equal(150, (await database.SalesInvoices.FindAsync(id))!.AmountPaid);
         Assert.Single(await database.SalesInvoices.ToListAsync());
         Assert.Empty(await database.StockMovements.ToListAsync());
+    }
+
+    [Fact]
+    public async Task RecordedPaymentNotifiesConsentedCustomerAndBusinessForAffectedInvoice()
+    {
+        using var fixture = new AccountFixture();
+        await fixture.AddInvoiceAsync("PAYMENT-1", 100, 20);
+        using (var database = fixture.CreateDatabase())
+        {
+            (await database.Customers.SingleAsync()).HasWhatsAppConsent = true;
+            (await database.BusinessConfigurations.SingleAsync()).PhoneNumber = "+919123456789";
+            await database.SaveChangesAsync();
+        }
+
+        await fixture.SelectCustomerAsync();
+        fixture.ViewModel.AccountAmountReceived = 30;
+        await fixture.ViewModel.RecordCustomerPaymentCommand.ExecuteAsync(null);
+
+        Assert.False(fixture.ViewModel.HasError, fixture.ViewModel.ErrorMessage);
+        Assert.Equal(2, fixture.WhatsAppMessages.Count);
+        Assert.Contains(fixture.WhatsAppMessages, message => message.RecipientPhoneNumber == "+919876543210");
+        Assert.Contains(fixture.WhatsAppMessages, message => message.RecipientPhoneNumber == "+919123456789");
+        Assert.All(fixture.WhatsAppMessages, message =>
+        {
+            Assert.Equal("PAYMENT-1", message.InvoiceNumber);
+            Assert.Equal(50, message.AmountPaid);
+            Assert.Equal(50, message.AmountDue);
+        });
+    }
+
+    [Fact]
+    public async Task FullyPaidInvoiceNotifiesConsentedCustomerAndBusiness()
+    {
+        using var fixture = new AccountFixture();
+        using (var database = fixture.CreateDatabase())
+        {
+            (await database.Customers.SingleAsync()).HasWhatsAppConsent = true;
+            (await database.BusinessConfigurations.SingleAsync()).PhoneNumber = "+919123456789";
+            await database.SaveChangesAsync();
+        }
+
+        await fixture.PrepareSaleAsync(75);
+        fixture.ViewModel.AmountPaid = 75;
+        await fixture.ViewModel.SaveInvoiceCommand.ExecuteAsync(null);
+
+        Assert.False(fixture.ViewModel.HasError, fixture.ViewModel.ErrorMessage);
+        Assert.Equal(2, fixture.WhatsAppMessages.Count);
+        Assert.Contains(fixture.WhatsAppMessages, message => message.RecipientPhoneNumber == "+919876543210");
+        Assert.Contains(fixture.WhatsAppMessages, message => message.RecipientPhoneNumber == "+919123456789");
+        Assert.All(fixture.WhatsAppMessages, message =>
+        {
+            Assert.Equal(75, message.InvoiceTotal);
+            Assert.Equal(75, message.AmountPaid);
+            Assert.Equal(0, message.AmountDue);
+        });
+    }
+
+    [Fact]
+    public async Task UnpaidInvoiceNotifiesBusinessOnCreationWithoutRepeatingItOnCreditRetry()
+    {
+        using var fixture = new AccountFixture();
+        using (var database = fixture.CreateDatabase())
+        {
+            (await database.BusinessConfigurations.SingleAsync()).PhoneNumber = "+919123456789";
+            await database.SaveChangesAsync();
+        }
+
+        await fixture.PrepareSaleAsync(75);
+        fixture.ViewModel.AmountPaid = 25;
+        await fixture.ViewModel.SaveInvoiceCommand.ExecuteAsync(null);
+
+        Assert.False(fixture.ViewModel.HasError, fixture.ViewModel.ErrorMessage);
+        var businessMessage = Assert.Single(fixture.WhatsAppMessages);
+        Assert.Equal("+919123456789", businessMessage.RecipientPhoneNumber);
+        Assert.Equal(75, businessMessage.InvoiceTotal);
+        Assert.Equal(25, businessMessage.AmountPaid);
+        Assert.Equal(50, businessMessage.AmountDue);
+
+        var creditNoteId = Assert.Single(fixture.Notifications);
+        await fixture.ViewModel.RetryCreditNotificationCommand.ExecuteAsync(creditNoteId);
+        Assert.False(fixture.ViewModel.HasError, fixture.ViewModel.ErrorMessage);
+        Assert.Single(fixture.WhatsAppMessages);
     }
 
     [Fact]
@@ -477,6 +560,7 @@ public sealed class CustomerAccountsTests
         private readonly DbContextOptions<HisabProDbContext> options;
         public SalesViewModel ViewModel { get; }
         public List<int> Notifications { get; } = [];
+        public List<WhatsAppCreditMessage> WhatsAppMessages { get; } = [];
         public AccountFixture()
         {
             connection.Open();
@@ -486,7 +570,15 @@ public sealed class CustomerAccountsTests
             database.Customers.Add(new Customer { Id = 1, Name = "Customer", PhoneNumber = "+919876543210" });
             database.BusinessConfigurations.Add(new BusinessConfiguration { Id = 1, BusinessName = "Business" });
             database.SaveChanges();
-            ViewModel = new SalesViewModel(CreateDatabase, () => true, id => { Notifications.Add(id); return Task.CompletedTask; });
+            ViewModel = new SalesViewModel(
+                CreateDatabase,
+                () => true,
+                id => { Notifications.Add(id); return Task.CompletedTask; },
+                message =>
+                {
+                    WhatsAppMessages.Add(message);
+                    return Task.FromResult(new WhatsAppSendResult("wamid.test"));
+                });
         }
         public HisabProDbContext CreateDatabase() => new(options);
         public async Task<int> AddInvoiceAsync(string number, decimal total, decimal paid = 0, DateTime? issuedAt = null)

@@ -19,7 +19,7 @@ public sealed class WhatsAppIntegrationSettings
 {
     public string PhoneNumberId { get; set; } = string.Empty;
     public string AccessToken { get; set; } = string.Empty;
-    public string TemplateName { get; set; } = string.Empty;
+    public string TemplateName { get; set; } = "hisabpro_invoice_notification";
     public string LanguageCode { get; set; } = "en";
     public string GraphApiVersion { get; set; } = "v23.0";
 }

@@ -180,6 +180,7 @@ public partial class SalesViewModel : ObservableObject
     private readonly Func<HisabProDbContext> createDatabase;
     private readonly Func<bool> canWrite;
     private readonly Func<int, Task> notifyCredit;
+    private readonly Func<WhatsAppCreditMessage, Task<WhatsAppSendResult>> sendWhatsAppMessage;
     private bool updatingCustomer;
     private bool updatingPlace;
     private bool placeFollowsSeller = true;
@@ -274,6 +275,7 @@ public partial class SalesViewModel : ObservableObject
             AccountAmountReceived = 0;
             await LoadDataAsync();
             StatusMessage = $"Payment {result.Payment!.PaymentNumber} saved. Still to pay: {MoneyText.Format(PreviousDues)}. Customer credit left: {MoneyText.Format(-AvailableCustomerCredit)}.";
+            await NotifyPaymentAsync(result.Payment.Id);
         }
         catch (Exception exception) when (exception is SqliteException or InvalidOperationException or DbUpdateException)
         { ErrorMessage = committed ? $"Payment was saved, but refresh failed: {exception.GetBaseException().Message}" : $"Could not record payment: {exception.GetBaseException().Message}"; }
@@ -282,11 +284,13 @@ public partial class SalesViewModel : ObservableObject
 
     public SalesViewModel() : this(() => new HisabProDbContext(LocalDatabase.CreateOptions())) { }
     public SalesViewModel(Func<HisabProDbContext> createDatabase, Func<bool>? canWrite = null,
-        Func<int, Task>? notifyCredit = null)
+        Func<int, Task>? notifyCredit = null,
+        Func<WhatsAppCreditMessage, Task<WhatsAppSendResult>>? sendWhatsAppMessage = null)
     {
         this.createDatabase = createDatabase;
         this.canWrite = canWrite ?? (() => LicenseRuntime.CanWrite);
         this.notifyCredit = notifyCredit ?? SendCreditNotificationAsync;
+        this.sendWhatsAppMessage = sendWhatsAppMessage ?? SendWhatsAppMessageAsync;
     }
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string customerPhoneNumber = string.Empty;
@@ -922,6 +926,11 @@ public partial class SalesViewModel : ObservableObject
                 if (creditNoteId.HasValue)
                 {
                     await notifyCredit(creditNoteId.Value);
+                    await NotifyBusinessInvoiceAsync(invoice.Id);
+                }
+                else
+                {
+                    await NotifyPaidInvoiceAsync(invoice.Id);
                 }
                 StatusMessage = billSavedMessage;
                 await LoadDataAsync();
@@ -1018,12 +1027,20 @@ public partial class SalesViewModel : ObservableObject
             StatusMessage = "This invoice balance is cleared. No credit reminder was sent.";
             return;
         }
+        var invoiceMessage = new WhatsAppCreditMessage(
+            note.PhoneNumber,
+            note.CustomerName,
+            note.SalesInvoice?.InvoiceNumber ?? "(unknown)",
+            note.SalesInvoice?.GrandTotal ?? note.OriginalAmountDue,
+            note.SalesInvoice?.AmountPaid ?? 0,
+            note.AmountDue);
+
         if (note.Customer is null || !note.Customer.HasWhatsAppConsent)
         {
             note.NotificationStatus = "Not sent";
             note.LastNotificationError = "Record the customer's WhatsApp opt-in before sending a credit notification.";
             await database.SaveChangesAsync();
-            StatusMessage = $"Credit record for invoice {note.SalesInvoice?.InvoiceNumber ?? "(unknown)"} saved; WhatsApp was not sent because customer consent is missing.";
+            StatusMessage = $"Credit record for invoice {note.SalesInvoice?.InvoiceNumber ?? "(unknown)"} saved; no customer WhatsApp was sent because consent is missing.";
             return;
         }
 
@@ -1039,17 +1056,7 @@ public partial class SalesViewModel : ObservableObject
                 return;
             }
             note.PhoneNumber = originalPhone;
-            var settings = DesktopSettingsStore.Load().WhatsApp;
-            using var whatsappClient = new WhatsAppCloudApiClient();
-            sendResult = await whatsappClient.SendCreditMessageAsync(
-                settings,
-                new WhatsAppCreditMessage(
-                    note.PhoneNumber,
-                    note.CustomerName,
-                    note.SalesInvoice!.InvoiceNumber,
-                    note.SalesInvoice.GrandTotal,
-                    note.SalesInvoice.AmountPaid,
-                    note.AmountDue));
+            sendResult = await sendWhatsAppMessage(invoiceMessage with { RecipientPhoneNumber = note.PhoneNumber });
         }
         catch (Exception exception) when (
             exception is InvalidOperationException or HttpRequestException or TaskCanceledException or
@@ -1071,6 +1078,170 @@ public partial class SalesViewModel : ObservableObject
         note.LastNotificationAttemptAtUtc = DateTime.UtcNow;
         await database.SaveChangesAsync();
         StatusMessage = $"WhatsApp accepted the credit notification for invoice {note.SalesInvoice!.InvoiceNumber}. This does not confirm delivery.";
+    }
+
+    private async Task NotifyBusinessInvoiceAsync(int invoiceId)
+    {
+        try
+        {
+            await using var database = createDatabase();
+            var invoice = await database.SalesInvoices
+                .SingleOrDefaultAsync(item => item.Id == invoiceId);
+            if (invoice is null) throw new InvalidOperationException("The saved invoice could not be found.");
+
+            var message = new WhatsAppCreditMessage(
+                invoice.CustomerPhoneNumber ?? string.Empty,
+                invoice.CustomerName,
+                invoice.InvoiceNumber,
+                invoice.GrandTotal,
+                invoice.AmountPaid,
+                Math.Max(0, invoice.GrandTotal - invoice.AmountPaid));
+            await SendBusinessNotificationAsync(database, message, invoice.CustomerPhoneNumber);
+        }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException)
+        {
+            ErrorMessage = $"Invoice was saved, but its WhatsApp notification could not be prepared: {exception.Message}";
+        }
+    }
+
+    private async Task NotifyPaidInvoiceAsync(int invoiceId)
+    {
+        try
+        {
+            await using var database = createDatabase();
+            var invoice = await database.SalesInvoices
+                .Include(item => item.Customer)
+                .SingleOrDefaultAsync(item => item.Id == invoiceId);
+            if (invoice is null) throw new InvalidOperationException("The saved invoice could not be found.");
+
+            var message = new WhatsAppCreditMessage(
+                invoice.CustomerPhoneNumber ?? invoice.Customer?.PhoneNumber ?? string.Empty,
+                invoice.CustomerName,
+                invoice.InvoiceNumber,
+                invoice.GrandTotal,
+                invoice.AmountPaid,
+                Math.Max(0, invoice.GrandTotal - invoice.AmountPaid));
+            await SendCustomerNotificationAsync(
+                message,
+                invoice.Customer,
+                invoice.CustomerPhoneNumber ?? string.Empty);
+            await SendBusinessNotificationAsync(database, message, invoice.CustomerPhoneNumber);
+        }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException)
+        {
+            ErrorMessage = $"Invoice was saved, but its WhatsApp notification could not be prepared: {exception.Message}";
+        }
+    }
+
+    private async Task NotifyPaymentAsync(int paymentId)
+    {
+        try
+        {
+            await using var database = createDatabase();
+            var payment = await database.CustomerPayments
+                .Include(item => item.Customer)
+                .Include(item => item.AppliedAllocations)
+                    .ThenInclude(allocation => allocation.SalesInvoice)
+                .SingleOrDefaultAsync(item => item.Id == paymentId);
+            if (payment is null) throw new InvalidOperationException("The saved payment could not be found.");
+
+            var invoices = payment.AppliedAllocations
+                .Select(allocation => allocation.SalesInvoice)
+                .Where(invoice => invoice is not null)
+                .Cast<SalesInvoice>()
+                .DistinctBy(invoice => invoice.Id)
+                .ToList();
+            List<WhatsAppCreditMessage> messages = invoices.Count > 0
+                ? invoices.Select(invoice => new WhatsAppCreditMessage(
+                    payment.PhoneNumber,
+                    payment.CustomerName,
+                    invoice.InvoiceNumber,
+                    invoice.GrandTotal,
+                    invoice.AmountPaid,
+                    Math.Max(0, invoice.GrandTotal - invoice.AmountPaid))).ToList()
+                : [new WhatsAppCreditMessage(
+                    payment.PhoneNumber,
+                    payment.CustomerName,
+                    payment.PaymentNumber,
+                    payment.AmountReceived,
+                    payment.AmountReceived,
+                    0)];
+
+            foreach (var message in messages)
+            {
+                await SendCustomerNotificationAsync(message, payment.Customer, payment.PhoneNumber);
+                await SendBusinessNotificationAsync(database, message, payment.PhoneNumber);
+            }
+        }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException)
+        {
+            ErrorMessage = $"Payment was saved, but its WhatsApp notification could not be prepared: {exception.Message}";
+        }
+    }
+
+    private async Task SendCustomerNotificationAsync(
+        WhatsAppCreditMessage message,
+        Customer? customer,
+        string? recordedPhone)
+    {
+        if (customer is null || !customer.HasWhatsAppConsent) return;
+        if (!CustomerPhone.TryNormalize(recordedPhone, out var savedPhone) ||
+            !CustomerPhone.TryNormalize(customer.PhoneNumber, out var currentPhone) ||
+            savedPhone != currentPhone)
+        {
+            ErrorMessage = "The customer's phone changed or is invalid. Verify the phone and consent before sending a WhatsApp notification.";
+            return;
+        }
+
+        try
+        {
+            await sendWhatsAppMessage(message with { RecipientPhoneNumber = savedPhone });
+        }
+        catch (Exception exception) when (IsWhatsAppSendException(exception))
+        {
+            ErrorMessage = $"The record was saved, but WhatsApp could not notify the customer: {exception.Message}";
+        }
+    }
+
+    private async Task SendBusinessNotificationAsync(
+        HisabProDbContext database,
+        WhatsAppCreditMessage message,
+        string? customerPhone)
+    {
+        var businessPhone = await database.BusinessConfigurations
+            .AsNoTracking()
+            .Where(configuration => configuration.Id == 1)
+            .Select(configuration => configuration.PhoneNumber)
+            .SingleOrDefaultAsync();
+        if (string.IsNullOrWhiteSpace(businessPhone)) return;
+        if (!CustomerPhone.TryNormalize(businessPhone, out var normalizedBusinessPhone))
+        {
+            ErrorMessage = "The business phone number is invalid. Update it in business settings before sending WhatsApp notifications.";
+            return;
+        }
+        if (CustomerPhone.TryNormalize(customerPhone, out var normalizedCustomerPhone) &&
+            normalizedBusinessPhone == normalizedCustomerPhone)
+            return;
+
+        try
+        {
+            await sendWhatsAppMessage(message with { RecipientPhoneNumber = normalizedBusinessPhone });
+        }
+        catch (Exception exception) when (IsWhatsAppSendException(exception))
+        {
+            ErrorMessage = $"The record was saved, but WhatsApp could not notify the business contact: {exception.Message}";
+        }
+    }
+
+    private static bool IsWhatsAppSendException(Exception exception) =>
+        exception is InvalidOperationException or HttpRequestException or TaskCanceledException or
+            IOException or UnauthorizedAccessException or System.Text.Json.JsonException;
+
+    private static async Task<WhatsAppSendResult> SendWhatsAppMessageAsync(WhatsAppCreditMessage message)
+    {
+        var settings = DesktopSettingsStore.Load().WhatsApp;
+        using var whatsappClient = new WhatsAppCloudApiClient();
+        return await whatsappClient.SendCreditMessageAsync(settings, message);
     }
 
     private SalesLineViewModel NewLine()

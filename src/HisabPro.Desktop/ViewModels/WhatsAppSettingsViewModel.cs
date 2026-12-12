@@ -14,7 +14,7 @@ public partial class WhatsAppSettingsViewModel : ObservableObject
     private string accessToken = string.Empty;
 
     [ObservableProperty]
-    private string templateName = string.Empty;
+    private string templateName = "hisabpro_invoice_notification";
 
     [ObservableProperty]
     private string languageCode = "en";
@@ -48,7 +48,9 @@ public partial class WhatsAppSettingsViewModel : ObservableObject
         var settings = DesktopSettingsStore.Load().WhatsApp;
         PhoneNumberId = settings.PhoneNumberId;
         AccessToken = settings.AccessToken;
-        TemplateName = settings.TemplateName;
+        TemplateName = string.IsNullOrWhiteSpace(settings.TemplateName)
+            ? "hisabpro_invoice_notification"
+            : settings.TemplateName;
         LanguageCode = settings.LanguageCode;
         GraphApiVersion = settings.GraphApiVersion;
         ErrorMessage = string.Empty;
