@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HisabPro.Desktop.ViewModels"
+             x:Class="HisabPro.Desktop.Controls.OffersTicker"
+             x:DataType="vm:ProductOffersViewModel">
+  <Border Background="#EAF5F0" BorderBrush="#C8E6D8" BorderThickness="0,1,0,1" Padding="16,0">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Height="34">
+      <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+        <Path Data="M 3,8 L 8,3 L 20,3 L 20,15 L 15,20 Z M 14,8 A 1,1 0 1 0 14,10 A 1,1 0 1 0 14,8"
+              Stroke="#13745A" StrokeThickness="1.4" Width="16" Height="16" />
+        <TextBlock Text="OFFERS" Foreground="#13745A" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </StackPanel>
+      <Border Name="TickerViewport" Grid.Column="1" ClipToBounds="True"
+              AutomationProperties.Name="{Binding TickerText}">
+        <Canvas Name="TickerStrip" Height="34" HorizontalAlignment="Left" IsHitTestVisible="False">
+          <TextBlock Name="FirstTickerCopy" Foreground="#165C49" FontSize="11" Canvas.Top="9" />
+          <TextBlock Name="SecondTickerCopy" Foreground="#165C49" FontSize="11" Canvas.Top="9" />
+        </Canvas>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

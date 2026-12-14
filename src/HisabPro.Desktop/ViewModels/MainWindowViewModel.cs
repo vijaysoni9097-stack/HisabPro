@@ -29,8 +29,7 @@ public partial class MainWindowViewModel : ObservableObject
             ["Restore & import"] = "Restore a database backup or import CSV data by module.",
             ["License & recovery"] = "View license status, import renewal files, or reset the owner sign-in.",
             ["Sync devices"] = "Connect your desktop and phone to the same business.",
-            ["WhatsApp settings"] = "Configure automatic invoice and customer-payment WhatsApp notifications.",
-            ["Offers"] = "View current Engineer Square offers and announcements."
+            ["WhatsApp settings"] = "Configure automatic invoice and customer-payment WhatsApp notifications."
         };
 
     [ObservableProperty]
@@ -89,9 +88,6 @@ public partial class MainWindowViewModel : ObservableObject
     private bool isWhatsAppSettings;
 
     [ObservableProperty]
-    private bool isOffers;
-
-    [ObservableProperty]
     private bool isSyncDevices;
 
     [ObservableProperty]
@@ -140,7 +136,10 @@ public partial class MainWindowViewModel : ObservableObject
         PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(IsAuthenticated))
+            {
                 HisabPro.Infrastructure.Sync.DeviceSyncService.Current.OwnerSignedIn = IsAuthenticated;
+                if (IsAuthenticated) _ = Offers.LoadAsync();
+            }
         };
         Overview = new OverviewViewModel(section => NavigateAsync(section));
         License.CompleteOwnerRecoveryCommand.PropertyChanged += (_, args) =>
@@ -148,7 +147,12 @@ public partial class MainWindowViewModel : ObservableObject
             if (args.PropertyName == nameof(License.CompleteOwnerRecoveryCommand.IsRunning))
                 LogoutCommand.NotifyCanExecuteChanged();
         };
-        License.OwnerCredentialsReset += username => Username = username;
+        License.OwnerCredentialsReset += username =>
+        {
+            Username = username;
+            Password = string.Empty;
+            LoginError = string.Empty;
+        };
     }
 
     partial void OnLoginErrorChanged(string value) => OnPropertyChanged(nameof(IsLoginErrorEmpty));
@@ -238,11 +242,10 @@ public partial class MainWindowViewModel : ObservableObject
         BackupImport.SetViewMode(IsBackupSettings, IsRestoreImport);
         IsLicenseAndRecovery = section == "License & recovery";
         IsWhatsAppSettings = section == "WhatsApp settings";
-        IsOffers = section == "Offers";
         IsSyncDevices = section == "Sync devices";
         IsDashboard = !IsSales && !IsCustomers && !IsProducts && !IsGallery && !IsPurchases && !IsExpenses && !IsSuppliers &&
                       !IsAccountsReports && !IsBusinessSettings && !IsBackupSettings && !IsRestoreImport &&
-                      !IsLicenseAndRecovery && !IsWhatsAppSettings && !IsSyncDevices && !IsOffers;
+                      !IsLicenseAndRecovery && !IsWhatsAppSettings && !IsSyncDevices;
         if (IsSales)
         {
             await Sales.LoadAsync();
@@ -290,10 +293,6 @@ public partial class MainWindowViewModel : ObservableObject
         else if (IsWhatsAppSettings)
         {
             WhatsAppSettings.Load();
-        }
-        else if (IsOffers)
-        {
-            await Offers.LoadAsync();
         }
         else if (section == "Overview")
         {

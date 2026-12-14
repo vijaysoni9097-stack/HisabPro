@@ -164,11 +164,6 @@ public partial class LicenseViewModel : ObservableObject
     [RelayCommand]
     private async Task CompleteOwnerRecoveryAsync()
     {
-        if (!HasValidRecoveryFile || string.IsNullOrWhiteSpace(recoveryId))
-        {
-            RecoveryMessage = "Select a valid support recovery file first.";
-            return;
-        }
         if (!ValidateOwnerCredentials(RecoveryUsername, RecoveryPassword, RecoveryPasswordConfirmation,
                 out var error))
         {
@@ -179,14 +174,38 @@ public partial class LicenseViewModel : ObservableObject
         try
         {
             var username = RecoveryUsername.Trim();
+            var savedCredentials = LocalOwnerCredentialStore.Load();
+            var hasSignedRecovery = HasValidRecoveryFile && !string.IsNullOrWhiteSpace(recoveryId);
+
+            if (!hasSignedRecovery)
+            {
+                var validation = DeviceSyncService.Current.GetLicenseValidation();
+                if (!validation.IsSignatureValid || validation.Payload?.Kind != "license")
+                {
+                    RecoveryMessage = "Activate this installation before resetting its owner password.";
+                    return;
+                }
+                if (savedCredentials is null)
+                {
+                    RecoveryMessage = "No saved owner account was found. Ask HisabERP support for a signed recovery file.";
+                    return;
+                }
+                if (!string.Equals(savedCredentials.Username, username, StringComparison.Ordinal))
+                {
+                    RecoveryMessage = "Enter the mobile number already saved for this account. To change it, select a signed support recovery file.";
+                    return;
+                }
+            }
+
             await Task.Run(() => LocalOwnerCredentialStore.Save(username, RecoveryPassword));
-            LicenseService.CompleteOwnerRecovery(recoveryId);
+            if (hasSignedRecovery)
+                LicenseService.CompleteOwnerRecovery(recoveryId!);
             OwnerCredentialsReset?.Invoke(username);
             RecoveryPassword = string.Empty;
             RecoveryPasswordConfirmation = string.Empty;
             HasValidRecoveryFile = false;
             recoveryId = null;
-            RecoveryMessage = $"Owner credentials reset for '{RecoveryUsername.Trim()}'. You can sign in now.";
+            RecoveryMessage = $"Password reset for '{username}'. You can sign in now.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
                                           InvalidOperationException or InvalidDataException)

@@ -1,12 +1,8 @@
-using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using HisabPro.Infrastructure.Persistence;
 
 namespace HisabPro.Desktop.ViewModels;
@@ -28,53 +24,6 @@ public sealed class ProductOfferFeed
     public List<ProductOffer>? Items { get; set; }
 }
 
-public sealed class ProductOfferCard : ObservableObject
-{
-    private static readonly Uri Site = new("https://www.engineersquare.in");
-    private string openError = string.Empty;
-
-    public string Title { get; }
-    public string Message { get; }
-    public string DateRange { get; }
-    public string? CtaLabel { get; }
-    public bool HasCta => !string.IsNullOrWhiteSpace(CtaLabel);
-    public string OpenError { get => openError; private set => SetProperty(ref openError, value); }
-    public IRelayCommand OpenCtaCommand { get; }
-
-    public ProductOfferCard(ProductOffer offer)
-    {
-        Title = offer.Title;
-        Message = offer.Message;
-        DateRange = $"{offer.StartDate} – {offer.EndDate}";
-        CtaLabel = offer.CtaLabel;
-        OpenCtaCommand = new RelayCommand(() => OpenLink(offer.CtaLink));
-    }
-
-    private void OpenLink(string? link)
-    {
-        OpenError = string.Empty;
-        if (string.IsNullOrWhiteSpace(link)) return;
-        var uri = link.StartsWith("/", StringComparison.Ordinal) && !link.StartsWith("//", StringComparison.Ordinal)
-            ? new Uri(Site, link)
-            : Uri.TryCreate(link, UriKind.Absolute, out var absolute) && absolute.Scheme == Uri.UriSchemeHttps
-                ? absolute
-                : null;
-        if (uri is null)
-        {
-            OpenError = "This offer link is not valid.";
-            return;
-        }
-        try
-        {
-            Process.Start(new ProcessStartInfo { FileName = uri.AbsoluteUri, UseShellExecute = true });
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            OpenError = "The offer link could not be opened on this device.";
-        }
-    }
-}
-
 public partial class ProductOffersViewModel : ObservableObject
 {
     private const string ProductId = "hisabpro";
@@ -84,7 +33,7 @@ public partial class ProductOffersViewModel : ObservableObject
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [ObservableProperty]
-    private ObservableCollection<ProductOfferCard> items = [];
+    private string tickerText = string.Empty;
 
     [ObservableProperty]
     private string statusMessage = string.Empty;
@@ -95,24 +44,16 @@ public partial class ProductOffersViewModel : ObservableObject
     [ObservableProperty]
     private bool isLoading;
 
-    public bool HasOffers => Items.Count > 0;
-    public bool ShowEmpty => !HasOffers && !IsLoading && !HasError;
-    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
-    public bool HasStatus => !string.IsNullOrWhiteSpace(StatusMessage);
+    public bool HasOffers => !string.IsNullOrWhiteSpace(TickerText);
 
-    partial void OnItemsChanged(ObservableCollection<ProductOfferCard> value) =>
-        OnPropertyChanged(nameof(HasOffers));
-    partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
-    partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(HasStatus));
-    partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(ShowEmpty));
+    partial void OnTickerTextChanged(string value) => OnPropertyChanged(nameof(HasOffers));
 
-    [RelayCommand]
     public async Task LoadAsync()
     {
         IsLoading = true;
         ErrorMessage = string.Empty;
         var cached = ReadCache(out var cacheError);
-        if (cached is not null) ReplaceItems(cached);
+        if (cached is not null) SetTickerText(cached);
 
         try
         {
@@ -120,7 +61,7 @@ public partial class ProductOffersViewModel : ObservableObject
             response.EnsureSuccessStatusCode();
             var feed = await response.Content.ReadFromJsonAsync<ProductOfferFeed>(JsonOptions);
             var current = CurrentOffers(ValidateFeed(feed));
-            ReplaceItems(current);
+            SetTickerText(current);
             try
             {
                 await WriteCacheAsync(current);
@@ -138,7 +79,7 @@ public partial class ProductOffersViewModel : ObservableObject
         {
             if (cached is not null)
             {
-                ReplaceItems(cached);
+                SetTickerText(cached);
                 StatusMessage = "Offline: showing saved offers still within their date range.";
             }
             else
@@ -186,8 +127,15 @@ public partial class ProductOffersViewModel : ObservableObject
             start <= today && end >= today).ToList();
     }
 
-    private void ReplaceItems(IEnumerable<ProductOffer> offers) =>
-        Items = new ObservableCollection<ProductOfferCard>(offers.Select(offer => new ProductOfferCard(offer)));
+    private void SetTickerText(IEnumerable<ProductOffer> offers)
+    {
+        TickerText = string.Join("    •    ", offers.Select(offer =>
+        {
+            var message = offer.Message.ReplaceLineEndings(" ").Replace('\t', ' ').Trim();
+            var callToAction = string.IsNullOrWhiteSpace(offer.CtaLabel) ? string.Empty : $" · {offer.CtaLabel}";
+            return $"{offer.Title}: {message}{callToAction}";
+        }));
+    }
 
     private static string CachePath =>
         Path.Combine(LocalDatabase.GetApplicationDataDirectory(), CacheFileName);
