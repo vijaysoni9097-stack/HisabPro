@@ -9,7 +9,7 @@ public sealed record ActivationOffer(string ActivationId, string ServerUrl, stri
     public Uri Validate()
     {
         if (!Guid.TryParseExact(ActivationId, "N", out _))
-            throw new InvalidOperationException("The installer activation reference is invalid. Contact HisabPro support.");
+            throw new InvalidOperationException("The installer activation reference is invalid. Contact HisabERP support.");
         if (!Uri.TryCreate(ServerUrl, UriKind.Absolute, out var server) ||
             server.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(server.UserInfo) ||
             !string.IsNullOrEmpty(server.Query) || !string.IsNullOrEmpty(server.Fragment) ||
@@ -62,9 +62,9 @@ public sealed class ActivationClient(HttpClient http, string? verificationKeyPem
         {
             var message = response.StatusCode switch
             {
-                HttpStatusCode.Conflict => "This activation code has already been used on another computer. Contact HisabPro support for a new code.",
-                HttpStatusCode.TooManyRequests => "Too many activation attempts. Please wait 15 minutes and try again, or contact HisabPro support.",
-                HttpStatusCode.Gone => "This activation code has expired or is disabled. Contact HisabPro support for a new code.",
+                HttpStatusCode.Conflict => "This activation code has already been used on another computer. Contact HisabERP support for a new code.",
+                HttpStatusCode.TooManyRequests => "Too many activation attempts. Please wait 15 minutes and try again, or contact HisabERP support.",
+                HttpStatusCode.Gone => "This activation code has expired or is disabled. Contact HisabERP support for a new code.",
                 HttpStatusCode.BadRequest or HttpStatusCode.Forbidden or HttpStatusCode.NotFound => "The activation code is incorrect or does not match this installer.",
                 _ => "The activation service is unavailable. Please try again later."
             };

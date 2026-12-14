@@ -51,7 +51,7 @@ public sealed class LocalPairingServer : IAsyncDisposable
         catch (SocketException exception)
         {
             certificate.Dispose();
-            throw new IOException("Could not start local pairing on the desktop. Close any other copy of HisabPro using this address and allow local network access through the firewall.", exception);
+            throw new IOException("Could not start local pairing on the desktop. Close any other copy of HisabERP using this address and allow local network access through the firewall.", exception);
         }
         catch { certificate.Dispose(); throw; }
     }

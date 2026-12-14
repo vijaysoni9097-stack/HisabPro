@@ -1,5 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="using:HisabPro.Desktop" x:Class="HisabPro.Desktop.MainWindow"
-        Title="HisabPro" Width="1280" Height="800" MinWidth="900" MinHeight="600">
-  <TextBlock Text="Opening HisabPro…" Margin="24" />
+        Title="HisabERP" Width="1280" Height="800" MinWidth="900" MinHeight="600">
+  <TextBlock Text="Opening HisabERP…" Margin="24" />
 </Window>

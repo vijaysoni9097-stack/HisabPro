@@ -62,11 +62,11 @@ public sealed partial class MainView : UserControl
     {
         var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Choose a HisabPro backup",
+            Title = "Choose a HisabERP backup",
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("HisabPro database backup") { Patterns = ["*.db"] },
+                new FilePickerFileType("HisabERP database backup") { Patterns = ["*.db"] },
                 new FilePickerFileType("All files") { Patterns = ["*"] }
             ]
         });
@@ -74,7 +74,7 @@ public sealed partial class MainView : UserControl
     }
 
     private async Task<string?> PickLicenseFileAsync() =>
-        await PickSignedFileAsync("Choose a HisabPro license or renewal file", "license");
+        await PickSignedFileAsync("Choose a HisabERP license or renewal file", "license");
 
     private async Task<string?> PickOwnerRecoveryFileAsync() =>
         await PickSignedFileAsync("Choose a signed owner recovery file", "recovery");
@@ -87,7 +87,7 @@ public sealed partial class MainView : UserControl
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType($"HisabPro {fileDescription} file") { Patterns = ["*.json"] },
+                new FilePickerFileType($"HisabERP {fileDescription} file") { Patterns = ["*.json"] },
                 new FilePickerFileType("All files") { Patterns = ["*"] }
             ]
         });
@@ -111,7 +111,7 @@ public sealed partial class MainView : UserControl
     {
         var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Save HisabPro file", SuggestedFileName = Path.GetFileName(path), ShowOverwritePrompt = true
+            Title = "Save HisabERP file", SuggestedFileName = Path.GetFileName(path), ShowOverwritePrompt = true
         });
         if (file is null) return false;
         await using var output = await file.OpenWriteAsync();

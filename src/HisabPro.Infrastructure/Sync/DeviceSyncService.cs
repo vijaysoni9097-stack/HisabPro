@@ -65,7 +65,7 @@ public sealed class DeviceSyncService
         catch (SyncCredentialAccessException exception) { SetStatus(exception.Message); }
         catch (RelayConfigurationException exception) { SetStatus(exception.Message); }
         catch (Exception exception) when(exception is IOException or InvalidOperationException or FormatException or System.Net.WebSockets.WebSocketException or System.Security.Cryptography.CryptographicException or OperationCanceledException)
-        {SetStatus(IsLocalWifi ? "Keep both devices on the same Wi-Fi and HisabPro open on the desktop. Use Reconnect in Sync devices." : profile?.IsHost==false ? "Connect to the internet and open the host app to sync. Use Reconnect in Sync devices." : "Sync could not connect. Open Sync devices to reconnect.");}
+        {SetStatus(IsLocalWifi ? "Keep both devices on the same Wi-Fi and HisabERP open on the desktop. Use Reconnect in Sync devices." : profile?.IsHost==false ? "Connect to the internet and open the host app to sync. Use Reconnect in Sync devices." : "Sync could not connect. Open Sync devices to reconnect.");}
     }
     // Test a key before changing the selected business. Existing local records are never merged or deleted.
     public async Task JoinAsync(string key, bool activateImmediately = false)
@@ -106,7 +106,7 @@ public sealed class DeviceSyncService
         else
         {
             pendingRestart = true;
-            SetStatus("Paired using the desktop license. Close and reopen HisabPro to use its business. Your previous local records are kept separately.");
+            SetStatus("Paired using the desktop license. Close and reopen HisabERP to use its business. Your previous local records are kept separately.");
         }
     }
     public async Task CreateHostAsync(string relayUrl)
@@ -121,7 +121,7 @@ public sealed class DeviceSyncService
         if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
             throw new InvalidOperationException("Start Local Wi-Fi pairing on the desktop, then scan its QR with this phone.");
         if (LocalDatabase.IsPairedClient)
-            throw new InvalidOperationException("This device already uses another business host. Disconnect and reopen HisabPro before hosting its local business.");
+            throw new InvalidOperationException("This device already uses another business host. Disconnect and reopen HisabERP before hosting its local business.");
         var server = new LocalPairingServer(address ?? findDesktopAddress());
         try
         {
@@ -143,7 +143,7 @@ public sealed class DeviceSyncService
             await trial.ConnectAsync(timeout.Token).ConfigureAwait(false);
             await trial.WaitForHostAsync(timeout.Token).ConfigureAwait(false);
             if (!trial.IsConnected || trial.RemotePeer != trial.DeviceId)
-                throw new IOException("This address did not register this device as a HisabPro relay host. Check the relay setup.");
+                throw new IOException("This address did not register this device as a HisabERP relay host. Check the relay setup.");
 
             // A failed setup must not save or advertise an unusable invitation, or
             // replace an already working business connection.
@@ -205,7 +205,7 @@ public sealed class DeviceSyncService
         {
             if (ReferenceEquals(relay, connection))
                 SetStatus(pairing.IsLocalWifi
-                    ? "Local connection lost. Keep both devices on the same Wi-Fi and HisabPro open on the desktop. Check history before retrying a save."
+                    ? "Local connection lost. Keep both devices on the same Wi-Fi and HisabERP open on the desktop. Check history before retrying a save."
                     : "Relay disconnected. Pairing is unavailable until the connection is restored. Check history before retrying a save.");
         };
         connection.HostChanged += id =>
@@ -245,7 +245,7 @@ public sealed class DeviceSyncService
         {
             if(relay is not {IsConnected:true} || relay.RemotePeer==Guid.Empty)
                 throw new InvalidOperationException(IsLocalWifi
-                    ? "Connect both devices to the same Wi-Fi and keep HisabPro open on the desktop, then choose Reconnect in Sync devices."
+                    ? "Connect both devices to the same Wi-Fi and keep HisabERP open on the desktop, then choose Reconnect in Sync devices."
                     : "Connect both devices to the internet and keep the host app open, then choose Reconnect in Sync devices.");
             return new DbContextOptionsBuilder<HisabProDbContext>().UseSqlite(new RemoteDatabaseConnection(new RelayDatabase(relay),LocalSchemaId()),contextOwnsConnection:true).Options;
         };
@@ -259,7 +259,7 @@ public sealed class DeviceSyncService
         try
         {
             if (allowUserInteraction) backgroundCredentialAccessBlocked = false;
-            if (pendingRestart) throw new InvalidOperationException("Close and reopen HisabPro to finish connecting the selected business.");
+            if (pendingRestart) throw new InvalidOperationException("Close and reopen HisabERP to finish connecting the selected business.");
             if(invitation is null)throw new InvalidOperationException("Set up or join a business first.");
             connectionAttempted = true;
             var previousRelay = relay; var previousDatabase = host;
@@ -280,7 +280,7 @@ public sealed class DeviceSyncService
                 await RefreshPairedLicenseAsync(connection, allowUserInteraction).ConfigureAwait(false);
             }
             SetStatus(IsLocalWifi
-                ? "Connected over Local Wi-Fi. Keep HisabPro open on the desktop and both devices on the same network."
+                ? "Connected over Local Wi-Fi. Keep HisabERP open on the desktop and both devices on the same network."
                 : IsHost ? "Hosting this business. Keep this app open and online for paired devices." : "Connected to your business host. Purchases, sales and stock use the shared database.");
         }
         catch (Exception exception) when (connectionAttempted && (exception is IOException or InvalidOperationException or OperationCanceledException or System.Net.WebSockets.WebSocketException))
@@ -308,7 +308,7 @@ public sealed class DeviceSyncService
             relay=null;host=null;Secrets.Delete();profile=null;invitation=null;pendingRestart=false;
             backgroundCredentialAccessBlocked = false;
             // Keep the current database selection until restart so loaded drafts cannot switch businesses.
-            SetStatus("Disconnected. Close and reopen HisabPro to return to this device's own business. To revoke a shared key, stop hosting and generate a new key.");
+            SetStatus("Disconnected. Close and reopen HisabERP to return to this device's own business. To revoke a shared key, stop hosting and generate a new key.");
         }
         finally {gate.Release();}
     }
@@ -370,7 +370,7 @@ public sealed class DeviceSyncService
                 SetStatus(exception.Message);
             }
             catch (Exception exception) when (exception is IOException or InvalidOperationException or System.Net.WebSockets.WebSocketException or OperationCanceledException or FormatException or System.Security.Cryptography.CryptographicException)
-            { SetStatus(IsLocalWifi ? "Waiting for the desktop on your local Wi-Fi. HisabPro will reconnect automatically." : "Sync is waiting for internet and the host app. It will reconnect automatically."); }
+            { SetStatus(IsLocalWifi ? "Waiting for the desktop on your local Wi-Fi. HisabERP will reconnect automatically." : "Sync is waiting for internet and the host app. It will reconnect automatically."); }
         }
     }
 }

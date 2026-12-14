@@ -14,7 +14,7 @@ using AndroidActivityResult = Android.App.Result;
 using Path = System.IO.Path;
 
 namespace HisabPro.Android;
-[Activity(Label="HisabPro",Theme="@style/HisabProTheme",Icon="@drawable/hisabpro_icon",MainLauncher=true,Exported=true,
+[Activity(Label="HisabERP",Theme="@style/HisabProTheme",Icon="@drawable/hisabpro_icon",MainLauncher=true,Exported=true,
  ConfigurationChanges=ConfigChanges.Orientation|ConfigChanges.ScreenSize|ConfigChanges.UiMode,
  WindowSoftInputMode=global::Android.Views.SoftInput.AdjustResize)]
 public sealed class MainActivity:AvaloniaMainActivity<App>

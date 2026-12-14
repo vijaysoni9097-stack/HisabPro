@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key>
-  <string>HisabPro</string>
+  <string>HisabERP</string>
   <key>CFBundleDisplayName</key>
-  <string>HisabPro</string>
+  <string>HisabERP</string>
   <key>CFBundleIdentifier</key>
   <string>com.hisabpro.desktop</string>
   <key>CFBundleExecutable</key>
@@ -21,6 +21,6 @@
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>Connect to your phone on the same Wi-Fi to share HisabPro business data and its license.</string>
+  <string>Connect to your phone on the same Wi-Fi to share HisabERP business data and its license.</string>
 </dict>
 </plist>

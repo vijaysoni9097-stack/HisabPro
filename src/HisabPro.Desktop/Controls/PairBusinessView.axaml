@@ -2,7 +2,7 @@
              xmlns:vm="using:HisabPro.Desktop.ViewModels"
              x:Class="HisabPro.Desktop.Controls.PairBusinessView" x:DataType="vm:SyncSettingsViewModel">
   <StackPanel Spacing="12" IsEnabled="{Binding !IsBusy}">
-    <TextBlock Text="Connect both devices to the same Wi-Fi. On the desktop, open System settings → Sync devices → Start Local Wi-Fi pairing, then show its QR. Keep HisabPro signed in and open on the desktop."
+    <TextBlock Text="Connect both devices to the same Wi-Fi. On the desktop, open System settings → Sync devices → Start Local Wi-Fi pairing, then show its QR. Keep HisabERP signed in and open on the desktop."
                Classes="muted" TextWrapping="Wrap" />
     <Button Name="ScanDesktopPairingQr" Content="Scan desktop QR" Command="{Binding ScanCommand}"
             IsVisible="{Binding CanScan}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />

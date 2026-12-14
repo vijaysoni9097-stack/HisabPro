@@ -26,7 +26,7 @@ public sealed class LocalRoomDetectionClient : IRoomDetectionClient
             return await Task.Run(() => Infer(modelPath, uprightJpeg, target, cancellation), cancellation);
         }
         catch (OnnxRuntimeException e) when (cancellation.IsCancellationRequested) { throw new OperationCanceledException("Local detection cancelled.", e, cancellation); }
-        catch (OnnxRuntimeException e) { throw new InvalidOperationException("The free AI model could not run on this computer. Try again with other applications closed or install the latest HisabPro build.", e); }
+        catch (OnnxRuntimeException e) { throw new InvalidOperationException("The free AI model could not run on this computer. Try again with other applications closed or install the latest HisabERP build.", e); }
         finally { Gate.Release(); }
     }
 

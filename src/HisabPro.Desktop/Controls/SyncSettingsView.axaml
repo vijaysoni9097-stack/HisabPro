@@ -10,7 +10,7 @@
   <Border Classes="error" IsVisible="{Binding HasError}"><TextBlock Text="{Binding Error}" TextWrapping="Wrap" /></Border>
   <Border Classes="card" Padding="18"><StackPanel Spacing="10">
    <TextBlock Text="1. Start Local Wi-Fi pairing" FontWeight="SemiBold" />
-   <TextBlock Text="Start this on the desktop that has your business records. Its local address and secure QR are generated automatically. Allow HisabPro through the desktop firewall if asked." TextWrapping="Wrap" Classes="muted" />
+   <TextBlock Text="Start this on the desktop that has your business records. Its local address and secure QR are generated automatically. Allow HisabERP through the desktop firewall if asked." TextWrapping="Wrap" Classes="muted" />
    <Button Content="Start Local Wi-Fi pairing" Command="{Binding StartLocalHostingCommand}" IsVisible="{Binding CanHostLocal}" Classes="primary" HorizontalAlignment="Left" />
    <TextBlock Text="Local Wi-Fi hosting runs on the desktop. Use the QR or pairing key to connect this phone." IsVisible="{Binding !CanHostLocal}" TextWrapping="Wrap" Classes="muted" />
    <Expander Header="Optional: internet relay for different networks">

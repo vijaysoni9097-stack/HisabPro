@@ -18,7 +18,7 @@
                      IsVisible="{Binding IsUsingHostLicense}" FontSize="12" TextWrapping="Wrap" Foreground="#0F766E" />
           <Button Content="Refresh desktop license" Command="{Binding RefreshHostLicenseCommand}"
                   IsVisible="{Binding IsUsingHostLicense}" HorizontalAlignment="Left" />
-          <TextBlock Text="Share this installation ID with HisabPro support when requesting a license or renewal file."
+          <TextBlock Text="Share this installation ID with HisabERP support when requesting a license or renewal file."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBox Text="{Binding InstallationId}" IsReadOnly="True" />
           <Button Classes="primary" Content="Import or renew signed license"
@@ -39,15 +39,15 @@
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
           <TextBlock Text="Owner account recovery" FontSize="18" FontWeight="SemiBold" />
-          <TextBlock Text="Contact HisabPro support with this installation ID. After verifying ownership, support can send a signed, single-use recovery file."
+          <TextBlock Text="Contact HisabERP support with this installation ID. After verifying ownership, support can send a signed, single-use recovery file."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <Button Content="Select signed recovery file"
                   Command="{Binding SelectRecoveryFileCommand}"
                   HorizontalAlignment="Left" />
           <TextBlock Text="{Binding RecoveryMessage}" FontSize="12" Foreground="#526079"
                      TextWrapping="Wrap" />
-          <TextBlock Text="New owner username" FontSize="12" FontWeight="SemiBold" />
-          <TextBox Text="{Binding RecoveryUsername}" Watermark="At least 3 characters" />
+          <TextBlock Text="New owner mobile number" FontSize="12" FontWeight="SemiBold" />
+          <TextBox Text="{Binding RecoveryUsername}" Watermark="10-digit number, without country code" MaxLength="10" />
           <TextBlock Text="New password" FontSize="12" FontWeight="SemiBold" />
           <TextBox Text="{Binding RecoveryPassword}" PasswordChar="●"
                    Watermark="At least 8 characters" />

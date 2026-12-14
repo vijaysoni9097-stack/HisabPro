@@ -113,7 +113,7 @@ public sealed class ActivationLedger
         var revoked = Convert.ToInt32(reader["Revoked"]) != 0;
         reader.Close();
         if (revoked || failures >= 20 || now >= expires || (device is null && now >= codeExpires))
-            return Failure(410, "This activation is expired or disabled. Contact HisabPro support.");
+            return Failure(410, "This activation is expired or disabled. Contact HisabERP support.");
         if (now < blockedUntil) return Failure(429, "Too many attempts. Wait 15 minutes before retrying.");
         if (!CryptographicOperations.FixedTimeEquals(hash, HashCode(request.Code)))
         {
@@ -155,7 +155,7 @@ public sealed class ActivationLedger
         claim.Parameters.AddWithValue("$id", request.ActivationId);
         claim.ExecuteNonQuery();
         transaction.Commit();
-        return new(200, new(signed, "This computer is activated. You can use HisabPro offline."));
+        return new(200, new(signed, "This computer is activated. You can use HisabERP offline."));
     }
 
     public bool Revoke(string activationId)

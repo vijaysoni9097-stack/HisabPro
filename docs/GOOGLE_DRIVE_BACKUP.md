@@ -1,4 +1,4 @@
-# Google Drive daily backups — HisabPro, Karivo and Preclinic
+# Google Drive daily backups — HisabERP, Karivo and Preclinic
 
 ## What the owner gets
 
@@ -6,11 +6,11 @@ Connect a personal or business Google account once in the application's backup s
 
 | Application | Owner screen | Drive folder | Recovery file |
 | --- | --- | --- | --- |
-| HisabPro | Backup settings → Your Google Drive | HisabPro Backups | `.db`, compatible with Restore & import |
+| HisabERP | Backup settings → Your Google Drive | HisabERP Backups | `.db`, compatible with Restore & import |
 | Karivo | Backups & recovery → Google Drive | Karivo Backups | encrypted `.karivo`, compatible with Restore a backup |
 | Preclinic (`opd-1`) | Settings → Your Google Drive backups | Preclinic Backups | encrypted `.preclinic`, restore utility below |
 
-The daily schedule uses the computer's calendar day for HisabPro/Karivo, and the clinic's configured time zone for Preclinic. The first connected backup is due immediately. Failed uploads retry automatically, at most once every 15 minutes. Manual backup can retry sooner.
+The daily schedule uses the computer's calendar day for HisabERP/Karivo, and the clinic's configured time zone for Preclinic. The first connected backup is due immediately. Failed uploads retry automatically, at most once every 15 minutes. Manual backup can retry sooner.
 
 Before uploading, the worker creates and checks a consistent database snapshot, then removes older backup days while preserving the newest available previous-day copy. After a verified upload, cleanup keeps one copy per day for the latest **two successfully backed-up days**. For normal daily use this means today and yesterday. After missed days, it means today and the most recent available earlier day; missing historical snapshots cannot be recreated. Same-day retries replace duplicate copies only after a successful upload. Cleanup only targets this app's backup set; other Drive files, other computers, other clinics and other products are not touched.
 
@@ -18,7 +18,7 @@ If a new upload fails, the newest existing earlier backup remains. If cleanup fa
 
 After **seven full days without a verified upload**, an in-app reminder asks the owner to connect to the internet and check/reconnect Drive. Work remains available offline. Successful backup resets the reminder. First-time setup uses the connection date until the first verified upload.
 
-HisabPro/Karivo must be running on an awake, internet-connected computer. They catch up when reopened. HisabPro backs up only on the business host, not paired client devices. Preclinic runs its schedule in the API server, even when the browser is closed; the server and its internet connection must be running. Its admin browser also retains the last known backup timestamp for an offline reminder. Existing local backups remain separate.
+HisabERP/Karivo must be running on an awake, internet-connected computer. They catch up when reopened. HisabERP backs up only on the business host, not paired client devices. Preclinic runs its schedule in the API server, even when the browser is closed; the server and its internet connection must be running. Its admin browser also retains the last known backup timestamp for an offline reminder. Existing local backups remain separate.
 
 ## One-time developer setup in Google Cloud
 
@@ -27,25 +27,25 @@ Customers do **not** create Cloud projects, enter API keys, or share Google pass
 1. Open [Google Cloud Console](https://console.cloud.google.com/), create/select an Engineer Square project, and enable **Google Drive API** under APIs & Services → Library.
 2. Open **Google Auth Platform** and configure branding, support email and audience. Use an External audience for customers outside your organisation. Add the developer's account under Test users for the first test.
 3. Under Data Access, add only `https://www.googleapis.com/auth/drive.file`. This limits access to files created/opened by the app; full Drive access is unnecessary. [Google's scope reference](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
-4. Under Clients, create two **Desktop app** OAuth clients, one named HisabPro and one named Karivo. Download each JSON configuration. Native desktop sign-in uses the system browser, loopback redirect and PKCE; do not create Web clients for these two apps. [Desktop flow](https://developers.google.com/identity/protocols/oauth2/native-app).
+4. Under Clients, create two **Desktop app** OAuth clients, one named HisabERP and one named Karivo. Download each JSON configuration. Native desktop sign-in uses the system browser, loopback redirect and PKCE; do not create Web clients for these two apps. [Desktop flow](https://developers.google.com/identity/protocols/oauth2/native-app).
 5. Create a separate **Web application** OAuth client for Preclinic. Register its exact API callback URI as explained below. Keep that client's secret on the backend.
 6. Test with the listed test account. Before distributing to customers, switch the consent app's publishing status to **In production**, complete any Google-required verification/branding/domain steps, and reconnect the apps to obtain new production grants. External apps left in Testing get Drive refresh tokens that expire after seven days; that is independent of this feature's seven-day backup reminder. [Google's token expiration rules](https://developers.google.com/identity/protocols/oauth2#expiration).
 
 No service account or developer-owned shared Drive is used. Storage and access belong to each connecting owner. Live OAuth acceptance/upload must be checked with an actual Google test account after credentials are configured; synthetic tests do not replace that step.
 
-## Configure HisabPro
+## Configure HisabERP
 
-For a local developer test, put the downloaded **HisabPro Desktop app** JSON at:
+For a local developer test, put the downloaded **HisabERP Desktop app** JSON at:
 
 ```
-<HisabPro application data directory>/google-drive-backup/google-drive-client.json
+<HisabERP application data directory>/google-drive-backup/google-drive-client.json
 ```
 
-On this Mac the application data directory is normally `~/Library/Application Support/HisabPro`; use the app's normal data directory on Windows. The JSON must contain Google's `installed.client_id` and `installed.client_secret` properties.
+On this Mac the application data directory remains `~/Library/Application Support/HisabPro` for existing installs; HisabERP keeps using this folder so existing businesses and settings remain available. The JSON must contain Google's `installed.client_id` and `installed.client_secret` properties.
 
 For an installer build, place the downloaded file at `config/hisabpro-google-drive-client.json` before publishing. The desktop project copies it into the app as `google-drive-client.json`. The real file is ignored by Git; `config/hisabpro-google-drive-client.json.example` documents its shape. In GitHub Actions, configure repository secret **HISABPRO_GOOGLE_DRIVE_CLIENT_JSON** with the downloaded JSON. The workflow materialises it during the native build. Do not put a Web OAuth secret or refresh token into a desktop build.
 
-Rebuild both Windows and Mac from the same source using `node scripts/build-release.mjs`. Open Backup settings → Connect Google Drive, choose your own account, grant access and wait for the first verified backup. HisabPro uses the existing `.db` backup format; account credentials, licence files and machine secrets are not included in that database snapshot. Download a file from HisabPro Backups and restore it using Restore & import.
+Rebuild both Windows and Mac from the same source using `node scripts/build-release.mjs`. Open Backup settings → Connect Google Drive, choose your own account, grant access and wait for the first verified backup. HisabERP uses the existing `.db` backup format; account credentials, licence files and machine secrets are not included in that database snapshot. Download a file from HisabERP Backups and restore it using Restore & import.
 
 ## Configure Karivo
 
@@ -96,7 +96,7 @@ The recovery passphrase is prompted privately. The utility verifies/decrypts the
 
 ## Live test and publishing status — 9 December 2026
 
-All three actual implementations passed real OAuth, token refresh, synthetic backup upload/download and recovery checks. HisabPro's downloaded SQLite database passed integrity checks; Karivo restored its encrypted backup into an empty workspace; Preclinic restored its encrypted backup and synthetic document into an empty database. No customer records were used.
+All three actual implementations passed real OAuth, token refresh, synthetic backup upload/download and recovery checks. HisabERP's downloaded SQLite database passed integrity checks; Karivo restored its encrypted backup into an empty workspace; Preclinic restored its encrypted backup and synthetic document into an empty database. No customer records were used.
 
 The Engineer Square consent app is **External / In production**. The approved backup privacy disclosures are live at [engineersquare.in/privacy](https://engineersquare.in/privacy). Google confirms that scope verification is not required for the configured non-sensitive `drive.file` scope. Separate branding verification remains pending; production publishing does not mean Google has verified the branding.
 

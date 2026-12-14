@@ -1,6 +1,6 @@
-# How to use HisabPro
+# How to use HisabERP
 
-A step-by-step guide to the current HisabPro desktop application.
+A step-by-step guide to the current HisabERP desktop application.
 
 **Start with Steps 1–6 when setting up a business.** After that, use the sections you need for daily work. Steps marked optional are needed only when that situation applies. Button and field names appear in **bold** so you can find them in the app.
 
@@ -8,7 +8,7 @@ A step-by-step guide to the current HisabPro desktop application.
 
 | What you want to do | Start here |
 |---|---|
-| Activate the app and sign in | [Step 1](#step-1-open-and-activate-hisabpro) |
+| Activate the app and sign in | [Step 1](#step-1-open-and-activate-hisaberp) |
 | Set up business details and backups | [Step 5](#step-5-save-your-business-details) |
 | Add or manage suppliers | [Step 7](#step-7-add-a-supplier) |
 | Create products and manage stock | [Step 9](#step-9-create-a-product-and-enter-opening-stock) |
@@ -22,36 +22,35 @@ A step-by-step guide to the current HisabPro desktop application.
 | Use Overview and Accounts & reports | [Step 32](#step-32-use-overview-and-select-a-date-range) |
 | Back up, restore, or import data | [Step 34](#step-34-create-a-manual-backup) |
 | Renew a license or recover owner sign-in | [Step 37](#step-37-check-or-renew-your-license) |
-| Move to another computer | [Step 39](#step-39-move-hisabpro-to-another-computer) |
+| Move to another computer | [Step 39](#step-39-move-hisaberp-to-another-computer) |
 | Log out and finish the day | [Step 40](#step-40-finish-the-day-and-log-out) |
 
-## Step 1: Open and activate HisabPro
+## Step 1: Open and activate HisabERP
 
-1. Open the HisabPro application supplied for your computer. On macOS, open **HisabPro.app**.
+1. Open the HisabERP application supplied for your computer. On macOS, open **HisabPro.app**.
 2. For a new independent business, expand **Activate a separate business instead** and find the **installation ID**.
-3. Share that ID with HisabPro support and request a signed license file.
+3. Share that ID with HisabERP support and request a signed license file.
 4. Click **Choose signed license file** and select the file supplied by support.
 5. Check the license message. Continue when the license is accepted.
 
 The license belongs to that installation. Keep your installation ID and license file for future support or renewal. You do not need to generate a license yourself.
 
-**Already using HisabPro on a licensed desktop?** On the updated phone app, choose **Scan desktop QR** or paste its pairing key, then **Connect to my desktop**. The phone uses the desktop license for the shared business; do not look for or import the desktop license file on your phone. On the updated desktop, open **System settings → Sync devices → Start Local Wi-Fi pairing → Show pairing QR and key**. Keep both devices on the same Wi-Fi and the desktop signed in and open. This local mode needs no hosting, domain or internet. See [device pairing instructions](docs/mobile-sync.md#step-3-pair-another-device).
+**Already using HisabERP on a licensed desktop?** On the updated phone app, choose **Scan desktop QR** or paste its pairing key, then **Connect to my desktop**. The phone uses the desktop license for the shared business; do not look for or import the desktop license file on your phone. On the updated desktop, open **System settings → Sync devices → Start Local Wi-Fi pairing → Show pairing QR and key**. Keep both devices on the same Wi-Fi and the desktop signed in and open. This local mode needs no hosting, domain or internet. See [device pairing instructions](docs/mobile-sync.md#step-3-pair-another-device).
 
-## Step 2: Create the owner account
+## Step 2: Set the owner sign-in
 
-1. After activation, use **Create your device sign-in**.
-2. Enter an **Owner username** with at least three characters. The username `admin` is reserved.
-3. Enter a password with at least eight characters.
-4. Re-enter it in **Confirm password**.
-5. Click **Create account**.
-6. Complete the initial backup setup when the app opens **Backup settings**; see [Step 6](#step-6-set-up-your-backup-plan).
+1. After activation, ask HisabERP support for a signed owner recovery file for this installation.
+2. On the login screen, expand **Reset password (old password not required)** and click **Select recovery file**.
+3. Enter the owner's 10-digit mobile number without a country code.
+4. Enter a password with at least eight characters, then confirm it.
+5. Click **Reset owner sign-in**, then sign in with the mobile number and password.
 
-Keep your sign-in details safe. HisabPro has no shared default username and password.
+The signed recovery file is single-use and replaces account creation. HisabERP has no shared default username and password.
 
 ## Step 3: Sign in on later visits
 
-1. Open HisabPro.
-2. Enter your **Username** and **Password**.
+1. Open HisabERP.
+2. Enter the saved **Mobile number** and **Password**. Older installations may still use their existing username until credentials are reset.
 3. Click **Sign in**, or press **Enter** while in either field.
 4. If an error appears, correct the username/password and try again. Use [Step 38](#step-38-recover-a-forgotten-owner-username-or-password) if you cannot remember them.
 
@@ -71,7 +70,7 @@ Use the left sidebar to move between these pages:
 | **Accounts & reports** | Sales/purchase summaries, collections, outstanding balances, GST summary, expenses, and stock estimates. |
 | **Business settings** | Your business identity, address, state code, financial year, and document prefixes. |
 | **System settings → Backup settings** | Backup folder, automatic backup plan, and **Back up now**. |
-| **System settings → Restore & import** | Restore an existing HisabPro backup or import supported CSV modules. |
+| **System settings → Restore & import** | Restore an existing HisabERP backup or import supported CSV modules. |
 | **System settings → License & recovery** | Installation ID, license renewal, and owner account recovery. |
 | **System settings → WhatsApp settings** | Payment reminder integration settings. |
 | **Log out** | Return to sign-in; located below your account name at the bottom of the sidebar. |
@@ -434,8 +433,8 @@ Customer credit already paid in advance is different from an unpaid balance. The
 
 1. EngineerSquare manages the Meta WhatsApp sender and its credentials centrally. Customer installations do not need a phone number ID or access token.
 2. In **Sales & billing**, enter the customer's phone and select **Customer allows invoices and payment updates on WhatsApp** only after the customer opts in.
-3. After the invoice is saved, HisabPro sends an approved invoice template with the PDF attached. The customer must be attached to a saved customer record.
-4. The computer needs an active HisabPro installation and internet access. Meta must approve the document-header invoice template before delivery works.
+3. After the invoice is saved, HisabERP sends an approved invoice template with the PDF attached. The customer must be attached to a saved customer record.
+4. The computer needs an active HisabERP installation and internet access. Meta must approve the document-header invoice template before delivery works.
 
 WhatsApp requires internet access and may have Meta charges. Invoice and contact details are sent through EngineerSquare's service to Meta. A successful API response confirms acceptance by Meta, not final delivery.
 
@@ -531,13 +530,13 @@ Interpret the figures this way:
 
 A database backup preserves saved business records, including payments, credit adjustments, stock, supplier notes, and expenses. It does not save unfinished forms. Backup plans, owner credentials, license files, and machine-specific integration settings must be handled separately when moving computers.
 
-## Step 35: Restore a HisabPro database backup
+## Step 35: Restore a HisabERP database backup
 
 1. Sign in to the target installation with the owner account and an active editing license.
 2. Save or finish current work and create a fresh manual backup first.
 3. Configure a valid backup folder/plan in **Backup settings**; the restore needs that location for its safety copy.
 4. Open **System settings → Restore & import**.
-5. Click **Choose backup file…** and select the intended HisabPro database backup.
+5. Click **Choose backup file…** and select the intended HisabERP database backup.
 6. Check that it is the correct business and backup before clicking **Restore selected backup**.
 7. Wait for completion. The app creates a safety copy and replaces the current business database with the selected backup.
 8. Review Overview and the relevant histories after the app reloads them.
@@ -546,7 +545,7 @@ Restore replaces the current business data; it does not merge two databases. Unf
 
 ## Step 36: Import data from CSV (optional)
 
-Use this for migration from another application. For another HisabPro installation, use database backup/restore instead.
+Use this for migration from another application. For another HisabERP installation, use database backup/restore instead.
 
 1. Make a backup and choose the date at which the imported business opening position should start.
 2. Open **System settings → Restore & import → Import CSV data by module**.
@@ -574,31 +573,31 @@ If this device is paired to a desktop, renew the license on that desktop and cho
 
 The app shows an expiry warning near expiry. An expired valid license permits viewing existing records and making backups, but blocks business changes, restore, and imports. You can also import a renewed license from the login screen. Renewals must match the installation ID; editing a license file yourself will not renew it.
 
-## Step 38: Recover a forgotten owner username or password
+## Step 38: Reset a forgotten owner password
 
-1. Contact HisabPro support with the installation ID so ownership can be verified.
+1. Contact HisabERP support with the installation ID so ownership can be verified.
 2. Obtain a signed owner recovery file for that installation.
-3. On the login screen, expand **Forgot owner sign-in?** and click **Select recovery file**. If already signed in, use **System settings → License & recovery → Select signed recovery file**.
+3. On the login screen, expand **Reset password (old password not required)** and click **Select recovery file**. If already signed in, use **System settings → License & recovery → Select signed recovery file**.
 4. Select the support-provided file and check the verification message.
-5. Enter the new owner username, new password, and password confirmation.
+5. Enter the new 10-digit mobile number without a country code, new password, and password confirmation. The old password is not required.
 6. Click **Reset owner sign-in** on the login screen, or **Reset owner credentials** in License & recovery.
-7. Sign in using the new details.
+7. Sign in using the new mobile number and password; the mobile number is filled in automatically.
 
-Use a username of at least three characters other than `admin`, and a password of at least eight characters. A recovery file is single-use and expires; request a new file if it is no longer accepted. Recovery changes the sign-in credentials, not the business records.
+Use a 10-digit mobile number without the country code and a password of at least eight characters. A recovery file is single-use and expires; request a new file if it is no longer accepted. Resetting credentials changes the sign-in only, not the business records.
 
-## Step 39: Move HisabPro to another computer
+## Step 39: Move HisabERP to another computer
 
 1. On the old computer, save your work and create a current database backup.
 2. Copy that backup to a safe location available on the new computer.
-3. Install/open HisabPro on the new computer and note its installation ID.
+3. Install/open HisabERP on the new computer and note its installation ID.
 4. Ask support for the license/transfer file appropriate to the new installation.
-5. Activate it and set up the owner account.
+5. Activate it and set the owner sign-in using a support-provided recovery file.
 6. Configure the new computer's backup folder and plan.
-7. Restore the business backup using [Step 35](#step-35-restore-a-hisabpro-database-backup).
+7. Restore the business backup using [Step 35](#step-35-restore-a-hisaberp-database-backup).
 8. Check product stock, customers, suppliers, bills, balances, and recent payments.
 9. Reconfigure WhatsApp settings if you use the integration.
 
-A business-database backup does not automatically transfer the old computer's owner sign-in, license activation, backup schedule, or WhatsApp token. Do not use CSV import merely to move an existing HisabPro business database.
+A business-database backup does not automatically transfer the old computer's owner sign-in, license activation, backup schedule, or WhatsApp token. Do not use CSV import merely to move an existing HisabERP business database.
 
 ## Step 40: Finish the day and log out
 

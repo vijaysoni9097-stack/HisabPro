@@ -1,12 +1,12 @@
 # Free room visualizer: setup and showroom guide
 
-HisabPro for Windows and macOS includes **Gallery → select a product → Try in customer's room**. It automatically detects a floor or wall using AI on the computer, then applies the selected product's real tile/flooring texture or a paint colour.
+HisabERP for Windows and macOS includes **Gallery → select a product → Try in customer's room**. It automatically detects a floor or wall using AI on the computer, then applies the selected product's real tile/flooring texture or a paint colour.
 
 **No OpenAI account, API key, credit card, Vercel AI Gateway, or paid AI usage is required.** Internet is needed only for a one-time public model download. Room photos are processed locally.
 
 ## First-time setup
 
-1. Open the updated HisabPro desktop app and sign in as usual. Normal HisabPro activation/licensing is separate from this free AI feature.
+1. Open the updated HisabERP desktop app and sign in as usual. Normal HisabERP activation/licensing is separate from this free AI feature.
 2. Open **Gallery**, choose a product, and click **Try in customer's room**.
 3. Import a JPG/PNG room photo, choose **Floor** or **Wall**, and tick **Enable free on-device AI**.
 4. Click **Detect with free AI**. On first use the app downloads about **238 MB** from Hugging Face's public model repository. No sign-up is required. Keep the internet connected until the download completes; progress is shown in the window.
@@ -57,7 +57,7 @@ During setup, Vercel's hosted OpenAI route required payment-card verification. T
 - File size: `238434293` bytes.
 - SHA-256: `fea729ab6c5d338bc79ad3d986b073e6faa12c97255eafd78a1f7145326e534e`.
 - Runtime: [Microsoft ONNX Runtime](https://onnxruntime.ai/docs/get-started/with-csharp.html), CPU execution. Telemetry events are disabled by the app.
-- The model licence and source notices are embedded in the app and copied into the model cache after download. A readable copy is in `docs/ROOM_AI_MODEL_LICENSE.txt` in the HisabPro repository.
+- The model licence and source notices are embedded in the app and copied into the model cache after download. A readable copy is in `docs/ROOM_AI_MODEL_LICENSE.txt` in the HisabERP repository.
 
 Only the public model file is downloaded. The model host/CDN can see normal download metadata such as the computer's public IP address. Room photos, product textures and detection masks are not uploaded to an AI service. Only import customer photos you have permission to use.
 
@@ -79,4 +79,4 @@ Only the public model file is downloaded. The model host/CDN can see normal down
 - Desktop: `dotnet test tests/HisabPro.Core.Tests/HisabPro.Core.Tests.csproj --filter 'FullyQualifiedName~LocalRoomAiTests|FullyQualifiedName~RoomVisualizerTests'`.
 - macOS packaging: `bash scripts/package-macos.sh --no-launch`.
 - Standard releases: run `node scripts/build-release.mjs` after committing and pushing the source. It builds and verifies Windows x64 and Mac arm64 on native runners, collects the complete pair and cleans old generated files. See `docs/DESKTOP_RELEASES.md`. The native packaging scripts remain available for platform-specific debugging.
-- Actual local inference was checked on a public room photograph on macOS: floor and wall were both detected and rendered, with zero changes outside their AI pixel masks. The photo and generated previews are temporary test assets and are not bundled with HisabPro. This single-photo check does not establish accuracy for every room.
+- Actual local inference was checked on a public room photograph on macOS: floor and wall were both detected and rendered, with zero changes outside their AI pixel masks. The photo and generated previews are temporary test assets and are not bundled with HisabERP. This single-photo check does not establish accuracy for every room.

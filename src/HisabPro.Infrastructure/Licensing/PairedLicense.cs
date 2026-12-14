@@ -47,7 +47,7 @@ public static class PairedLicense
         }
         catch (Exception exception) when (exception is IOException or JsonException)
         {
-            throw new InvalidOperationException("Could not verify the desktop license. Update HisabPro on the desktop and sign in there. " + connection.ConnectionHelp, exception);
+            throw new InvalidOperationException("Could not verify the desktop license. Update HisabERP on the desktop and sign in there. " + connection.ConnectionHelp, exception);
         }
     }
 

@@ -21,7 +21,7 @@ public enum CsvImportModule
 
 public static class BackupAndCsvMigration
 {
-    private const string BackupPrefix = "HisabPro-backup-";
+    private const string BackupPrefix = "HisabERP-backup-";
 
     private static readonly IReadOnlyDictionary<string, string> Templates = new Dictionary<string, string>
     {
@@ -61,7 +61,7 @@ public static class BackupAndCsvMigration
         Directory.CreateDirectory(destinationDirectory);
         if (!File.Exists(sourcePath))
         {
-            throw new FileNotFoundException("The HisabPro database does not exist yet.", sourcePath);
+            throw new FileNotFoundException("The HisabERP database does not exist yet.", sourcePath);
         }
 
         var backupPath = Path.Combine(destinationDirectory,
@@ -75,7 +75,7 @@ public static class BackupAndCsvMigration
         int retentionCount, CancellationToken cancellationToken = default)
     {
         if (HisabPro.Infrastructure.Sync.DeviceSyncService.Current.IsConfigured)
-            throw new InvalidOperationException("Disconnect device syncing before restoring a backup, then reopen HisabPro. This prevents changing the database while another device is using it.");
+            throw new InvalidOperationException("Disconnect device syncing before restoring a backup, then reopen HisabERP. This prevents changing the database while another device is using it.");
         if (!File.Exists(backupPath))
         {
             throw new FileNotFoundException("The selected backup file could not be found.", backupPath);
@@ -570,7 +570,7 @@ public static class BackupAndCsvMigration
         command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsHistory';";
         if (Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture) != 1)
         {
-            throw new InvalidDataException("The selected file is not a HisabPro database backup.");
+            throw new InvalidDataException("The selected file is not a HisabERP database backup.");
         }
     }
 

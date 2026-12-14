@@ -34,7 +34,7 @@ public static class LicenseRuntime
     private static volatile RuntimeState current = new(true, null);
 
     public const string ReadOnlyMessage =
-        "This HisabPro licence is expired or revoked. Contact Engineer Square for a renewal.";
+        "This HisabERP licence is expired or revoked. Contact Engineer Square for a renewal.";
 
     public static bool CanWrite =>
         !UniversalLicensing.IsRevoked && current is { IsActive: true } state &&

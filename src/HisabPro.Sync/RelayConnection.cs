@@ -27,7 +27,7 @@ public sealed class RelayConnection : IAsyncDisposable
     public bool IsConnected => socket.State == WebSocketState.Open;
     public bool IsLocalWifi => invitation.IsLocalWifi;
     public string ConnectionHelp => IsLocalWifi
-        ? "Connect both devices to the same Wi-Fi and keep HisabPro signed in and open on the desktop."
+        ? "Connect both devices to the same Wi-Fi and keep HisabERP signed in and open on the desktop."
         : "Connect both devices to the internet and keep the host app signed in and open.";
     public Func<Guid, RpcMessage, Task<string>>? HandleRequest { get; set; }
     public event Action? Disconnected;
@@ -61,7 +61,7 @@ public sealed class RelayConnection : IAsyncDisposable
         catch (Exception exception) when (exception is WebSocketException or OperationCanceledException)
         {
             if (rejectedCertificate) throw new IOException("The desktop's security identity does not match this pairing key. Scan the latest QR directly from your desktop.", exception);
-            if (invitation.IsLocalWifi) throw new IOException("Cannot reach your desktop on the local network. Connect both devices to the same Wi-Fi, keep HisabPro open on the desktop, and allow it through the desktop firewall. If its network address changed, scan the new QR.", exception);
+            if (invitation.IsLocalWifi) throw new IOException("Cannot reach your desktop on the local network. Connect both devices to the same Wi-Fi, keep HisabERP open on the desktop, and allow it through the desktop firewall. If its network address changed, scan the new QR.", exception);
             throw new RelayUnavailableException(invitation.RelayUrl, exception);
         }
         receiving = ReceiveAsync();

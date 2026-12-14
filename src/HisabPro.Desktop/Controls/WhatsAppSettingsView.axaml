@@ -8,7 +8,7 @@
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
           <TextBlock Text="EngineerSquare WhatsApp" FontSize="18" FontWeight="SemiBold" />
-          <TextBlock Text="HisabPro sends invoice PDFs and payment updates through the EngineerSquare WhatsApp Business account. Sender phone, Meta token, and approved templates are managed centrally; this computer does not need Meta credentials." FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <TextBlock Text="HisabERP sends invoice PDFs and payment updates through the EngineerSquare WhatsApp Business account. Sender phone, Meta token, and approved templates are managed centrally; this computer does not need Meta credentials." FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBlock Text="Invoice PDFs are sent after a sale only when the customer has opted in to WhatsApp messages. The computer must be registered and activated, and internet access is required. Meta must approve the invoice template before it can be used." FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBlock Text="{Binding ConfigurationStatus}" FontSize="12" Foreground="#0F766E" />
         </StackPanel>

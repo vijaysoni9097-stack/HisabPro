@@ -37,7 +37,7 @@ public static class DesktopSettingsStore
         }
 
         return JsonSerializer.Deserialize<DesktopSettings>(File.ReadAllText(SettingsPath))
-               ?? throw new InvalidDataException("HisabPro desktop settings could not be read.");
+               ?? throw new InvalidDataException("HisabERP desktop settings could not be read.");
     }
 
     public static void Save(DesktopSettings settings)
@@ -79,6 +79,9 @@ public static class LocalOwnerCredentialStore
 
     public static bool Exists => HasCredentials(CredentialsPath);
 
+    public static bool IsMobileUsername(string? username) =>
+        username is { Length: 10 } && username.All(character => character is >= '0' and <= '9');
+
     public static bool HasCredentials(string path) => File.Exists(path);
 
     public static LocalOwnerCredentials? Load(string? path = null)
@@ -86,7 +89,7 @@ public static class LocalOwnerCredentialStore
         path ??= CredentialsPath;
         return HasCredentials(path)
             ? JsonSerializer.Deserialize<LocalOwnerCredentials>(File.ReadAllText(path))
-              ?? throw new InvalidDataException("HisabPro owner credentials could not be read.")
+              ?? throw new InvalidDataException("HisabERP owner credentials could not be read.")
             : null;
     }
 
@@ -109,7 +112,7 @@ public static class LocalOwnerCredentialStore
     public static bool Verify(string username, string password, string? credentialsPath = null)
     {
         var credentials = Load(credentialsPath);
-        if (credentials is null || !string.Equals(credentials.Username, username, StringComparison.Ordinal))
+        if (credentials is null || !string.Equals(credentials.Username, username.Trim(), StringComparison.Ordinal))
         {
             return false;
         }

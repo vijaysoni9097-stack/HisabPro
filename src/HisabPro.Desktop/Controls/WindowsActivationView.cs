@@ -20,10 +20,10 @@ public sealed class WindowsActivationView : UserControl
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new TextBlock { Text = "Activate HisabPro", FontSize = 26, FontWeight = FontWeight.Bold },
+                new TextBlock { Text = "Activate HisabERP", FontSize = 26, FontWeight = FontWeight.Bold },
                 new TextBlock
                 {
-                    Text = "Enter the five-digit code supplied with your installer. Internet is required once. After activation, you can use HisabPro offline on this computer.",
+                    Text = "Enter the five-digit code supplied with your installer. Internet is required once. After activation, you can use HisabERP offline on this computer.",
                     TextWrapping = TextWrapping.Wrap
                 },
                 code, activate, message
@@ -50,7 +50,7 @@ public sealed class WindowsActivationView : UserControl
             catch (Exception exception) when (exception is InvalidOperationException or PlatformNotSupportedException)
             { message.Text = exception.Message; }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException or System.Security.SecurityException)
-            { message.Text = "Activation could not be saved or verified. Contact HisabPro support."; }
+            { message.Text = "Activation could not be saved or verified. Contact HisabERP support."; }
             finally { activate.IsEnabled = true; code.IsEnabled = true; }
         };
         Content = panel;

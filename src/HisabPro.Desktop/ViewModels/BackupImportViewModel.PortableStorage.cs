@@ -28,7 +28,7 @@ public partial class BackupImportViewModel
         try
         {
             var backup = await BackupAndCsvMigration.CreateBackupAsync(BackupDirectory, RetentionCount);
-            StatusMessage = await savePortableFile(backup) ? "Backup saved to your selected location." : "Export cancelled. The backup is still saved inside HisabPro.";
+            StatusMessage = await savePortableFile(backup) ? "Backup saved to your selected location." : "Export cancelled. The backup is still saved inside HisabERP.";
         }
         catch (Exception exception) when (IsExpectedStorageError(exception)) { ErrorMessage = exception.Message; }
         finally { backupGate.Release(); IsBusy = false; }

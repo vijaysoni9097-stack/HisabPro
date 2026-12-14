@@ -24,7 +24,7 @@ public class App : Application
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime mobile)
         {
-            mobile.MainView = new TextBlock { Text = "Opening HisabPro…", Margin = new Thickness(24) };
+            mobile.MainView = new TextBlock { Text = "Opening HisabERP…", Margin = new Thickness(24) };
             _ = InitializeBusinessAsync(view => mobile.MainView = view);
         }
         base.OnFrameworkInitializationCompleted();
@@ -71,7 +71,7 @@ public class App : Application
             var retry = new Button { Content = "Try again", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
             retry.Click += async (_, _) => await InitializeBusinessAsync(show);
             show(new StackPanel { Margin = new Thickness(24), Spacing = 12,
-                Children = { new TextBlock { Text = "HisabPro could not open. " + exception.Message, TextWrapping = Avalonia.Media.TextWrapping.Wrap }, retry } });
+                Children = { new TextBlock { Text = "HisabERP could not open. " + exception.Message, TextWrapping = Avalonia.Media.TextWrapping.Wrap }, retry } });
         }
     }
 }

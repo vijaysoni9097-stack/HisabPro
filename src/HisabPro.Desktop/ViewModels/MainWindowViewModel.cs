@@ -29,7 +29,8 @@ public partial class MainWindowViewModel : ObservableObject
             ["Restore & import"] = "Restore a database backup or import CSV data by module.",
             ["License & recovery"] = "View license status, import renewal files, or reset the owner sign-in.",
             ["Sync devices"] = "Connect your desktop and phone to the same business.",
-            ["WhatsApp settings"] = "Configure automatic invoice and customer-payment WhatsApp notifications."
+            ["WhatsApp settings"] = "Configure automatic invoice and customer-payment WhatsApp notifications.",
+            ["Offers"] = "View current Engineer Square offers and announcements."
         };
 
     [ObservableProperty]
@@ -76,9 +77,6 @@ public partial class MainWindowViewModel : ObservableObject
     private string signedInUsername = string.Empty;
 
     [ObservableProperty]
-    private bool isFirstRun = !LocalOwnerCredentialStore.Exists;
-
-    [ObservableProperty]
     private bool isBackupSettings;
 
     [ObservableProperty]
@@ -91,28 +89,22 @@ public partial class MainWindowViewModel : ObservableObject
     private bool isWhatsAppSettings;
 
     [ObservableProperty]
+    private bool isOffers;
+
+    [ObservableProperty]
     private bool isSyncDevices;
 
     [ObservableProperty]
     private bool isSystemSettingsExpanded;
 
     [ObservableProperty]
-    private string username = string.Empty;
+    private string username = LocalOwnerCredentialStore.Load()?.Username ?? string.Empty;
 
     [ObservableProperty]
     private string password = string.Empty;
 
     [ObservableProperty]
     private string loginError = string.Empty;
-
-    [ObservableProperty]
-    private string newUsername = string.Empty;
-
-    [ObservableProperty]
-    private string newPassword = string.Empty;
-
-    [ObservableProperty]
-    private string confirmPassword = string.Empty;
 
     public bool IsLoginErrorEmpty => string.IsNullOrEmpty(LoginError);
     public string SystemSettingsExpandGlyph => IsSystemSettingsExpanded ? "⌃" : "⌄";
@@ -140,6 +132,7 @@ public partial class MainWindowViewModel : ObservableObject
     public WhatsAppSettingsViewModel WhatsAppSettings { get; } = new();
     public SyncSettingsViewModel SyncDevices { get; } = new();
     public SyncSettingsViewModel ActivationPairing { get; } = new() { ActivateAfterPairing = true };
+    public ProductOffersViewModel Offers { get; } = new();
 
     public MainWindowViewModel()
     {
@@ -155,6 +148,7 @@ public partial class MainWindowViewModel : ObservableObject
             if (args.PropertyName == nameof(License.CompleteOwnerRecoveryCommand.IsRunning))
                 LogoutCommand.NotifyCanExecuteChanged();
         };
+        License.OwnerCredentialsReset += username => Username = username;
     }
 
     partial void OnLoginErrorChanged(string value) => OnPropertyChanged(nameof(IsLoginErrorEmpty));
@@ -168,11 +162,7 @@ public partial class MainWindowViewModel : ObservableObject
         Gallery.EndShowcase();
         IsAuthenticated = false;
         SignedInUsername = string.Empty;
-        Username = string.Empty;
         Password = string.Empty;
-        NewUsername = string.Empty;
-        NewPassword = string.Empty;
-        ConfirmPassword = string.Empty;
         LoginError = string.Empty;
         IsSystemSettingsExpanded = false;
         License.ClearRecoveryForm();
@@ -189,20 +179,10 @@ public partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        if (IsFirstRun)
-        {
-            if (license.IsExpired)
-            {
-                LoginError = "This license has expired. Import a renewed license before creating the owner account.";
-                return;
-            }
-            await CreateOwnerAccountAsync();
-            return;
-        }
-        else if (await Task.Run(() => LocalOwnerCredentialStore.Verify(Username, Password)))
+        if (await Task.Run(() => LocalOwnerCredentialStore.Verify(Username, Password)))
         {
             LoginError = string.Empty;
-            SignedInUsername = Username;
+            SignedInUsername = Username.Trim();
             Password = string.Empty;
             LicenseRuntime.SetLicense(true, license.Payload!.ExpiresAtUtc);
             IsAuthenticated = true;
@@ -211,63 +191,9 @@ public partial class MainWindowViewModel : ObservableObject
         }
         else
         {
-            LoginError = "Incorrect username or password.";
+            LoginError = "Incorrect mobile number/username or password.";
             Password = string.Empty;
         }
-    }
-
-    private async Task CreateOwnerAccountAsync()
-    {
-        if (!LicenseRuntime.CanWrite)
-        {
-            LoginError = LicenseRuntime.ReadOnlyMessage;
-            return;
-        }
-
-        if (!ValidateNewCredentials(NewUsername, NewPassword, ConfirmPassword, out var error))
-        {
-            LoginError = error;
-            return;
-        }
-
-        await Task.Run(() => LocalOwnerCredentialStore.Save(NewUsername.Trim(), NewPassword));
-        IsFirstRun = false;
-        SignedInUsername = NewUsername.Trim();
-        IsAuthenticated = true;
-        LicenseRuntime.SetLicense(true, DeviceSyncService.Current.GetLicenseValidation().Payload!.ExpiresAtUtc);
-        LoginError = string.Empty;
-        NewPassword = string.Empty;
-        ConfirmPassword = string.Empty;
-        await BackupImport.StartAutomaticBackupsAsync();
-        await Overview.LoadAsync();
-        await NavigateAsync(LocalDatabase.IsPairedClient ? "Overview" : "Backup settings");
-    }
-
-    private static bool ValidateNewCredentials(string username, string password, string confirmation,
-        out string error)
-    {
-        if (string.IsNullOrWhiteSpace(username) || username.Trim().Length < 3)
-        {
-            error = "Choose a username with at least 3 characters.";
-            return false;
-        }
-        if (string.Equals(username.Trim(), "admin", StringComparison.OrdinalIgnoreCase))
-        {
-            error = "The username 'admin' is reserved.";
-            return false;
-        }
-        if (password.Length < 8)
-        {
-            error = "Choose a password with at least 8 characters.";
-            return false;
-        }
-        if (!string.Equals(password, confirmation, StringComparison.Ordinal))
-        {
-            error = "The passwords do not match.";
-            return false;
-        }
-        error = string.Empty;
-        return true;
     }
 
     public void ConfigureStoragePickers(Func<Task<string?>> chooseBackupFolder,
@@ -312,10 +238,11 @@ public partial class MainWindowViewModel : ObservableObject
         BackupImport.SetViewMode(IsBackupSettings, IsRestoreImport);
         IsLicenseAndRecovery = section == "License & recovery";
         IsWhatsAppSettings = section == "WhatsApp settings";
+        IsOffers = section == "Offers";
         IsSyncDevices = section == "Sync devices";
         IsDashboard = !IsSales && !IsCustomers && !IsProducts && !IsGallery && !IsPurchases && !IsExpenses && !IsSuppliers &&
                       !IsAccountsReports && !IsBusinessSettings && !IsBackupSettings && !IsRestoreImport &&
-                      !IsLicenseAndRecovery && !IsWhatsAppSettings && !IsSyncDevices;
+                      !IsLicenseAndRecovery && !IsWhatsAppSettings && !IsSyncDevices && !IsOffers;
         if (IsSales)
         {
             await Sales.LoadAsync();
@@ -363,6 +290,10 @@ public partial class MainWindowViewModel : ObservableObject
         else if (IsWhatsAppSettings)
         {
             WhatsAppSettings.Load();
+        }
+        else if (IsOffers)
+        {
+            await Offers.LoadAsync();
         }
         else if (section == "Overview")
         {

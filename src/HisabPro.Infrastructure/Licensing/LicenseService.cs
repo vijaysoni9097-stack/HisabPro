@@ -92,7 +92,7 @@ public static class LicenseService
         }
         catch (JsonException)
         {
-            return Invalid("The selected file is not a valid HisabPro license file.");
+            return Invalid("The selected file is not a valid HisabERP license file.");
         }
 
         if (signedLicense is null || signedLicense.Payload is null)
@@ -103,7 +103,7 @@ public static class LicenseService
         var payload = signedLicense.Payload;
         if (!string.Equals(payload.InstallationId, installationId, StringComparison.Ordinal))
         {
-            return Invalid("This license was issued for a different HisabPro installation.");
+            return Invalid("This license was issued for a different HisabERP installation.");
         }
 
         if (!Guid.TryParseExact(payload.LicenseId, "N", out _) ||
@@ -141,7 +141,7 @@ public static class LicenseService
         var expired = now >= payload.ExpiresAtUtc;
         var daysRemaining = Math.Max(0, (int)Math.Ceiling((payload.ExpiresAtUtc - now).TotalDays));
         var message = expired
-            ? "This license has expired. HisabPro is in read-only mode; import a renewed license file."
+            ? "This license has expired. HisabERP is in read-only mode; import a renewed license file."
             : daysRemaining <= 30
                 ? $"License for {payload.CustomerName} expires in {daysRemaining} day(s)."
                 : $"Licensed to {payload.CustomerName} through {payload.ExpiresAtUtc.AddTicks(-1):yyyy-MM-dd} UTC.";
@@ -154,7 +154,7 @@ public static class LicenseService
         var validation = Validate(licenseJson, installationId, nowUtc, verificationKeyPem);
         return validation.IsSignatureValid && validation.Payload?.DeviceId is { } boundDevice &&
             !string.Equals(boundDevice, deviceId, StringComparison.Ordinal)
-            ? Invalid("This license was activated on another computer. Contact HisabPro support for a new activation code.")
+            ? Invalid("This license was activated on another computer. Contact HisabERP support for a new activation code.")
             : validation;
     }
 

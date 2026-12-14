@@ -3,11 +3,11 @@
 #endif
 [Setup]
 AppId={{99D932E2-D23E-48B9-83D0-BA8F3819EB71}
-AppName=HisabPro
+AppName=HisabERP
 AppVersion={#AppVersion}
 AppPublisher=EngineerSquare
 DefaultDirName={localappdata}\Programs\HisabPro
-DefaultGroupName=HisabPro
+DefaultGroupName=HisabERP
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -25,8 +25,8 @@ CloseApplications=yes
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\HisabPro"; Filename: "{app}\HisabPro.Desktop.exe"
+Name: "{group}\HisabERP"; Filename: "{app}\HisabPro.Desktop.exe"
 
 [Run]
-Filename: "{app}\HisabPro.Desktop.exe"; Description: "Open HisabPro"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\HisabPro.Desktop.exe"; Description: "Open HisabERP"; Flags: nowait postinstall skipifsilent
 

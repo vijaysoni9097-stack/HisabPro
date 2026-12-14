@@ -407,7 +407,7 @@ public partial class BackupImportViewModel : ObservableObject
         if (Path.GetFullPath(BackupDirectory).Equals(Path.GetFullPath(databaseDirectory!),
                 pathComparison))
         {
-            ErrorMessage = "Choose a folder other than HisabPro's working database folder.";
+            ErrorMessage = "Choose a folder other than the app's working database folder.";
             StatusMessage = string.Empty;
             return false;
         }

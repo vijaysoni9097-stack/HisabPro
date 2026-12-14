@@ -50,7 +50,7 @@ public sealed class GoogleDriveBackup
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         try { return new FileStream(Path.Combine(directory, "worker.lock"), options); }
         catch (IOException) when (!required) { return null; }
-        catch (IOException e) { throw new InvalidOperationException("Another HisabPro window is managing Google Drive backups. Try again shortly.", e); }
+        catch (IOException e) { throw new InvalidOperationException("Another HisabERP window is managing Google Drive backups. Try again shortly.", e); }
     }
     public DriveBackupState Status() => File.Exists(StatePath)
         ? JsonSerializer.Deserialize<DriveBackupState>(File.ReadAllText(StatePath)) ?? throw new InvalidDataException("Backup settings are damaged.") : new();
@@ -97,7 +97,7 @@ public sealed class GoogleDriveBackup
             var configPath = new[] { Path.Combine(AppContext.BaseDirectory, "google-drive-client.json"), Path.Combine(directory, "google-drive-client.json") }.FirstOrDefault(File.Exists)
                 ?? throw new InvalidOperationException("Google Drive is not configured in this build. Ask Engineer Square to complete the Google Drive setup guide.");
             using var config = JsonDocument.Parse(await File.ReadAllTextAsync(configPath, ct));
-            if (!config.RootElement.TryGetProperty("installed", out var client)) throw new InvalidOperationException("Use Google OAuth Desktop app credentials for HisabPro.");
+            if (!config.RootElement.TryGetProperty("installed", out var client)) throw new InvalidOperationException("Use Google OAuth Desktop app credentials for HisabERP.");
             if (!client.TryGetProperty("client_id", out var idValue) || !client.TryGetProperty("client_secret", out var secretValue) ||
                 string.IsNullOrWhiteSpace(idValue.GetString()) || string.IsNullOrWhiteSpace(secretValue.GetString()))
                 throw new InvalidOperationException("Google Drive desktop setup is incomplete. Ask Engineer Square to complete the setup guide.");
@@ -128,7 +128,7 @@ public sealed class GoogleDriveBackup
                     var query = uri.Query.TrimStart('?').Split('&').Select(p => p.Split('=', 2)).Where(p => p.Length == 2)
                         .ToDictionary(p => Uri.UnescapeDataString(p[0]), p => Uri.UnescapeDataString(p[1].Replace('+', ' ')));
                     var valid = parts.Length > 1 && parts[0] == "GET" && query.GetValueOrDefault("state") == state;
-                    var body = valid ? "Google Drive response received. Return to HisabPro." : "Invalid connection response. Return to HisabPro.";
+                    var body = valid ? "Google Drive response received. Return to HisabERP." : "Invalid connection response. Return to HisabERP.";
                     var bytes = Encoding.UTF8.GetBytes($"HTTP/1.1 {(valid ? "200 OK" : "400 Bad Request")}\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\n\r\n{body}");
                     await stream.WriteAsync(bytes, timeout.Token);
                     if (!valid) continue;
@@ -231,12 +231,12 @@ public sealed class GoogleDriveBackup
                     if (folders.GetArrayLength() > 0) state.FolderId = folders[0].GetProperty("id").GetString();
                     else
                     {
-                        using var created = await SendAsync(HttpMethod.Post, Api + "?fields=id", access, JsonContent.Create(new { name = "HisabPro Backups", mimeType = "application/vnd.google-apps.folder", appProperties = new { product = "hisabpro", backupSet = state.BackupSetId } }), ct);
+                        using var created = await SendAsync(HttpMethod.Post, Api + "?fields=id", access, JsonContent.Create(new { name = "HisabERP Backups", mimeType = "application/vnd.google-apps.folder", appProperties = new { product = "hisabpro", backupSet = state.BackupSetId } }), ct);
                         var folder = await created.Content.ReadFromJsonAsync<JsonElement>(ct); state.FolderId = folder.GetProperty("id").GetString();
                     }
                     Save(state);
                 }
-                using var metadata = JsonContent.Create(new { name = $"HisabPro-{today}.db", parents = new[] { state.FolderId }, appProperties = new { product = "hisabpro", backupSet = state.BackupSetId, backupDate = today } });
+                using var metadata = JsonContent.Create(new { name = $"HisabERP-{today}.db", parents = new[] { state.FolderId }, appProperties = new { product = "hisabpro", backupSet = state.BackupSetId, backupDate = today } });
                 metadata.Headers.Add("X-Upload-Content-Type", "application/octet-stream");
                 metadata.Headers.Add("X-Upload-Content-Length", size.ToString(CultureInfo.InvariantCulture));
                 using var start = await SendAsync(HttpMethod.Post, "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,md5Checksum", access, metadata, ct);

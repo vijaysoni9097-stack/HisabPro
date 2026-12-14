@@ -53,7 +53,7 @@ public sealed class HostedDatabase(Func<HisabProDbContext> factory, Func<bool>? 
                 try
                 {
                     if (request.Sql != SyncSchema.Fingerprint(database.Database.GetMigrations()))
-                        throw new InvalidOperationException("Update HisabPro on both devices before syncing. Their database versions differ.");
+                        throw new InvalidOperationException("Update HisabERP on both devices before syncing. Their database versions differ.");
                     if (!database.Database.GetMigrations().SequenceEqual(await database.Database.GetAppliedMigrationsAsync(token).ConfigureAwait(false)))
                         throw new InvalidOperationException("Update the host before syncing.");
                     await database.Database.OpenConnectionAsync(token).ConfigureAwait(false);

@@ -1,4 +1,4 @@
-# HisabPro on desktop, Android and iPhone
+# HisabERP on desktop, Android and iPhone
 
 The shared UI and existing view models are in `HisabPro.UI`. The desktop, Android and iOS projects use the same billing, GST, customer balance, supplier note and stock logic. Phone layouts stack form fields and use Details / Payment panes; switching panes keeps the draft. Desktop retains the side-by-side layout.
 
@@ -16,7 +16,7 @@ The APK's v2/v3 signatures, ZIP integrity, ZIP alignment and 16 KB alignment of 
 
 NuGet audit also reports existing advisories in desktop/EF design-time dependencies (Tmds.DBus.Protocol and System.Security.Cryptography.Xml/Pkcs). Those packages are absent from the Android application's resolved dependency graph. The shipped SQLite dependency was updated; desktop/tooling advisory cleanup remains separate work.
 
-**Local Wi-Fi needs no hosting, domain or internet connection.** The desktop runs its own encrypted endpoint while HisabPro is open. Both devices must be on the same local network. Syncing between different networks remains an optional hosted-relay feature; no public relay has been deployed. `wss://sync.yourdomain.com/relay` was an example address and cannot be used to connect. Example addresses are now rejected before networking.
+**Local Wi-Fi needs no hosting, domain or internet connection.** The desktop runs its own encrypted endpoint while HisabERP is open. Both devices must be on the same local network. Syncing between different networks remains an optional hosted-relay feature; no public relay has been deployed. `wss://sync.yourdomain.com/relay` was an example address and cannot be used to connect. Example addresses are now rejected before networking.
 
 ## Step 1. Choose the device that keeps the business
 
@@ -30,7 +30,7 @@ The host needs its own valid issuer-signed license. A paired device uses that ve
 2. Open **System settings → Sync devices**.
 3. Connect the desktop and phone to the same Wi-Fi. The desktop may also use Ethernet on the same router.
 4. Select **Start Local Wi-Fi pairing**, then **Show pairing QR and key**. The address is generated automatically and checked before a key is shown.
-5. Allow local-network access if macOS or the firewall asks. Keep HisabPro signed in and open on the desktop.
+5. Allow local-network access if macOS or the firewall asks. Keep HisabERP signed in and open on the desktop.
 
 The QR contains the same invitation as the manual key. For local Wi-Fi it includes the desktop's private network address, a public certificate fingerprint, an unguessable room capability and a separate end-to-end encryption key. The private certificate stays in the desktop's protected credential store. TLS accepts only the certificate identified by that invitation; encryption is not disabled for local connections. The encryption key is never sent to an optional relay. Treat the QR/key like a password: anyone with it can pair a trusted device to this business.
 
@@ -39,7 +39,7 @@ The QR contains the same invitation as the manual key. For local Wi-Fi it includ
 1. Install the updated phone build. On the **Use your desktop license** screen, select **Scan desktop QR**, or paste the desktop's pairing key.
 2. Select **Connect to my desktop**. The app contacts the host and verifies its original signed license before saving the pairing or accessing business data.
 3. Set up this device's sign-in if it is the first use, or use its existing sign-in. No license-file transfer or app restart is needed for this activation-screen flow.
-4. If the second device is already signed in to a separate business, use **System settings → Sync devices → Pair with this business** instead, then close and reopen HisabPro to switch businesses safely.
+4. If the second device is already signed in to a separate business, use **System settings → Sync devices → Pair with this business** instead, then close and reopen HisabERP to switch businesses safely.
 
 Both devices need the updated app. The updated macOS build is available at `artifacts/macos/HisabPro.app`; it uses the existing desktop data and license directory. Generate a new Local Wi-Fi QR on this build; an old key containing the example internet address will not work. A desktop license file cannot simply be selected on the phone because standalone license files are bound to their installation IDs.
 
@@ -59,13 +59,13 @@ Only business tables can be read/written through this connection. Remote filesys
 
 Local Wi-Fi continues to work without internet. The desktop must remain signed in and open, and the devices must remain on the same local network. The app shows a connection status and tries to reconnect automatically; **Reconnect** is also available in Sync devices. A disconnected client cannot save and does not silently switch to its old local database. The desktop can continue its own local work.
 
-If the desktop changes Wi-Fi or its address changes, reconnect on the desktop and scan its current QR on the phone. Allow HisabPro through the desktop firewall and grant local-network permission. Guest Wi-Fi can block communication between devices; use the main network. Local mode uses private IPv4 addresses. Internet access is required only when using the optional public relay.
+If the desktop changes Wi-Fi or its address changes, reconnect on the desktop and scan its current QR on the phone. Allow HisabERP through the desktop firewall and grant local-network permission. Guest Wi-Fi can block communication between devices; use the main network. Local mode uses private IPv4 addresses. Internet access is required only when using the optional public relay.
 
 If a connection drops during saving, the app cannot always know whether the host committed before the reply was lost. Check invoice/payment history after reconnecting before pressing Save again. There is no automatic retry of financial writes. Abandoned server sessions expire and roll back uncommitted transactions.
 
 ## Step 6. Backup, restore and CSV
 
-Back up, restore and import CSV on the host. A client cannot back up its old local database and label it as the shared business. Disconnect syncing and reopen HisabPro before restoring, so no other device is writing during replacement.
+Back up, restore and import CSV on the host. A client cannot back up its old local database and label it as the shared business. Disconnect syncing and reopen HisabERP before restoring, so no other device is writing during replacement.
 
 On a phone host, backups are kept in private app storage. **Save backup to phone / Files** exports a copy using the document picker. Keep exported backups elsewhere because uninstalling the app removes its private files. **Save CSV templates** exports a ZIP; fill the CSV files and select the files for one module using **Select CSV files**. The existing import validation and transaction rules apply. Scheduled phone backups run while the app is open.
 
@@ -141,15 +141,15 @@ This requests a signed Debug IPA at `artifacts/ios/ios-arm64/HisabPro-test.ipa`.
 
 #### Personal iPhone with a regular Apple Account
 
-The selected testing route uses a **Personal Team** in Xcode. No paid developer membership is required for testing on your own iPhone. Apple's free provisioning profiles expire after **7 days**, so the app needs to be reprovisioned, rebuilt and reinstalled periodically; this expiry is separate from the desktop's HisabPro business license. See [Apple's Personal Team rules](https://developer.apple.com/help/account/basics/about-your-developer-account/).
+The selected testing route uses a **Personal Team** in Xcode. No paid developer membership is required for testing on your own iPhone. Apple's free provisioning profiles expire after **7 days**, so the app needs to be reprovisioned, rebuilt and reinstalled periodically; this expiry is separate from the desktop's HisabERP business license. See [Apple's Personal Team rules](https://developer.apple.com/help/account/basics/about-your-developer-account/).
 
 1. Install [Xcode from the Mac App Store](https://apps.apple.com/app/xcode/id497799835), open it and complete setup. Check available storage first; this Mac had approximately 14 GiB available at the last check, and Xcode, its SDK and build tools need additional space.
 2. Sign in yourself under **Xcode → Settings → Apple Accounts**. Password and two-factor authentication entry happen in Apple's interface.
 3. Connect the iPhone by USB, unlock it and select **Trust**. Enable **Settings → Privacy & Security → Developer Mode** on the iPhone when prompted.
-4. To let Xcode create the signing assets for this .NET app, create a temporary **iOS → App** project in Xcode with bundle identifier **`com.engineersquare.hisabpro`**. In its target's **Signing & Capabilities**, enable **Automatically manage signing** and choose your **Personal Team**. Select the connected iPhone as the run destination and run this temporary app once. It is only used to establish the development certificate and device provisioning; the actual HisabPro app is built from the .NET project above. See [Apple's signing workflow](https://help.apple.com/xcode/mac/current/en.lproj/dev60b6fbbc7.html).
-5. Install the .NET 10 iOS workload matching Xcode, then run `./scripts/build-ios.sh check`. Use the installed Apple development certificate and provisioning profile with `./scripts/build-ios.sh device` as shown above, and install the resulting HisabPro test app on the provisioned phone.
+4. To let Xcode create the signing assets for this .NET app, create a temporary **iOS → App** project in Xcode with bundle identifier **`com.engineersquare.hisabpro`**. In its target's **Signing & Capabilities**, enable **Automatically manage signing** and choose your **Personal Team**. Select the connected iPhone as the run destination and run this temporary app once. It is only used to establish the development certificate and device provisioning; the actual HisabERP app is built from the .NET project above. See [Apple's signing workflow](https://help.apple.com/xcode/mac/current/en.lproj/dev60b6fbbc7.html).
+5. Install the .NET 10 iOS workload matching Xcode, then run `./scripts/build-ios.sh check`. Use the installed Apple development certificate and provisioning profile with `./scripts/build-ios.sh device` as shown above, and install the resulting HisabERP test app on the provisioned phone.
 
-If Xcode reports that this bundle identifier is unavailable to your Personal Team, choose a unique testing bundle identifier and use the same identifier for both the temporary Xcode project and the HisabPro iOS build. The provisioning profile must match the app's bundle identifier.
+If Xcode reports that this bundle identifier is unavailable to your Personal Team, choose a unique testing bundle identifier and use the same identifier for both the temporary Xcode project and the HisabERP iOS build. The provisioning profile must match the app's bundle identifier.
 
 On **19 November 2026**, a build attempt stopped with `NETSDK1147` (missing `ios` workload). This Mac also has only Command Line Tools selected, no full Xcode in `/Applications`, and no valid code-signing identities. The build helper's shell syntax and prerequisite checks were exercised, and all **214 shared/desktop regression tests passed** again. Native compilation, installation, QR scanning and shared-license activation on iPhone remain unverified. No iPhone IPA has been produced.
 
@@ -167,7 +167,7 @@ Desktop test URL: `ws://127.0.0.1:5188/relay`. Public endpoints must use `wss://
 
 Publish the relay with `dotnet publish src/HisabPro.Relay -c Release`. Host it behind a TLS reverse proxy supporting WebSocket upgrades. `/health` is available for health checks. Use a single relay process for a room; replicas require routing the room consistently to the same process. No business database, object-storage bucket, offline delivery queue or request-body logger is used. Disable proxy body logging/capture and payload persistence too. Do not enable memory dumps that would retain active encrypted frames if the deployment requires no persisted traffic.
 
-The relay sees routing IDs, connection timing, message sizes, IP addresses and the separate room capability. It cannot decrypt invoice/customer/stock payloads. TLS protects the relay capability in transit; AES-256-GCM authenticates and encrypts payloads between devices with sender/recipient/room binding. New socket identities and nonce tracking reject replayed frames. Credentials are stored in iOS Keychain, Windows DPAPI or Android Keystore-backed storage. On macOS, HisabPro uses an AES-256-GCM encrypted profile and an app-managed installation key in its application-data directory, both with owner-only file permissions. The key is stored beside the encrypted profile, so protection depends on that OS user's file access; it does not provide a separate Keychain access boundary. HisabPro does not access the macOS login Keychain or show a sync-unlock step. Existing macOS Keychain pairings need to be set up again once in **Sync devices**; old Keychain items are left untouched and business records and owner sign-in are preserved. The relay holds only online room metadata and bounded transient encrypted buffers in memory.
+The relay sees routing IDs, connection timing, message sizes, IP addresses and the separate room capability. It cannot decrypt invoice/customer/stock payloads. TLS protects the relay capability in transit; AES-256-GCM authenticates and encrypts payloads between devices with sender/recipient/room binding. New socket identities and nonce tracking reject replayed frames. Credentials are stored in iOS Keychain, Windows DPAPI or Android Keystore-backed storage. On macOS, HisabERP uses an AES-256-GCM encrypted profile and an app-managed installation key in its application-data directory, both with owner-only file permissions. The key is stored beside the encrypted profile, so protection depends on that OS user's file access; it does not provide a separate Keychain access boundary. HisabERP does not access the macOS login Keychain or show a sync-unlock step. Existing macOS Keychain pairings need to be set up again once in **Sync devices**; old Keychain items are left untouched and business records and owner sign-in are preserved. The relay holds only online room metadata and bounded transient encrypted buffers in memory.
 
 Limits are deliberately conservative: 32 total active peers, 8 peers per room, 32 rooms, 4 queued frames per peer, 2 MiB frame limit, and per-peer traffic limits. Large query results are rejected rather than partially returned. Deployments should add connection-rate limits at the reverse proxy. This is an initial shared-host implementation and needs operational/security review and load testing before a public multi-business rollout.
 

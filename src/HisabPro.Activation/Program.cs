@@ -23,7 +23,7 @@ var signingKey = File.ReadAllText(Required("HISABPRO_ACTIVATION_SIGNING_KEY_FILE
 var now = DateTime.UtcNow;
 var selfTest = new LicensePayload("license", Guid.NewGuid().ToString("N"), "Signing key check", "self-test", now, now.AddDays(1));
 if (!LicenseService.Validate(LicenseService.Serialize(LicenseService.Sign(selfTest, signingKey)), "self-test").IsSignatureValid)
-    throw new InvalidOperationException("The server signing key does not match HisabPro's public verification key.");
+    throw new InvalidOperationException("The server signing key does not match HisabERP's public verification key.");
 var ledger = new ActivationLedger(database, codeKey, signingKey);
 CryptographicOperations.ZeroMemory(codeKey);
 var admins = new ActivationAdminStore(database);

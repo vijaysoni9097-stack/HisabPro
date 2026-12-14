@@ -11,6 +11,8 @@ public partial class LicenseViewModel : ObservableObject
     private Func<Task<string?>> chooseLicenseFile = () => Task.FromResult<string?>(null);
     private Func<Task<string?>> chooseRecoveryFile = () => Task.FromResult<string?>(null);
 
+    public event Action<string>? OwnerCredentialsReset;
+
     [ObservableProperty]
     private string installationId = LicenseService.InstallationId;
 
@@ -147,7 +149,7 @@ public partial class LicenseViewModel : ObservableObject
                                    !validation.IsExpired;
             recoveryId = HasValidRecoveryFile ? validation.Payload!.LicenseId : null;
             RecoveryMessage = HasValidRecoveryFile
-                ? $"Verified support recovery file for {validation.Payload!.CustomerName}. Set a new owner username and password."
+                ? $"Verified support recovery file for {validation.Payload!.CustomerName}. Set a new owner mobile number and password."
                 : validation.Message;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
@@ -176,8 +178,10 @@ public partial class LicenseViewModel : ObservableObject
 
         try
         {
-            await Task.Run(() => LocalOwnerCredentialStore.Save(RecoveryUsername.Trim(), RecoveryPassword));
+            var username = RecoveryUsername.Trim();
+            await Task.Run(() => LocalOwnerCredentialStore.Save(username, RecoveryPassword));
             LicenseService.CompleteOwnerRecovery(recoveryId);
+            OwnerCredentialsReset?.Invoke(username);
             RecoveryPassword = string.Empty;
             RecoveryPasswordConfirmation = string.Empty;
             HasValidRecoveryFile = false;
@@ -194,14 +198,9 @@ public partial class LicenseViewModel : ObservableObject
     private static bool ValidateOwnerCredentials(string username, string password, string confirmation,
         out string error)
     {
-        if (string.IsNullOrWhiteSpace(username) || username.Trim().Length < 3)
+        if (!LocalOwnerCredentialStore.IsMobileUsername(username.Trim()))
         {
-            error = "Choose a username with at least 3 characters.";
-            return false;
-        }
-        if (string.Equals(username.Trim(), "admin", StringComparison.OrdinalIgnoreCase))
-        {
-            error = "The username 'admin' is reserved.";
+            error = "Enter a 10-digit mobile number without the country code.";
             return false;
         }
         if (password.Length < 8)

@@ -25,7 +25,7 @@ public sealed class InstallationActivationView : UserControl
         void Update(){form.IsVisible=!UniversalLicensing.IsRegistered;approval.IsVisible=UniversalLicensing.IsRegistered;}
         Update();
         var panel=new StackPanel { Spacing=18,MaxWidth=540,Margin=new Thickness(28),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,
-            Children={new TextBlock {Text="Welcome to HisabPro",FontSize=28,FontWeight=FontWeight.Bold},
+            Children={new TextBlock {Text="Welcome to HisabERP",FontSize=28,FontWeight=FontWeight.Bold},
                 new TextBlock {Text="One download for every customer. Register this computer, then enter the activation code from Engineer Square. Internet is needed to register and activate. An activated licence works offline until its expiry.",TextWrapping=TextWrapping.Wrap},form,approval,message} };
         async Task Work(Func<Task> action){panel.IsEnabled=false;message.Text="Connecting…";try{await action();Update();}catch(Exception e)when(e is HttpRequestException or OperationCanceledException){message.Text="Connect to the internet and try again. Your request can be retried safely.";}catch(Exception e)when(e is InvalidOperationException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException){message.Text=e.Message;}finally{panel.IsEnabled=true;}}
         register.Click+=async(_,_)=>{
@@ -36,7 +36,7 @@ public sealed class InstallationActivationView : UserControl
         refresh.Click+=async(_,_)=>await Work(async()=>{await UniversalLicensing.RefreshAsync();if(WindowsActivation.IsActivated&&!UniversalLicensing.IsRevoked)await onActivated();else message.Text=UniversalLicensing.IsRevoked?"This computer was revoked. Contact Engineer Square for a new licence.":"Approval is pending. Ask Engineer Square for your activation code.";});
         import.Click+=async(_,_)=>await Work(async()=>{
             var storage=TopLevel.GetTopLevel(this)?.StorageProvider;if(storage is null)return;
-            var files=await storage.OpenFilePickerAsync(new FilePickerOpenOptions {Title="Import your HisabPro licence",AllowMultiple=false,FileTypeFilter=new[]{new FilePickerFileType("Licence JSON") { Patterns=new[]{"*.json"} }}});
+            var files=await storage.OpenFilePickerAsync(new FilePickerOpenOptions {Title="Import your HisabERP licence",AllowMultiple=false,FileTypeFilter=new[]{new FilePickerFileType("Licence JSON") { Patterns=new[]{"*.json"} }}});
             if(files.Count==0)return;await using var stream=await files[0].OpenReadAsync();using var reader=new StreamReader(stream);var json=await reader.ReadToEndAsync();
             if(json.Length>32768)throw new InvalidOperationException("Choose a valid licence file.");
             var validation=LicenseService.ImportLicenseJson(json);if(!validation.IsSignatureValid||validation.IsExpired)throw new InvalidOperationException(validation.Message);

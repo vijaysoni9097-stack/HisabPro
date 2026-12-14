@@ -26,7 +26,7 @@ Codes expire after seven days by default (operator-configurable from 1 to 30 day
 
 Use a persistent Linux/Windows server with a real HTTPS domain. Keep one durable activation database on local storage; all instances must share that same SQLite file. Do not deploy independent replicas with separate ledgers. The provided Compose configuration runs one service and Caddy for HTTPS. Ports 80 and 443 must reach the host and the domain's DNS must point to it. The activation API is not exposed directly outside the container network.
 
-1. Locate the **existing HisabPro license private key** whose public key is embedded in `LicenseService`. Never ship it to a customer, commit it, or replace it with a new key without updating the verifier and planning license compatibility. The server checks the key at startup and refuses to consume codes if it cannot issue licenses trusted by this app.
+1. Locate the **existing HisabERP license private key** whose public key is embedded in `LicenseService`. Never ship it to a customer, commit it, or replace it with a new key without updating the verifier and planning license compatibility. The server checks the key at startup and refuses to consume codes if it cannot issue licenses trusted by this app.
 2. Build a portable service package:
 
    ```sh
@@ -84,7 +84,7 @@ The script publishes self-contained Windows x64 application/helper binaries and 
 artifacts/windows/ACTIVATION-REFERENCE/HisabPro-Setup-ACTIVATION-REFERENCE.exe
 ```
 
-Send that customer-specific setup executable to the customer and supply its five-digit code separately. The installer runs without administrator privileges and installs per Windows user. It saves activation in the same HisabPro application-data directory used by the app, so launching after setup does not ask again. The helper receives the code through a short-lived temporary file, not process arguments or setup logs. Uninstalling does not delete business data, account settings or activation. If app files are copied without using setup, first launch also requires activation before syncing or opening business data.
+Send that customer-specific setup executable to the customer and supply its five-digit code separately. The installer runs without administrator privileges and installs per Windows user. It saves activation in the same HisabERP application-data directory used by the app, so launching after setup does not ask again. The helper receives the code through a short-lived temporary file, not process arguments or setup logs. Uninstalling does not delete business data, account settings or activation. If app files are copied without using setup, first launch also requires activation before syncing or opening business data.
 
 The installer source uses Inno Setup's [temporary extraction](https://jrsoftware.org/ishelp/topic_isxfunc_extracttemporaryfiles.htm) and [setup event](https://jrsoftware.org/ishelp/topic_scriptevents.htm) mechanisms. The server's request limiter uses [ASP.NET Core rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0). Windows setup itself must be compiled and exercised on Windows; a macOS .NET build does not verify wizard behavior or native Windows installation.
 

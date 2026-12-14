@@ -47,7 +47,7 @@ public static class UniversalLicensing
     {
         var credential = ReadCredential();
         if (credential?.Registered != true)
-            throw new InvalidOperationException("Register and activate this HisabPro installation before sending invoice notifications.");
+            throw new InvalidOperationException("Register and activate this HisabERP installation before sending invoice notifications.");
         return Proof(credential);
     }
     private static async Task<InstallationStatus> SendAsync(string action, Dictionary<string,object?> body)

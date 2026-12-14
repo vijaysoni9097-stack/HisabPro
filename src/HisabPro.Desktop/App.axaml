@@ -1,5 +1,5 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="HisabPro.Desktop.App" Name="HisabPro" RequestedThemeVariant="Light">
+             x:Class="HisabPro.Desktop.App" Name="HisabERP" RequestedThemeVariant="Light">
   <Application.Resources>
     <ResourceDictionary>
       <Color x:Key="SystemAccentColor">#0F766E</Color>
