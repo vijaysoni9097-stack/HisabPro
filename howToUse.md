@@ -27,7 +27,7 @@ A step-by-step guide to the current HisabERP desktop application.
 
 ## Step 1: Open and activate HisabERP
 
-1. Open the HisabERP application supplied for your computer. On macOS, open **HisabPro.app**.
+1. Open the HisabERP application supplied for your computer. On macOS, open **HisabERP.app**.
 2. For a new independent business, expand **Activate a separate business instead** and find the **installation ID**.
 3. Share that ID with HisabERP support and request a signed license file.
 4. Click **Choose signed license file** and select the file supplied by support.

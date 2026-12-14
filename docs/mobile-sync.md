@@ -2,7 +2,7 @@
 
 The shared UI and existing view models are in `HisabPro.UI`. The desktop, Android and iOS projects use the same billing, GST, customer balance, supplier note and stock logic. Phone layouts stack form fields and use Details / Payment panes; switching panes keeps the draft. Desktop retains the side-by-side layout.
 
-**Gallery update (23 November 2026):** Gallery is part of this shared UI, including product photos, customer presentation mode, filters and price visibility. Paired clients read the host's saved catalog; refresh Gallery after changes. Photos are fetched individually so a page of images stays within sync response limits. Features require an updated application on every device; database pairing does not update the installed app. The macOS bundle under `artifacts/macos/HisabPro.app` has been rebuilt with Gallery. The existing Android APK predates Gallery and must be rebuilt and installed; this Mac currently lacks the Android .NET workload and JDK 21. The iPhone build prerequisites below are also still missing.
+**Gallery update (23 November 2026):** Gallery is part of this shared UI, including product photos, customer presentation mode, filters and price visibility. Paired clients read the host's saved catalog; refresh Gallery after changes. Photos are fetched individually so a page of images stays within sync response limits. Features require an updated application on every device; database pairing does not update the installed app. The macOS bundle under `artifacts/macos/HisabERP.app` has been rebuilt with Gallery. The existing Android APK predates Gallery and must be rebuilt and installed; this Mac currently lacks the Android .NET workload and JDK 21. The iPhone build prerequisites below are also still missing.
 
 ## Current verification
 
@@ -41,7 +41,7 @@ The QR contains the same invitation as the manual key. For local Wi-Fi it includ
 3. Set up this device's sign-in if it is the first use, or use its existing sign-in. No license-file transfer or app restart is needed for this activation-screen flow.
 4. If the second device is already signed in to a separate business, use **System settings → Sync devices → Pair with this business** instead, then close and reopen HisabERP to switch businesses safely.
 
-Both devices need the updated app. The updated macOS build is available at `artifacts/macos/HisabPro.app`; it uses the existing desktop data and license directory. Generate a new Local Wi-Fi QR on this build; an old key containing the example internet address will not work. A desktop license file cannot simply be selected on the phone because standalone license files are bound to their installation IDs.
+Both devices need the updated app. The updated macOS build is available at `artifacts/macos/HisabERP.app`; it uses the existing desktop data and license directory. Generate a new Local Wi-Fi QR on this build; an old key containing the example internet address will not work. A desktop license file cannot simply be selected on the phone because standalone license files are bound to their installation IDs.
 
 An invalid, expired, missing or altered host license cannot activate a new phone. Renew an expired license on the desktop first. Already paired devices retain the expiry restriction and use read-only behavior after expiry; renewing on the desktop and reconnecting refreshes their proof. Disconnecting does not turn the host license into a standalone phone license.
 
@@ -125,7 +125,7 @@ The helper [`scripts/build-ios.sh`](../scripts/build-ios.sh) checks the prerequi
 ./scripts/build-ios.sh simulator
 ```
 
-The simulator output is `artifacts/ios/iossimulator-arm64/HisabPro.app` on Apple Silicon (or `iossimulator-x64` on Intel). The script prints commands to install and launch it on a booted simulator. Paste the desktop's manual pairing key there; camera QR scanning needs a physical iPhone.
+The simulator output is `artifacts/ios/iossimulator-arm64/HisabERP.app` on Apple Silicon (or `iossimulator-x64` on Intel). The script prints commands to install and launch it on a booted simulator. Paste the desktop's manual pairing key there; camera QR scanning needs a physical iPhone.
 
 For an iPhone, first install full Xcode and the matching .NET 10 iOS workload. Open Xcode to complete its setup and select its command-line tools in **Xcode → Settings → Locations**. Each iOS workload requires a specific Xcode version; consult [Microsoft's Xcode requirements](https://learn.microsoft.com/en-us/dotnet/ios/troubleshooting/xcode-requirement) before installing. Command Line Tools alone are insufficient.
 

@@ -9,9 +9,9 @@
   <key>CFBundleIdentifier</key>
   <string>com.hisabpro.desktop</string>
   <key>CFBundleExecutable</key>
-  <string>HisabPro.Desktop</string>
+  <string>HisabERP</string>
   <key>CFBundleIconFile</key>
-  <string>HisabPro.icns</string>
+  <string>HisabERP.icns</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleVersion</key>

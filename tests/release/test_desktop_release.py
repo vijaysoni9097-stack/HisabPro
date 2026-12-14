@@ -22,13 +22,13 @@ class DesktopReleaseTests(unittest.TestCase):
     def platform(self, name, commit=SHA, version="1.0.4"):
         directory = self.root / "incoming" / name
         directory.mkdir(parents=True)
-        file = directory / ("HisabPro-Setup-x64.exe" if name == "windows" else "HisabPro-1.0.4-mac-arm64.zip")
+        file = directory / ("HisabERP-Setup-x64.exe" if name == "windows" else "HisabERP-1.0.4-mac-arm64.zip")
         if name == "windows":
             file.write_bytes(b"MZ" + b"synthetic installer test bytes")
         else:
             with zipfile.ZipFile(file, "w") as archive:
-                for name_in_zip in ("Info.plist", "MacOS/HisabPro.Desktop", "MacOS/HisabPro.UI.dll", "MacOS/libonnxruntime.dylib"):
-                    archive.writestr("HisabPro.app/Contents/" + name_in_zip, "synthetic package fixture")
+                for name_in_zip in ("Info.plist", "MacOS/HisabERP", "MacOS/HisabPro.UI.dll", "MacOS/libonnxruntime.dylib"):
+                    archive.writestr("HisabERP.app/Contents/" + name_in_zip, "synthetic package fixture")
         item = {"platform": name, "runtime": release.PLATFORMS[name], "version": version,
                 "sourceCommit": commit, "sourceDirty": False, "file": file.name,
                 "sha256": release.sha256(file), "bytes": file.stat().st_size}

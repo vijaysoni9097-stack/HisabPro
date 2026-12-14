@@ -19,11 +19,11 @@ if (-not $ActivationManifest) {
     if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
     & $InnoCompiler "/DPublishDir=$desktop" "/DSetupOutputDir=$output" "/DAppVersion=$version" (Join-Path $repo 'installer/windows/HisabProUniversal.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Windows setup compilation failed.' }
-    & python (Join-Path $repo 'scripts/desktop_release.py') record --platform windows --runtime win-x64 --file (Join-Path $output 'HisabPro-Setup-x64.exe') --directory $output
+    & python (Join-Path $repo 'scripts/desktop_release.py') record --platform windows --runtime win-x64 --file (Join-Path $output 'HisabERP-Setup-x64.exe') --directory $output
     if ($LASTEXITCODE -ne 0) { throw 'Windows package validation failed.' }
     & python (Join-Path $repo 'scripts/desktop_release.py') promote --staged $output --destination (Join-Path $repo 'artifacts/windows/universal')
     if ($LASTEXITCODE -ne 0) { throw 'Windows package promotion failed.' }
-    Write-Output "Universal installer: $repo/artifacts/windows/universal/HisabPro-Setup-x64.exe"
+    Write-Output "Universal installer: $repo/artifacts/windows/universal/HisabERP-Setup-x64.exe"
     } finally {
         if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Recurse -Force }
     }
@@ -55,5 +55,5 @@ foreach ($entry in @(@('src/HisabPro.Desktop/HisabPro.Desktop.csproj', $desktop)
 & $InnoCompiler "/DPublishDir=$desktop" "/DHelperDir=$helper" "/DSetupOutputDir=$output" `
     "/DAppVersion=$version" "/DActivationId=$activationId" (Join-Path $repo 'installer/windows/HisabPro.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Windows installer compilation failed.' }
-Write-Output "Customer installer: $output/HisabPro-Setup-$activationId.exe"
+Write-Output "Customer installer: $output/HisabERP-Setup-$activationId.exe"
 Write-Output 'Send the five-digit code separately. Never include signing keys or the activation ledger.'

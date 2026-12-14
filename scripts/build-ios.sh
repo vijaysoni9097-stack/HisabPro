@@ -72,15 +72,15 @@ if [[ ! -d "$app_bundle" ]]; then
   echo "Build did not produce the expected app bundle: $app_bundle" >&2
   exit 1
 fi
-ditto "$app_bundle" "$output/HisabPro.app"
+ditto "$app_bundle" "$output/HisabERP.app"
 if [[ "$mode" == device ]]; then
   [[ -f "$output/HisabPro-test.ipa" ]] || { echo "Build did not produce the signed IPA." >&2; exit 1; }
   echo "Signed development IPA: $output/HisabPro-test.ipa"
   echo "Install on an iPhone included in the provisioning profile using Xcode > Window > Devices and Simulators."
 else
-  echo "Simulator app: $output/HisabPro.app"
+  echo "Simulator app: $output/HisabERP.app"
   echo "With an iOS simulator booted, install using:"
-  echo "xcrun simctl install booted \"$output/HisabPro.app\""
+  echo "xcrun simctl install booted \"$output/HisabERP.app\""
   echo "xcrun simctl launch booted com.engineersquare.hisabpro"
   echo "Use the manual desktop pairing key in the simulator; test camera QR scanning on a physical iPhone."
 fi

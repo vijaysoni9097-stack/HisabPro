@@ -94,13 +94,13 @@ def check_package(item, directory):
             raise ValueError("Mac release requires the packaged .app ZIP.")
         with zipfile.ZipFile(file) as archive:
             names = set(archive.namelist())
-            required = {"HisabPro.app/Contents/Info.plist", "HisabPro.app/Contents/MacOS/HisabPro.Desktop",
-                        "HisabPro.app/Contents/MacOS/HisabPro.UI.dll", "HisabPro.app/Contents/MacOS/libonnxruntime.dylib"}
+            required = {"HisabERP.app/Contents/Info.plist", "HisabERP.app/Contents/MacOS/HisabERP",
+                        "HisabERP.app/Contents/MacOS/HisabPro.UI.dll", "HisabERP.app/Contents/MacOS/libonnxruntime.dylib"}
             if not required.issubset(names):
                 raise ValueError("The Mac ZIP does not contain the complete desktop app and AI runtime.")
             for name in names:
                 p = PurePosixPath(name)
-                if p.is_absolute() or ".." in p.parts or not p.parts or p.parts[0] not in ("HisabPro.app", "__MACOSX"):
+                if p.is_absolute() or ".." in p.parts or not p.parts or p.parts[0] not in ("HisabERP.app", "__MACOSX"):
                     raise ValueError("Unexpected path inside the Mac app ZIP.")
     return file
 
@@ -162,7 +162,7 @@ def install(archive_file, expected_commit, root=ROOT):
         if sys.platform == "darwin":
             mac = next(p for p in manifest["packages"] if p["platform"] == "macos")
             subprocess.run(["ditto", "-x", "-k", str(staged / mac["file"]), str(staged)], check=True)
-            subprocess.run(["codesign", "--verify", "--deep", "--strict", str(staged / "HisabPro.app")], check=True)
+            subprocess.run(["codesign", "--verify", "--deep", "--strict", str(staged / "HisabERP.app")], check=True)
         atomic_directory(staged, releases / "latest")
     finally:
         if staged.exists(): shutil.rmtree(staged)

@@ -81,7 +81,7 @@ On Windows, install the .NET 10 SDK and [Inno Setup 6](https://jrsoftware.org/is
 The script publishes self-contained Windows x64 application/helper binaries and builds:
 
 ```text
-artifacts/windows/ACTIVATION-REFERENCE/HisabPro-Setup-ACTIVATION-REFERENCE.exe
+artifacts/windows/ACTIVATION-REFERENCE/HisabERP-Setup-ACTIVATION-REFERENCE.exe
 ```
 
 Send that customer-specific setup executable to the customer and supply its five-digit code separately. The installer runs without administrator privileges and installs per Windows user. It saves activation in the same HisabERP application-data directory used by the app, so launching after setup does not ask again. The helper receives the code through a short-lived temporary file, not process arguments or setup logs. Uninstalling does not delete business data, account settings or activation. If app files are copied without using setup, first launch also requires activation before syncing or opening business data.

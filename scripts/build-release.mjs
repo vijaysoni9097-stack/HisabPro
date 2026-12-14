@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'vijaysoni9097-stack/HisabPro';
 const workflow = 'desktop-builds.yml';
-const artifactName = 'HisabPro-desktop-release';
+const artifactName = 'HisabERP-desktop-release';
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
   console.log('Usage: node scripts/build-release.mjs [--ref branch] [--run-id id] [--rebuild] [--no-clean]\nBuilds both native packages, installs the verified pair in artifacts/releases/latest, then cleans older generated files.');
