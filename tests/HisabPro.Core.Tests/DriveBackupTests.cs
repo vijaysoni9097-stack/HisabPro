@@ -91,7 +91,7 @@ public class DriveBackupTests
             {
                 await service.RunAsync();
                 var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.RunAsync(true));
-                Assert.Contains("Another HisabPro window", error.Message);
+                Assert.Contains("Another HisabERP window", error.Message);
                 await Assert.ThrowsAsync<InvalidOperationException>(() => service.DisconnectAsync());
                 Assert.True(service.Status().Connected);
                 Assert.Null(service.Status().LastAttemptUtc);
