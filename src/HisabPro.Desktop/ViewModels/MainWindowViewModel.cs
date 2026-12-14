@@ -16,8 +16,12 @@ public partial class MainWindowViewModel : ObservableObject
 
     private static string GetApplicationVersion()
     {
-        var version = typeof(MainWindowViewModel).Assembly.GetName().Version;
-        return version is null ? "Version unavailable" : $"v{version.Major}.{version.Minor}.{version.Build}";
+        // This view model is compiled into the shared UI assembly, whose own package
+        // version is 1.0.0. Read the executable's version so desktop builds match
+        // the version used by the installer and release manifest.
+        var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version
+                      ?? typeof(MainWindowViewModel).Assembly.GetName().Version;
+        return version is null ? "Version unavailable" : $"v{version.Major}.{version.Minor}.{Math.Max(version.Build, 0)}";
     }
 
     private static readonly IReadOnlyDictionary<string, string> SectionDescriptions =
