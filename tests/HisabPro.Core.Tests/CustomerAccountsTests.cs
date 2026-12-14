@@ -113,6 +113,7 @@ public sealed class CustomerAccountsTests
         await fixture.ViewModel.RecordCustomerPaymentCommand.ExecuteAsync(null);
 
         Assert.False(fixture.ViewModel.HasError, fixture.ViewModel.ErrorMessage);
+        Assert.Empty(fixture.WhatsAppInvoices);
         Assert.Equal(2, fixture.WhatsAppMessages.Count);
         Assert.Contains(fixture.WhatsAppMessages, message => message.RecipientPhoneNumber == "+919876543210");
         Assert.Contains(fixture.WhatsAppMessages, message => message.RecipientPhoneNumber == "+919123456789");
@@ -140,9 +141,10 @@ public sealed class CustomerAccountsTests
         await fixture.ViewModel.SaveInvoiceCommand.ExecuteAsync(null);
 
         Assert.False(fixture.ViewModel.HasError, fixture.ViewModel.ErrorMessage);
-        Assert.Equal(2, fixture.WhatsAppMessages.Count);
-        Assert.Contains(fixture.WhatsAppMessages, message => message.RecipientPhoneNumber == "+919876543210");
-        Assert.Contains(fixture.WhatsAppMessages, message => message.RecipientPhoneNumber == "+919123456789");
+        Assert.Single(fixture.WhatsAppInvoices);
+        Assert.Equal("+919876543210", Assert.Single(fixture.WhatsAppInvoices).RecipientPhoneNumber);
+        Assert.Single(fixture.WhatsAppMessages);
+        Assert.Equal("+919123456789", Assert.Single(fixture.WhatsAppMessages).RecipientPhoneNumber);
         Assert.All(fixture.WhatsAppMessages, message =>
         {
             Assert.Equal(75, message.InvoiceTotal);
@@ -152,7 +154,7 @@ public sealed class CustomerAccountsTests
     }
 
     [Fact]
-    public async Task UnpaidInvoiceNotifiesBusinessOnCreationWithoutRepeatingItOnCreditRetry()
+    public async Task UnpaidInvoiceSendsPdfToOptedInCustomerAndLeavesCreditRetryAvailable()
     {
         using var fixture = new AccountFixture();
         using (var database = fixture.CreateDatabase())
@@ -172,9 +174,12 @@ public sealed class CustomerAccountsTests
         Assert.Equal(25, businessMessage.AmountPaid);
         Assert.Equal(50, businessMessage.AmountDue);
 
-        var creditNoteId = Assert.Single(fixture.Notifications);
+        Assert.Empty(fixture.Notifications);
+        using var savedDatabase = fixture.CreateDatabase();
+        var creditNoteId = (await savedDatabase.CustomerCreditNotes.SingleAsync()).Id;
         await fixture.ViewModel.RetryCreditNotificationCommand.ExecuteAsync(creditNoteId);
         Assert.False(fixture.ViewModel.HasError, fixture.ViewModel.ErrorMessage);
+        Assert.Single(fixture.Notifications);
         Assert.Single(fixture.WhatsAppMessages);
     }
 
@@ -561,6 +566,7 @@ public sealed class CustomerAccountsTests
         public SalesViewModel ViewModel { get; }
         public List<int> Notifications { get; } = [];
         public List<WhatsAppCreditMessage> WhatsAppMessages { get; } = [];
+        public List<WhatsAppInvoice> WhatsAppInvoices { get; } = [];
         public AccountFixture()
         {
             connection.Open();
@@ -578,6 +584,11 @@ public sealed class CustomerAccountsTests
                 {
                     WhatsAppMessages.Add(message);
                     return Task.FromResult(new WhatsAppSendResult("wamid.test"));
+                },
+                invoice =>
+                {
+                    WhatsAppInvoices.Add(invoice);
+                    return Task.FromResult(new WhatsAppSendResult("wamid.invoice"));
                 });
         }
         public HisabProDbContext CreateDatabase() => new(options);

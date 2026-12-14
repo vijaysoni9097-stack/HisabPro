@@ -133,7 +133,7 @@ public sealed class SalesInlineCustomerTests
         Assert.Equal(note.CustomerId, note.SalesInvoice!.CustomerId);
         Assert.Equal("+919876543210", note.PhoneNumber);
         Assert.Equal("Not sent", note.NotificationStatus);
-        Assert.Equal(note.Id, Assert.Single(fixture.Notifications));
+        Assert.Empty(fixture.Notifications);
         Assert.Single(await database.Customers.ToListAsync());
     }
 

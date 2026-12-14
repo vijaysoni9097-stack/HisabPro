@@ -181,6 +181,7 @@ public partial class SalesViewModel : ObservableObject
     private readonly Func<bool> canWrite;
     private readonly Func<int, Task> notifyCredit;
     private readonly Func<WhatsAppCreditMessage, Task<WhatsAppSendResult>> sendWhatsAppMessage;
+    private readonly Func<WhatsAppInvoice, Task<WhatsAppSendResult>> sendWhatsAppInvoice;
     private bool updatingCustomer;
     private bool updatingPlace;
     private bool placeFollowsSeller = true;
@@ -285,12 +286,14 @@ public partial class SalesViewModel : ObservableObject
     public SalesViewModel() : this(() => new HisabProDbContext(LocalDatabase.CreateOptions())) { }
     public SalesViewModel(Func<HisabProDbContext> createDatabase, Func<bool>? canWrite = null,
         Func<int, Task>? notifyCredit = null,
-        Func<WhatsAppCreditMessage, Task<WhatsAppSendResult>>? sendWhatsAppMessage = null)
+        Func<WhatsAppCreditMessage, Task<WhatsAppSendResult>>? sendWhatsAppMessage = null,
+        Func<WhatsAppInvoice, Task<WhatsAppSendResult>>? sendWhatsAppInvoice = null)
     {
         this.createDatabase = createDatabase;
         this.canWrite = canWrite ?? (() => LicenseRuntime.CanWrite);
         this.notifyCredit = notifyCredit ?? SendCreditNotificationAsync;
         this.sendWhatsAppMessage = sendWhatsAppMessage ?? SendWhatsAppMessageAsync;
+        this.sendWhatsAppInvoice = sendWhatsAppInvoice ?? SendWhatsAppInvoiceAsync;
     }
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string customerPhoneNumber = string.Empty;
@@ -923,15 +926,8 @@ public partial class SalesViewModel : ObservableObject
                 ClearCustomer();
                 AmountPaid = 0;
                 Recalculate();
-                if (creditNoteId.HasValue)
-                {
-                    await notifyCredit(creditNoteId.Value);
-                    await NotifyBusinessInvoiceAsync(invoice.Id);
-                }
-                else
-                {
-                    await NotifyPaidInvoiceAsync(invoice.Id);
-                }
+                await NotifyInvoicePdfAsync(invoice.Id);
+                await NotifyBusinessInvoiceAsync(invoice.Id);
                 StatusMessage = billSavedMessage;
                 await LoadDataAsync();
             }
@@ -1104,6 +1100,48 @@ public partial class SalesViewModel : ObservableObject
         }
     }
 
+    private async Task NotifyInvoicePdfAsync(int invoiceId)
+    {
+        try
+        {
+            await using var database = createDatabase();
+            var invoice = await database.SalesInvoices
+                .Include(item => item.Customer)
+                .Include(item => item.Lines)
+                .SingleOrDefaultAsync(item => item.Id == invoiceId);
+            if (invoice is null) throw new InvalidOperationException("The saved invoice could not be found.");
+            if (invoice.Customer is null || !invoice.Customer.HasWhatsAppConsent) return;
+            if (!CustomerPhone.TryNormalize(invoice.CustomerPhoneNumber, out var recipient) ||
+                !CustomerPhone.TryNormalize(invoice.Customer.PhoneNumber, out var currentPhone) || recipient != currentPhone)
+                throw new InvalidOperationException("The customer's phone changed or is invalid. Verify the phone and WhatsApp opt-in before sending the invoice.");
+
+            var business = await database.BusinessConfigurations.AsNoTracking()
+                .SingleOrDefaultAsync(item => item.Id == 1);
+            var address = string.Join(", ", new[]
+            {
+                business?.AddressLine1, business?.AddressLine2, business?.City, business?.State, business?.PostalCode
+            }.Where(value => !string.IsNullOrWhiteSpace(value)));
+            var balance = Math.Max(0, invoice.GrandTotal - invoice.AmountPaid);
+            var payload = new WhatsAppInvoice(
+                invoice.InvoiceNumber, invoice.IssuedAtUtc, invoice.CustomerName, recipient,
+                invoice.CustomerGstin ?? string.Empty, invoice.SellerStateCode, invoice.PlaceOfSupplyStateCode, invoice.PricesIncludeGst,
+                business?.BusinessName ?? string.Empty, business?.TradeName ?? string.Empty, address,
+                business?.Gstin ?? string.Empty, business?.PhoneNumber ?? string.Empty, business?.EmailAddress ?? string.Empty,
+                balance == 0 ? "Paid" : invoice.AmountPaid > 0 ? "Partially paid" : "Unpaid", invoice.PaymentMode,
+                invoice.TaxableAmount, invoice.DiscountAmount, invoice.CgstAmount, invoice.SgstAmount, invoice.IgstAmount,
+                invoice.GrandTotal, invoice.AmountPaid,
+                invoice.Lines.OrderBy(line => line.Id).Select(line => new WhatsAppInvoiceLine(
+                    line.ItemName, line.UnitCode, line.HsnSac, line.Quantity, line.UnitPrice,
+                    line.DiscountPercent, line.GstRatePercent, line.TaxableAmount, line.CgstAmount,
+                    line.SgstAmount, line.IgstAmount, line.LineTotal)).ToArray());
+            await sendWhatsAppInvoice(payload);
+        }
+        catch (Exception exception) when (exception is SqliteException or InvalidOperationException or HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException)
+        {
+            ErrorMessage = $"Invoice was saved, but the WhatsApp invoice PDF could not be sent: {exception.Message}";
+        }
+    }
+
     private async Task NotifyPaidInvoiceAsync(int invoiceId)
     {
         try
@@ -1239,9 +1277,14 @@ public partial class SalesViewModel : ObservableObject
 
     private static async Task<WhatsAppSendResult> SendWhatsAppMessageAsync(WhatsAppCreditMessage message)
     {
-        var settings = DesktopSettingsStore.Load().WhatsApp;
-        using var whatsappClient = new WhatsAppCloudApiClient();
-        return await whatsappClient.SendCreditMessageAsync(settings, message);
+        using var whatsappClient = new WhatsAppInvoiceClient();
+        return await whatsappClient.SendCreditMessageAsync(message);
+    }
+
+    private static async Task<WhatsAppSendResult> SendWhatsAppInvoiceAsync(WhatsAppInvoice invoice)
+    {
+        using var whatsappClient = new WhatsAppInvoiceClient();
+        return await whatsappClient.SendInvoiceAsync(invoice);
     }
 
     private SalesLineViewModel NewLine()

@@ -1,4 +1,4 @@
-<UserControl xmlns:controls="using:HisabPro.Desktop.Controls" xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:HisabPro.Desktop.ViewModels"
              x:Class="HisabPro.Desktop.Controls.WhatsAppSettingsView"
@@ -7,45 +7,10 @@
     <StackPanel Spacing="16">
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
-          <TextBlock Text="WhatsApp Business Cloud API" FontSize="18" FontWeight="SemiBold" />
-          <TextBlock Text="Enter the Meta WhatsApp Business phone number ID, a system-user access token, and an approved template. The template must have five body variables in order: customer name, invoice/payment reference, invoice total or payment amount, amount paid, and balance due. Customers must have opted in to WhatsApp messages. Business copies go to the phone number in Business settings."
-                     FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <TextBlock Text="EngineerSquare WhatsApp" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="HisabPro sends invoice PDFs and payment updates through the EngineerSquare WhatsApp Business account. Sender phone, Meta token, and approved templates are managed centrally; this computer does not need Meta credentials." FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
+          <TextBlock Text="Invoice PDFs are sent after a sale only when the customer has opted in to WhatsApp messages. The computer must be registered and activated, and internet access is required. Meta must approve the invoice template before it can be used." FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
           <TextBlock Text="{Binding ConfigurationStatus}" FontSize="12" Foreground="#0F766E" />
-          <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto">
-            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
-              <TextBlock Text="Phone number ID" FontSize="11" Foreground="#526079" />
-              <TextBox Text="{Binding PhoneNumberId}" Watermark="Meta WhatsApp phone number ID" />
-            </StackPanel>
-            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
-              <TextBlock Text="Approved template name" FontSize="11" Foreground="#526079" />
-              <TextBox Text="{Binding TemplateName}" Watermark="hisabpro_invoice_notification" />
-            </StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
-              <TextBlock Text="Access token" FontSize="11" Foreground="#526079" />
-              <TextBox Text="{Binding AccessToken}" Watermark="Meta system-user access token"
-                       PasswordChar="●" />
-            </StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
-              <TextBlock Text="Template language code" FontSize="11" Foreground="#526079" />
-              <TextBox Text="{Binding LanguageCode}" Watermark="en or en_US" />
-            </StackPanel>
-            <StackPanel Grid.Row="2" Grid.Column="0" Spacing="4">
-              <TextBlock Text="Graph API version" FontSize="11" Foreground="#526079" />
-              <TextBox Text="{Binding GraphApiVersion}" Watermark="vNN.N" />
-            </StackPanel>
-          </controls:ResponsiveFormGrid>
-          <TextBlock Text="The token is stored unencrypted in this computer's local HisabPro settings file, protected by file permissions. Protect your computer account and revoke/rotate the token if exposed. An accepted API request does not guarantee delivery."
-                     FontSize="11" Foreground="#7C2D12" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding ErrorMessage}" Foreground="#B42318" TextWrapping="Wrap"
-                     IsVisible="{Binding HasError}" />
-          <TextBlock Text="{Binding StatusMessage}" Foreground="#087443" TextWrapping="Wrap"
-                     IsVisible="{Binding HasStatus}" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="primary" Content="Save WhatsApp settings" Command="{Binding SaveCommand}"
-                    Background="#0F766E" Foreground="White" Padding="16,9" />
-            <Button Content="Disable notifications and remove token" Command="{Binding DisableCommand}"
-                    Padding="16,9" />
-          </StackPanel>
         </StackPanel>
       </Border>
     </StackPanel>

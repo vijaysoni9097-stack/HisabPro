@@ -76,7 +76,7 @@
                 </StackPanel>
               </Expander>
                   <CheckBox IsChecked="{Binding CustomerWhatsAppConsent}" IsVisible="{Binding HasCustomerPhone}" IsEnabled="{Binding HasValidCustomerPhone}">
-                    <TextBlock Text="Customer allows payment reminders on WhatsApp" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Text="Customer allows invoices and payment updates on WhatsApp" FontSize="12" TextWrapping="Wrap" />
                   </CheckBox>
                   <TextBlock Text="Customer details save automatically with the bill. You can also save them now." Classes="muted" TextWrapping="Wrap" />
                   <WrapPanel IsVisible="{Binding HasCustomerPhone}">

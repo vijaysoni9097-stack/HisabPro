@@ -430,16 +430,14 @@ This clears old dues oldest first and retains extra money as customer credit. It
 
 Customer credit already paid in advance is different from an unpaid balance. The unpaid records in reminder history track money still owed; they are not statutory GST credit notes.
 
-## Step 28: Configure WhatsApp settings (optional)
+## Step 28: WhatsApp invoice delivery (optional)
 
-1. Arrange the Meta WhatsApp Business Cloud API account and an approved message template with your setup/support contact.
-2. Open **System settings → WhatsApp settings**.
-3. Enter **Phone number ID**, **Approved template name**, **Access token**, **Template language code**, and **Graph API version** using the values supplied for that integration.
-4. Ensure the approved template has five body variables in this order: customer name, invoice number, invoice total, amount paid, and balance due.
-5. Click **Save WhatsApp settings** and check the configuration message.
-6. To turn the integration off and remove the saved token, click **Disable notifications and remove token**.
+1. EngineerSquare manages the Meta WhatsApp sender and its credentials centrally. Customer installations do not need a phone number ID or access token.
+2. In **Sales & billing**, enter the customer's phone and select **Customer allows invoices and payment updates on WhatsApp** only after the customer opts in.
+3. After the invoice is saved, HisabPro sends an approved invoice template with the PDF attached. The customer must be attached to a saved customer record.
+4. The computer needs an active HisabPro installation and internet access. Meta must approve the document-header invoice template before delivery works.
 
-WhatsApp requires internet access and may have Meta charges. The token is stored in local settings without encryption, so protect the computer account and backup/settings files. Use the customer's permission before enabling reminders for their number.
+WhatsApp requires internet access and may have Meta charges. Invoice and contact details are sent through EngineerSquare's service to Meta. A successful API response confirms acceptance by Meta, not final delivery.
 
 ## Step 29: Review or send customer payment reminders
 

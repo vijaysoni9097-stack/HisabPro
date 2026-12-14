@@ -30,12 +30,7 @@ public partial class WhatsAppSettingsViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     public bool HasStatus => !string.IsNullOrEmpty(StatusMessage);
-    public string ConfigurationStatus =>
-        !string.IsNullOrWhiteSpace(PhoneNumberId) &&
-        !string.IsNullOrWhiteSpace(AccessToken) &&
-        !string.IsNullOrWhiteSpace(TemplateName)
-            ? "WhatsApp Cloud API settings are configured."
-            : "WhatsApp notifications are not configured.";
+    public string ConfigurationStatus => "Invoice and payment messages use the EngineerSquare sender service when available.";
 
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
     partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(HasStatus));
@@ -45,14 +40,11 @@ public partial class WhatsAppSettingsViewModel : ObservableObject
 
     public void Load()
     {
-        var settings = DesktopSettingsStore.Load().WhatsApp;
-        PhoneNumberId = settings.PhoneNumberId;
-        AccessToken = settings.AccessToken;
-        TemplateName = string.IsNullOrWhiteSpace(settings.TemplateName)
-            ? "hisabpro_invoice_notification"
-            : settings.TemplateName;
-        LanguageCode = settings.LanguageCode;
-        GraphApiVersion = settings.GraphApiVersion;
+        PhoneNumberId = string.Empty;
+        AccessToken = string.Empty;
+        TemplateName = string.Empty;
+        LanguageCode = "en";
+        GraphApiVersion = "v23.0";
         ErrorMessage = string.Empty;
         StatusMessage = string.Empty;
     }
