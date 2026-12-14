@@ -9,8 +9,16 @@ namespace HisabPro.Desktop.ViewModels;
 
 public partial class MainWindowViewModel : ObservableObject
 {
+    public string ApplicationVersion { get; } = GetApplicationVersion();
+
     public string LegalNotice { get; } =
         "Licensed software. Use requires a valid license. Unauthorized use, copying, or distribution, or unlawful handling of personal data, may result in legal action under applicable law. (c) EngineerSquare.";
+
+    private static string GetApplicationVersion()
+    {
+        var version = typeof(MainWindowViewModel).Assembly.GetName().Version;
+        return version is null ? "Version unavailable" : $"v{version.Major}.{version.Minor}.{version.Build}";
+    }
 
     private static readonly IReadOnlyDictionary<string, string> SectionDescriptions =
         new Dictionary<string, string>

@@ -20,7 +20,7 @@
     <StackPanel Spacing="0" VerticalAlignment="Center">
       <TextBlock FontSize="22" FontWeight="Bold" LetterSpacing="0.2">
         <Run Text="Hisab" Foreground="White" />
-        <Run Text="Pro" Foreground="#F4B942" />
+        <Run Text="ERP" Foreground="#F4B942" />
       </TextBlock>
       <TextBlock Text="BILLING · STOCK · ACCOUNTS"
                  FontSize="8"
