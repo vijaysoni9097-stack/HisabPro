@@ -149,6 +149,7 @@ public partial class MainWindowViewModel : ObservableObject
                 if (IsAuthenticated) _ = Offers.LoadAsync();
             }
         };
+        _ = RefreshOffersPeriodicallyAsync();
         Overview = new OverviewViewModel(section => NavigateAsync(section));
         License.CompleteOwnerRecoveryCommand.PropertyChanged += (_, args) =>
         {
@@ -161,6 +162,15 @@ public partial class MainWindowViewModel : ObservableObject
             Password = string.Empty;
             LoginError = string.Empty;
         };
+    }
+
+    private async Task RefreshOffersPeriodicallyAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+        while (await timer.WaitForNextTickAsync())
+        {
+            if (IsAuthenticated) await Offers.LoadAsync();
+        }
     }
 
     partial void OnLoginErrorChanged(string value) => OnPropertyChanged(nameof(IsLoginErrorEmpty));
