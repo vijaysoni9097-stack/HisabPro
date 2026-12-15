@@ -30,17 +30,26 @@ public sealed record OverviewStockAlert(
     public string QuantityLabel => $"{QuantityOnHand:N2} {UnitCode}";
 }
 
+public sealed record OverviewChartBar(string Period, decimal Amount, double Percentage);
+
 public partial class OverviewViewModel : ObservableObject
 {
     private readonly Func<string, Task> navigateAsync;
     private readonly Func<HisabProDbContext> createDatabase;
     private bool dateRangeInitialized;
     private bool resetDateRange;
+    private IReadOnlyDictionary<string, IReadOnlyList<(DateTime DateUtc, decimal Amount)>> chartEntries =
+        new Dictionary<string, IReadOnlyList<(DateTime, decimal)>>();
+    private DateTime chartFrom;
+    private DateTime chartTo;
     [ObservableProperty] private DateTime? fromDate;
     [ObservableProperty] private DateTime? toDate;
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private decimal expenseTotal;
     [ObservableProperty] private decimal supplierCreditAvailable;
+    [ObservableProperty] private string selectedChartMetric = "Sales";
+    [ObservableProperty] private decimal chartTotal;
+    [ObservableProperty] private bool hasChartData;
 
     public OverviewViewModel(Func<string, Task> navigateAsync)
         : this(navigateAsync, () => new HisabProDbContext(LocalDatabase.CreateOptions())) { }
@@ -82,6 +91,8 @@ public partial class OverviewViewModel : ObservableObject
 
     public ObservableCollection<OverviewActivityRow> RecentActivity { get; } = [];
     public ObservableCollection<OverviewStockAlert> LowStockProducts { get; } = [];
+    public ObservableCollection<OverviewChartBar> ChartBars { get; } = [];
+    public string[] ChartMetrics { get; } = ["Sales", "Purchases", "Expenses", "Customer receipts"];
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     public bool HasStatus => !string.IsNullOrEmpty(StatusMessage);
     public bool HasRecentActivity => RecentActivity.Count > 0;
@@ -95,6 +106,7 @@ public partial class OverviewViewModel : ObservableObject
 
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
     partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(HasStatus));
+    partial void OnSelectedChartMetricChanged(string value) => UpdateChart();
 
     public async Task LoadAsync()
     {
@@ -182,6 +194,17 @@ public partial class OverviewViewModel : ObservableObject
                 .Where(expense => !expense.IsVoided && expense.PaidAtUtc >= startUtc && expense.PaidAtUtc < endUtc).ToListAsync();
             var payments = await database.CustomerPayments.AsNoTracking()
                 .Where(payment => payment.ReceivedAtUtc >= startUtc && payment.ReceivedAtUtc < endUtc).ToListAsync();
+            chartFrom = from;
+            chartTo = to;
+            chartEntries = new Dictionary<string, IReadOnlyList<(DateTime, decimal)>>
+            {
+                ["Sales"] = sales.Select(invoice => (invoice.IssuedAtUtc, invoice.GrandTotal)).ToList(),
+                ["Purchases"] = purchases.Select(invoice => (invoice.PurchasedAtUtc, invoice.GrandTotal))
+                    .Concat(periodNotes.Select(note => (note.DocumentDateUtc, note.PayableChange))).ToList(),
+                ["Expenses"] = expenses.Select(expense => (expense.PaidAtUtc, expense.Amount)).ToList(),
+                ["Customer receipts"] = payments.Select(payment => (payment.ReceivedAtUtc, payment.AmountReceived)).ToList()
+            };
+            UpdateChart();
             var supplierBalances = SupplierBalances.Calculate(allPurchases, allNotes);
             var changesByInvoice = allNotes.GroupBy(note => note.PurchaseInvoiceId)
                 .ToDictionary(group => group.Key, group => group.Sum(note => note.PayableChange));
@@ -275,6 +298,58 @@ public partial class OverviewViewModel : ObservableObject
             ErrorMessage = $"Could not load the business overview: {exception.Message}";
         }
         finally { IsBusy = false; }
+    }
+
+    private void UpdateChart()
+    {
+        ChartBars.Clear();
+        var entries = chartEntries.GetValueOrDefault(SelectedChartMetric) ?? [];
+        if (entries.Count == 0)
+        {
+            ChartTotal = 0;
+            HasChartData = false;
+            return;
+        }
+
+        var dayCount = (chartTo - chartFrom).Days + 1;
+        var bucketDays = dayCount <= 14 ? 1 : dayCount <= 91 ? 7 : 0;
+        var useYears = dayCount > 548;
+        var bucketStarts = new List<DateTime>();
+        if (bucketDays > 0)
+        {
+            for (var start = chartFrom; start <= chartTo; start = start.AddDays(bucketDays)) bucketStarts.Add(start);
+        }
+        else if (useYears)
+        {
+            for (var start = new DateTime(chartFrom.Year, 1, 1); start <= chartTo; start = start.AddYears(1)) bucketStarts.Add(start);
+        }
+        else
+        {
+            for (var start = new DateTime(chartFrom.Year, chartFrom.Month, 1); start <= chartTo; start = start.AddMonths(1)) bucketStarts.Add(start);
+        }
+
+        var values = bucketStarts.Select(start =>
+        {
+            var end = bucketDays > 0 ? start.AddDays(bucketDays) : useYears ? start.AddYears(1) : start.AddMonths(1);
+            var amount = entries.Where(entry =>
+            {
+                var localDate = entry.DateUtc.ToLocalTime().Date;
+                return localDate >= chartFrom && localDate < end && localDate <= chartTo;
+            }).Sum(entry => entry.Amount);
+            var label = bucketDays == 1 ? start.ToString("dd MMM")
+                : bucketDays > 1 ? start.ToString("dd MMM")
+                : useYears ? start.ToString("yyyy") : start.ToString("MMM yy");
+            return (Label: label, Amount: amount);
+        }).ToList();
+
+        ChartTotal = values.Sum(value => value.Amount);
+        var max = values.Max(value => Math.Abs(value.Amount));
+        foreach (var value in values)
+        {
+            ChartBars.Add(new OverviewChartBar(value.Label, value.Amount,
+                max == 0 ? 0 : (double)(Math.Abs(value.Amount) / max * 100m)));
+        }
+        HasChartData = entries.Count > 0;
     }
 
     [RelayCommand]
