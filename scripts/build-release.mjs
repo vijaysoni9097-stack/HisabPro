@@ -53,9 +53,17 @@ async function prune() {
   if (!/^\d+$/.test(currentId || '') || process.env.GITHUB_REPOSITORY !== repo || process.env.GITHUB_REF !== 'refs/heads/main')
     throw Error('Remote cleanup runs only inside this repository’s successful main-branch release workflow.');
   const current = await api(`/actions/runs/${currentId}`);
+  let currentArtifacts = [];
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const result = await api(`/actions/runs/${currentId}/artifacts?per_page=100`);
+    currentArtifacts = result.artifacts;
+    if (currentArtifacts.some(a => a.name === artifactName && !a.expired)) break;
+    if (attempt < 5) await sleep(2000);
+  }
+  if (!currentArtifacts.some(a => a.name === artifactName && !a.expired))
+    throw Error('The new complete release artifact is not visible for this workflow run; older builds were left untouched.');
+
   const first = await api('/actions/artifacts?per_page=100');
-  if (!first.artifacts.some(a => a.name === artifactName && String(a.workflow_run?.id) === currentId && !a.expired))
-    throw Error('The new complete release artifact must exist before pruning old builds.');
   const all = [...first.artifacts];
   for (let page = 2; all.length < first.total_count; page++) {
     const next = await api(`/actions/artifacts?per_page=100&page=${page}`);
