@@ -205,11 +205,17 @@ public partial class ProductGalleryViewModel : ObservableObject
         foreach (var property in new[] { nameof(VisibleProducts), nameof(HasProducts), nameof(IsEmpty),
             nameof(HasMultiplePages), nameof(CanPreviousPage), nameof(CanNextPage), nameof(PageLabel),
             nameof(ResultSummary), nameof(EmptyTitle), nameof(EmptyDescription) }) OnPropertyChanged(property);
-        ImageLoadTask = LoadPageImagesAsync(++imageVersion, VisibleProducts);
+        var previousImageLoad = ImageLoadTask;
+        ImageLoadTask = LoadPageImagesAsync(++imageVersion, VisibleProducts, previousImageLoad);
     }
 
-    private async Task LoadPageImagesAsync(int version, IReadOnlyList<GalleryProduct> page)
+    private async Task LoadPageImagesAsync(int version, IReadOnlyList<GalleryProduct> page, Task previousImageLoad)
     {
+        // Filter changes can request the same page repeatedly. Keep database reads
+        // serialized so stale requests cannot outlive the current ImageLoadTask.
+        await previousImageLoad;
+        if (version != imageVersion) return;
+
         var ids = page.Where(p => p.HasPhoto).Select(p => p.Id).ToArray();
         if (ids.Length == 0) return;
         try
