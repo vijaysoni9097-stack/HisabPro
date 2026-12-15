@@ -38,12 +38,9 @@
 
       <Border BorderThickness="1" BorderBrush="#E5EAF0" Background="White" CornerRadius="12" Padding="20">
         <StackPanel Spacing="12">
-          <TextBlock Text="Owner account recovery" FontSize="18" FontWeight="SemiBold" />
-          <TextBlock Text="Contact HisabERP support with this installation ID. After verifying ownership, support can send a signed, single-use recovery file."
+          <TextBlock Text="Owner password reset" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="Enter the mobile number already saved for this owner account and choose a new password. No encryption key or support recovery file is required."
                      FontSize="12" Foreground="#526079" TextWrapping="Wrap" />
-          <Button Content="Select signed recovery file"
-                  Command="{Binding SelectRecoveryFileCommand}"
-                  HorizontalAlignment="Left" />
           <TextBlock Text="{Binding RecoveryMessage}" FontSize="12" Foreground="#526079"
                      TextWrapping="Wrap" />
           <TextBlock Text="New owner mobile number" FontSize="12" FontWeight="SemiBold" />
@@ -56,7 +53,6 @@
                    Watermark="Enter password again" />
           <Button Classes="primary" Content="Reset owner credentials"
                   Command="{Binding CompleteOwnerRecoveryCommand}"
-                  IsEnabled="{Binding HasValidRecoveryFile}"
                   Background="#0F766E" Foreground="White" Padding="12,9"
                   HorizontalAlignment="Left" />
         </StackPanel>
