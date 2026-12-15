@@ -250,7 +250,7 @@
                   <controls:ResponsiveFormGrid ColumnDefinitions="*,*" ColumnSpacing="10">
                     <StackPanel Spacing="5">
                       <TextBlock Text="GST rate (%)" Classes="field-label" />
-                      <NumericUpDown Value="{Binding GstRatePercent}" Minimum="0" Maximum="100" Increment="1" FormatString="0.###" />
+                      <ComboBox ItemsSource="{Binding GstRateOptions}" SelectedItem="{Binding GstRatePercent}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="5">
                       <TextBlock Text="HSN / SAC" Classes="field-label" />

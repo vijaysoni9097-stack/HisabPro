@@ -136,7 +136,7 @@
                           </StackPanel>
                           <StackPanel Grid.Column="2" Spacing="5">
                             <TextBlock Text="GST %" Classes="field-label" />
-                            <NumericUpDown Value="{Binding GstRatePercent}" Minimum="0" Maximum="100" FormatString="0.###" />
+                            <ComboBox ItemsSource="{Binding GstRateOptions}" SelectedItem="{Binding GstRatePercent}" />
                           </StackPanel>
                           <StackPanel Grid.Column="3" Spacing="5">
                             <TextBlock Text="Disc. %" Classes="field-label" />

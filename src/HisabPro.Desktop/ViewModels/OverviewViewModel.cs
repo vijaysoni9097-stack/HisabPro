@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HisabPro.Core.Inventory;
@@ -30,7 +31,29 @@ public sealed record OverviewStockAlert(
     public string QuantityLabel => $"{QuantityOnHand:N2} {UnitCode}";
 }
 
-public sealed record OverviewChartBar(string Period, decimal Amount, double Percentage);
+public sealed record OverviewLineSeries(string Name, string ColorHex, IReadOnlyList<decimal> Values);
+public sealed record OverviewLineChartData(IReadOnlyList<string> Labels, IReadOnlyList<OverviewLineSeries> Series);
+
+public sealed partial class OverviewChartMetricOption : ObservableObject
+{
+    private readonly Action selectionChanged;
+    public string Name { get; }
+    public string ColorHex { get; }
+    public IBrush ColorBrush { get; }
+
+    [ObservableProperty] private bool isSelected;
+
+    public OverviewChartMetricOption(string name, string colorHex, bool selected, Action selectionChanged)
+    {
+        Name = name;
+        ColorHex = colorHex;
+        ColorBrush = new SolidColorBrush(Color.Parse(colorHex));
+        isSelected = selected;
+        this.selectionChanged = selectionChanged;
+    }
+
+    partial void OnIsSelectedChanged(bool value) => selectionChanged();
+}
 
 public partial class OverviewViewModel : ObservableObject
 {
@@ -47,9 +70,8 @@ public partial class OverviewViewModel : ObservableObject
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private decimal expenseTotal;
     [ObservableProperty] private decimal supplierCreditAvailable;
-    [ObservableProperty] private string selectedChartMetric = "Sales";
-    [ObservableProperty] private decimal chartTotal;
     [ObservableProperty] private bool hasChartData;
+    [ObservableProperty] private OverviewLineChartData lineChartData = new([], []);
 
     public OverviewViewModel(Func<string, Task> navigateAsync)
         : this(navigateAsync, () => new HisabProDbContext(LocalDatabase.CreateOptions())) { }
@@ -57,6 +79,13 @@ public partial class OverviewViewModel : ObservableObject
     {
         this.navigateAsync = navigateAsync;
         this.createDatabase = createDatabase;
+        ChartMetrics =
+        [
+            new("Sales", "#3478B8", true, UpdateChart),
+            new("Purchases", "#E45E70", true, UpdateChart),
+            new("Expenses", "#D7AD32", true, UpdateChart),
+            new("Customer receipts", "#0F8A7D", false, UpdateChart)
+        ];
     }
 
     [ObservableProperty]
@@ -91,8 +120,7 @@ public partial class OverviewViewModel : ObservableObject
 
     public ObservableCollection<OverviewActivityRow> RecentActivity { get; } = [];
     public ObservableCollection<OverviewStockAlert> LowStockProducts { get; } = [];
-    public ObservableCollection<OverviewChartBar> ChartBars { get; } = [];
-    public string[] ChartMetrics { get; } = ["Sales", "Purchases", "Expenses", "Customer receipts"];
+    public ObservableCollection<OverviewChartMetricOption> ChartMetrics { get; }
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     public bool HasStatus => !string.IsNullOrEmpty(StatusMessage);
     public bool HasRecentActivity => RecentActivity.Count > 0;
@@ -106,7 +134,6 @@ public partial class OverviewViewModel : ObservableObject
 
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
     partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(HasStatus));
-    partial void OnSelectedChartMetricChanged(string value) => UpdateChart();
 
     public async Task LoadAsync()
     {
@@ -302,54 +329,40 @@ public partial class OverviewViewModel : ObservableObject
 
     private void UpdateChart()
     {
-        ChartBars.Clear();
-        var entries = chartEntries.GetValueOrDefault(SelectedChartMetric) ?? [];
-        if (entries.Count == 0)
-        {
-            ChartTotal = 0;
-            HasChartData = false;
-            return;
-        }
-
-        var dayCount = (chartTo - chartFrom).Days + 1;
-        var bucketDays = dayCount <= 14 ? 1 : dayCount <= 91 ? 7 : 0;
-        var useYears = dayCount > 548;
-        var bucketStarts = new List<DateTime>();
+        var dayCount = Math.Max(1, (chartTo - chartFrom).Days + 1);
+        var bucketDays = dayCount <= 45 ? 1 : dayCount <= 120 ? 7 : 0;
+        var useYears = dayCount > 730;
+        var buckets = new List<(DateTime Start, DateTime End, string Label)>();
         if (bucketDays > 0)
         {
-            for (var start = chartFrom; start <= chartTo; start = start.AddDays(bucketDays)) bucketStarts.Add(start);
+            for (var start = chartFrom; start <= chartTo; start = start.AddDays(bucketDays))
+                buckets.Add((start, start.AddDays(bucketDays), start.ToString("dd MMM")));
         }
         else if (useYears)
         {
-            for (var start = new DateTime(chartFrom.Year, 1, 1); start <= chartTo; start = start.AddYears(1)) bucketStarts.Add(start);
+            for (var start = new DateTime(chartFrom.Year, 1, 1); start <= chartTo; start = start.AddYears(1))
+                buckets.Add((start, start.AddYears(1), start.ToString("yyyy")));
         }
         else
         {
-            for (var start = new DateTime(chartFrom.Year, chartFrom.Month, 1); start <= chartTo; start = start.AddMonths(1)) bucketStarts.Add(start);
+            for (var start = new DateTime(chartFrom.Year, chartFrom.Month, 1); start <= chartTo; start = start.AddMonths(1))
+                buckets.Add((start, start.AddMonths(1), start.ToString("MMM yy")));
         }
 
-        var values = bucketStarts.Select(start =>
-        {
-            var end = bucketDays > 0 ? start.AddDays(bucketDays) : useYears ? start.AddYears(1) : start.AddMonths(1);
-            var amount = entries.Where(entry =>
+        var series = ChartMetrics.Where(metric => metric.IsSelected)
+            .Select(metric =>
             {
-                var localDate = entry.DateUtc.ToLocalTime().Date;
-                return localDate >= chartFrom && localDate < end && localDate <= chartTo;
-            }).Sum(entry => entry.Amount);
-            var label = bucketDays == 1 ? start.ToString("dd MMM")
-                : bucketDays > 1 ? start.ToString("dd MMM")
-                : useYears ? start.ToString("yyyy") : start.ToString("MMM yy");
-            return (Label: label, Amount: amount);
-        }).ToList();
+                var entries = chartEntries.GetValueOrDefault(metric.Name) ?? [];
+                var values = buckets.Select(bucket => entries.Where(entry =>
+                {
+                    var localDate = entry.DateUtc.ToLocalTime().Date;
+                    return localDate >= chartFrom && localDate < bucket.End && localDate <= chartTo;
+                }).Sum(entry => entry.Amount)).ToList();
+                return new OverviewLineSeries(metric.Name, metric.ColorHex, values);
+            }).ToList();
 
-        ChartTotal = values.Sum(value => value.Amount);
-        var max = values.Max(value => Math.Abs(value.Amount));
-        foreach (var value in values)
-        {
-            ChartBars.Add(new OverviewChartBar(value.Label, value.Amount,
-                max == 0 ? 0 : (double)(Math.Abs(value.Amount) / max * 100m)));
-        }
-        HasChartData = entries.Count > 0;
+        LineChartData = new OverviewLineChartData(buckets.Select(bucket => bucket.Label).ToList(), series);
+        HasChartData = series.Any(line => line.Values.Any(value => value != 0));
     }
 
     [RelayCommand]

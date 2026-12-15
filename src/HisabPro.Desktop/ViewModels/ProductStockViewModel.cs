@@ -74,6 +74,8 @@ public sealed record StockHistoryRow(string Date, string Type, string Quantity, 
 
 public partial class ProductStockViewModel : ObservableObject
 {
+    public IReadOnlyList<decimal> GstRateOptions => GstRateChoices.All;
+
     private readonly Func<HisabProDbContext> createDatabase;
     private readonly Func<bool> canWrite;
     private Dictionary<int, Product> productDetails = [];

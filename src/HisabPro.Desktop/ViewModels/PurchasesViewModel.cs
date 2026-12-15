@@ -50,6 +50,7 @@ public sealed record RecentPurchaseRow(
 public partial class PurchaseLineViewModel : ObservableObject
 {
     private readonly Action<PurchaseLineViewModel> onChanged;
+    public IReadOnlyList<decimal> GstRateOptions => GstRateChoices.All;
 
     public PurchaseLineViewModel(Action<PurchaseLineViewModel> onChanged) => this.onChanged = onChanged;
 

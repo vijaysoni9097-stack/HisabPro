@@ -96,6 +96,7 @@ public sealed record CustomerPaymentHistoryRow(string PaymentNumber, DateTime Re
 public partial class SalesLineViewModel : ObservableObject
 {
     private readonly Action<SalesLineViewModel> onChanged;
+    public IReadOnlyList<decimal> GstRateOptions => GstRateChoices.All;
 
     public SalesLineViewModel(Action<SalesLineViewModel> onChanged) => this.onChanged = onChanged;
 
@@ -300,7 +301,9 @@ public partial class SalesViewModel : ObservableObject
     [ObservableProperty] private bool customerWhatsAppConsent;
     [ObservableProperty] private string customerLookupMessage = "Enter a phone to find or save a customer. Leave it blank for a walk-in sale.";
     public ObservableCollection<SalesCustomerOption> MatchingCustomers { get; } = [];
+    public ObservableCollection<SalesCustomerOption> CustomerSuggestions { get; } = [];
     public bool HasMultipleCustomerMatches => MatchingCustomers.Count > 1;
+    public bool HasCustomerSuggestions => CustomerSuggestions.Count > 0;
     public bool HasCustomerPhone => !string.IsNullOrWhiteSpace(CustomerPhoneNumber);
     public bool HasValidCustomerPhone => CustomerPhone.TryNormalize(CustomerPhoneNumber, out _);
     public string CustomerSaveButtonText => SelectedCustomer is null ? "Save customer" : "Update customer";
@@ -350,7 +353,11 @@ public partial class SalesViewModel : ObservableObject
     private void ApplyCustomerLookup(bool force = false, bool preserveDraft = false)
     {
         var valid = CustomerPhone.TryNormalize(CustomerPhoneNumber, out var phone);
-        if (!force && phone == lookupPhone && valid) return;
+        if (!force && phone == lookupPhone && valid)
+        {
+            RefreshCustomerSuggestions();
+            return;
+        }
         var previous = SelectedCustomer;
         var samePhone = valid && phone == lookupPhone;
         if (!samePhone)
@@ -394,9 +401,48 @@ public partial class SalesViewModel : ObservableObject
                 : matches.Count > 1 ? "Several customers share this number. Choose the correct record below."
                 : "New customer. Enter a name; details save automatically with the bill.";
         }
+        RefreshCustomerSuggestions();
         OnPropertyChanged(nameof(HasMultipleCustomerMatches));
+        OnPropertyChanged(nameof(HasCustomerSuggestions));
         OnPropertyChanged(nameof(CustomerSaveButtonText));
     }
+
+    private void RefreshCustomerSuggestions()
+    {
+        if (SelectedCustomer is not null)
+        {
+            OnPropertyChanged(nameof(HasCustomerSuggestions));
+            return;
+        }
+
+        CustomerSuggestions.Clear();
+        var enteredDigits = PhoneDigits(CustomerPhoneNumber);
+        if (enteredDigits.Length < 3)
+        {
+            OnPropertyChanged(nameof(HasCustomerSuggestions));
+            return;
+        }
+
+        foreach (var customer in Customers.Where(customer => PhoneMatchesPrefix(customer.PhoneNumber, enteredDigits)).Take(8))
+            CustomerSuggestions.Add(customer);
+        OnPropertyChanged(nameof(HasCustomerSuggestions));
+    }
+
+    private static bool PhoneMatchesPrefix(string? customerPhone, string enteredDigits)
+    {
+        if (string.IsNullOrWhiteSpace(customerPhone)) return false;
+        var rawDigits = PhoneDigits(customerPhone);
+        var normalizedDigits = CustomerPhone.TryNormalize(customerPhone, out var normalized)
+            ? normalized[1..] : rawDigits;
+        var nationalDigits = normalizedDigits.StartsWith("91", StringComparison.Ordinal)
+            ? normalizedDigits[2..] : normalizedDigits;
+        return rawDigits.StartsWith(enteredDigits, StringComparison.Ordinal) ||
+               normalizedDigits.StartsWith(enteredDigits, StringComparison.Ordinal) ||
+               nationalDigits.StartsWith(enteredDigits, StringComparison.Ordinal);
+    }
+
+    private static string PhoneDigits(string? value) => value is null
+        ? string.Empty : new string(value.Where(character => character is >= '0' and <= '9').ToArray());
 
     [RelayCommand]
     private void ClearCustomer()
@@ -610,7 +656,9 @@ public partial class SalesViewModel : ObservableObject
             updatingCustomer = false;
             ApplyCustomerProfile(value, false);
         }
+        RefreshCustomerSuggestions();
         OnPropertyChanged(nameof(CustomerSaveButtonText));
+        OnPropertyChanged(nameof(HasCustomerSuggestions));
         NotifyCustomerAccount();
     }
 

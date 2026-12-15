@@ -73,32 +73,27 @@
               <TextBlock Text="Business activity" Classes="section-title" />
               <TextBlock Text="Compare activity across the selected dates." Classes="muted" TextWrapping="Wrap" />
             </StackPanel>
-            <ComboBox Grid.Column="1" ItemsSource="{Binding ChartMetrics}" SelectedItem="{Binding SelectedChartMetric}"
-                      MinWidth="176" VerticalAlignment="Center" AutomationProperties.Name="Chart metric" />
+            <TextBlock Grid.Column="1" Text="{Binding PeriodLabel}" Classes="muted" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
           </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Text="{Binding PeriodLabel}" Classes="muted" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <TextBlock Text="Total" Classes="muted" />
-              <TextBlock Text="{Binding ChartTotal, StringFormat='{}{0:N2}'}" FontWeight="SemiBold" Foreground="#243247" />
-            </StackPanel>
-          </Grid>
-          <ItemsControl ItemsSource="{Binding ChartBars}" IsVisible="{Binding HasChartData}">
+          <ItemsControl ItemsSource="{Binding ChartMetrics}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:OverviewChartBar">
-                <Grid ColumnDefinitions="72,*,112" ColumnSpacing="12" Margin="0,2">
-                  <TextBlock Text="{Binding Period}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
-                  <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Percentage}"
-                               Height="9" VerticalAlignment="Center" Foreground="#0F8A7D" Background="#EAF1F3" />
-                  <TextBlock Grid.Column="2" Text="{Binding Amount, StringFormat='{}{0:N2}'}"
-                             FontSize="12" FontWeight="Medium" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                </Grid>
+              <DataTemplate x:DataType="vm:OverviewChartMetricOption">
+                <CheckBox IsChecked="{Binding IsSelected}" Margin="0,0,16,0" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Ellipse Width="9" Height="9" Fill="{Binding ColorBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" FontSize="12" />
+                  </StackPanel>
+                </CheckBox>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Text="No activity for this metric in the selected dates." Classes="muted" TextWrapping="Wrap"
+          <controls:OverviewLineChart Data="{Binding LineChartData}" Height="300" IsVisible="{Binding HasChartData}"
+                                      AutomationProperties.Name="Business activity line chart" />
+          <TextBlock Text="No activity for the selected metrics and dates." Classes="muted" TextWrapping="Wrap"
                      IsVisible="{Binding !HasChartData}" Margin="0,4" />
-          <TextBlock Text="The chart groups dates into days, weeks, months, or years to keep the view readable."
+          <TextBlock Text="Select the lines to compare. Long date ranges are grouped by week, month, or year."
                      FontSize="10" Foreground="#98A2B3" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
