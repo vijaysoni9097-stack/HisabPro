@@ -164,13 +164,6 @@ public partial class LicenseViewModel : ObservableObject
     [RelayCommand]
     private async Task CompleteOwnerRecoveryAsync()
     {
-        if (!ValidateOwnerCredentials(RecoveryUsername, RecoveryPassword, RecoveryPasswordConfirmation,
-                out var error))
-        {
-            RecoveryMessage = error;
-            return;
-        }
-
         try
         {
             var username = RecoveryUsername.Trim();
@@ -187,14 +180,30 @@ public partial class LicenseViewModel : ObservableObject
                 }
                 if (savedCredentials is null)
                 {
-                    RecoveryMessage = "No saved owner account was found. Ask HisabERP support for a signed recovery file.";
+                    RecoveryMessage = "No saved owner account was found.";
                     return;
                 }
                 if (!string.Equals(savedCredentials.Username, username, StringComparison.Ordinal))
                 {
-                    RecoveryMessage = "Enter the mobile number already saved for this account. To change it, select a signed support recovery file.";
+                    RecoveryMessage = "Enter the username already saved for this account.";
                     return;
                 }
+            }
+            else if (!LocalOwnerCredentialStore.IsMobileUsername(username))
+            {
+                RecoveryMessage = "Enter a 10-digit mobile number without the country code.";
+                return;
+            }
+
+            if (RecoveryPassword.Length < 8)
+            {
+                RecoveryMessage = "Choose a password with at least 8 characters.";
+                return;
+            }
+            if (!string.Equals(RecoveryPassword, RecoveryPasswordConfirmation, StringComparison.Ordinal))
+            {
+                RecoveryMessage = "The passwords do not match.";
+                return;
             }
 
             await Task.Run(() => LocalOwnerCredentialStore.Save(username, RecoveryPassword));

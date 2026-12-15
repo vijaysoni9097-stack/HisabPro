@@ -229,14 +229,11 @@
                       HorizontalContentAlignment="Center" />
                 <Expander Header="Reset password (old password not required)">
                   <StackPanel Spacing="8" Margin="0,10,0,0">
-                    <TextBlock Text="Reset this device's password by entering its saved 10-digit mobile number and a new password. A signed support recovery file is needed only to change the saved number."
+                    <TextBlock Text="Reset this device's password by entering the saved username or 10-digit mobile number and a new password."
                                FontSize="11" Foreground="#526079" TextWrapping="Wrap" />
-                    <Button Content="Select recovery file"
-                            Command="{Binding License.SelectRecoveryFileCommand}"
-                            HorizontalAlignment="Left" />
                     <TextBlock Text="{Binding License.RecoveryMessage}" FontSize="11"
                                Foreground="#526079" TextWrapping="Wrap" />
-                    <TextBox Text="{Binding License.RecoveryUsername}" Watermark="Saved mobile number (10 digits)" MaxLength="10" />
+                    <TextBox Text="{Binding License.RecoveryUsername}" Watermark="Saved username or 10-digit mobile number" />
                     <TextBox Text="{Binding License.RecoveryPassword}" PasswordChar="●"
                              Watermark="New password (at least 8 characters)" />
                     <TextBox Text="{Binding License.RecoveryPasswordConfirmation}" PasswordChar="●"
