@@ -11,6 +11,12 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'vijaysoni9097-stack/HisabPro';
 const workflow = 'desktop-builds.yml';
 const artifactName = 'HisabERP-desktop-release';
+const appArtifactNames = new Set([
+  artifactName,
+  'HisabPro-desktop-release', // Legacy complete-pair artifact name.
+  'hisabpro-native-windows',
+  'hisabpro-native-macos',
+]);
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
   console.log('Usage: node scripts/build-release.mjs [--ref branch] [--run-id id] [--rebuild] [--no-clean]\nBuilds both native packages, installs the verified pair in artifacts/releases/latest, then cleans older generated files.');
@@ -58,7 +64,7 @@ async function prune() {
   }
   const runs = new Map([[Number(currentId), current]]); let removed = 0;
   for (const a of all) {
-    if (![artifactName, 'hisabpro-native-windows', 'hisabpro-native-macos'].includes(a.name) || a.workflow_run?.head_branch !== 'main') continue;
+    if (!appArtifactNames.has(a.name)) continue;
     if (String(a.workflow_run.id) === currentId && a.name === artifactName) continue;
     if (!runs.has(a.workflow_run.id)) runs.set(a.workflow_run.id, await api(`/actions/runs/${a.workflow_run.id}`));
     const run = runs.get(a.workflow_run.id);
@@ -66,7 +72,7 @@ async function prune() {
     if (String(run.id) !== currentId && run.status !== 'completed') continue;
     await api(`/actions/artifacts/${a.id}`, 'DELETE'); removed++;
   }
-  console.log(`Removed ${removed} superseded/intermediate CI artifacts; kept the new complete release. Published customer download files were not touched.`);
+  console.log(`Removed ${removed} older HisabERP CI artifacts across branches; kept the new complete release. Published customer download files were not touched.`);
 }
 async function download(id, destination) {
   const response = await fetch(`https://api.github.com/repos/${repo}/actions/artifacts/${id}/zip`, {

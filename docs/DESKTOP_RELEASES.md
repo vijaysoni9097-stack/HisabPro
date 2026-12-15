@@ -44,7 +44,7 @@ If one platform fails, the complete pair is not promoted and the previous workin
 
 `.github/workflows/desktop-builds.yml` runs on pushes to `main`, pull requests, version tags such as `v1.0.4`, and manual dispatch. A version tag must match `src/HisabPro.Desktop/HisabPro.Desktop.csproj`. The packaging scripts derive the Mac display version and Windows installer version from that project. Edit the project version deliberately for each new released version.
 
-The workflow uses native `windows-2025` and `macos-15` arm64 runners. Both jobs must pass before the complete artifact `HisabERP-desktop-release` is uploaded. Main-branch builds delete superseded/intermediate artifacts from this workflow only after the new complete artifact exists. The complete artifact has seven-day retention; intermediate or non-main artifacts expire sooner. Collect the release locally while it is available, or use `--rebuild` later. Other workflows and published immutable customer download files are preserved.
+The workflow uses native `windows-2025` and `macos-15` arm64 runners. Both jobs must pass before the complete artifact `HisabERP-desktop-release` is uploaded. After that verified pair exists, a successful main-branch build deletes older complete and intermediate HisabERP artifacts from this workflow across branches. It retains the new complete pair and leaves published customer download files untouched. The complete artifact has seven-day retention; native intermediate artifacts expire sooner. Collect the release locally while it is available, or use `--rebuild` later.
 
 ## Cleanup
 

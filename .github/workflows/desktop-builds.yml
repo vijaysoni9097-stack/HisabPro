@@ -155,7 +155,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
-      - name: Remove superseded build artifacts after the new pair is saved
+      - name: Remove older HisabERP artifacts after the new pair is saved
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ github.token }}
