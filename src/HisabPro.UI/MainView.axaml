@@ -202,7 +202,80 @@
               <Button Content="Reconnect to desktop" Command="{Binding License.RefreshHostLicenseCommand}"
                       IsVisible="{Binding License.IsUsingHostLicense}" HorizontalAlignment="Left" />
             </StackPanel>
-            <StackPanel Spacing="14" IsVisible="{Binding License.IsLicenseActivated}">
+            <StackPanel Spacing="14"
+            IsVisible="{Binding ShowOwnerSetup}">
+
+  <StackPanel Spacing="5">
+    <TextBlock Text="Set up your business"
+               FontSize="27"
+               FontWeight="Bold"
+               Foreground="#172033" />
+    <TextBlock Text="Create the owner account for this business."
+               FontSize="13"
+               Foreground="#526079"
+               TextWrapping="Wrap" />
+  </StackPanel>
+
+  <TextBlock Text="{Binding SetupError}"
+             Foreground="#B42318"
+             FontSize="12"
+             TextWrapping="Wrap"
+             IsVisible="{Binding !IsSetupErrorEmpty}" />
+
+  <StackPanel Spacing="7">
+    <TextBlock Text="Owner name" FontSize="12" FontWeight="SemiBold" />
+    <TextBox Text="{Binding SetupOwnerName}"
+             Watermark="Full name"
+             Padding="12" />
+  </StackPanel>
+
+  <StackPanel Spacing="7">
+    <TextBlock Text="Business name" FontSize="12" FontWeight="SemiBold" />
+    <TextBox Text="{Binding SetupBusinessName}"
+             Watermark="Registered business name"
+             Padding="12" />
+  </StackPanel>
+
+  <StackPanel Spacing="7">
+    <TextBlock Text="Mobile number" FontSize="12" FontWeight="SemiBold" />
+    <TextBox Text="{Binding SetupMobileNumber}"
+             Watermark="10-digit mobile number"
+             MaxLength="10"
+             Padding="12" />
+  </StackPanel>
+
+  <StackPanel Spacing="7">
+    <TextBlock Text="Email (optional)" FontSize="12" FontWeight="SemiBold" />
+    <TextBox Text="{Binding SetupEmail}"
+             Watermark="Business email"
+             Padding="12" />
+  </StackPanel>
+
+  <StackPanel Spacing="7">
+    <TextBlock Text="Create password" FontSize="12" FontWeight="SemiBold" />
+    <TextBox Text="{Binding SetupPassword}"
+             PasswordChar="●"
+             Watermark="At least 8 characters"
+             Padding="12" />
+  </StackPanel>
+
+  <StackPanel Spacing="7">
+    <TextBlock Text="Confirm password" FontSize="12" FontWeight="SemiBold" />
+    <TextBox Text="{Binding SetupPasswordConfirmation}"
+             PasswordChar="●"
+             Watermark="Enter password again"
+             Padding="12" />
+  </StackPanel>
+
+  <Button Classes="primary"
+          Content="Create account and continue"
+          Command="{Binding CreateOwnerAccountCommand}"
+          Background="#0F766E"
+          Foreground="White"
+          Padding="14,12"
+          HorizontalContentAlignment="Center" />
+</StackPanel>
+            <StackPanel Spacing="14" IsVisible="{Binding ShowSignIn}">
               <StackPanel Spacing="5">
                 <TextBlock Text="Welcome back" FontSize="27" FontWeight="Bold"
                            Foreground="#172033" />

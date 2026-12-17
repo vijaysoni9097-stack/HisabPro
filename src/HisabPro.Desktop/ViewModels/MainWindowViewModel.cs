@@ -4,6 +4,8 @@ using HisabPro.Infrastructure.Licensing;
 using HisabPro.Infrastructure.Persistence;
 using HisabPro.Infrastructure.Sync;
 using Avalonia.Threading;
+using HisabPro.Core.Business;
+using Microsoft.EntityFrameworkCore;
 
 namespace HisabPro.Desktop.ViewModels;
 
@@ -114,8 +116,50 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string loginError = string.Empty;
 
+    [ObservableProperty]
+    private bool needsOwnerSetup = !LocalOwnerCredentialStore.Exists;
+
+    [ObservableProperty]
+    private string setupOwnerName = string.Empty;
+
+    [ObservableProperty]
+    private string setupBusinessName = string.Empty;
+
+    [ObservableProperty]
+    private string setupMobileNumber = string.Empty;
+
+    [ObservableProperty]
+    private string setupEmail = string.Empty;
+
+    [ObservableProperty]
+    private string setupPassword = string.Empty;
+
+    [ObservableProperty]
+    private string setupPasswordConfirmation = string.Empty;
+
+    [ObservableProperty]
+    private string setupError = string.Empty;
+
     public bool IsLoginErrorEmpty => string.IsNullOrEmpty(LoginError);
-    public string SystemSettingsExpandGlyph => IsSystemSettingsExpanded ? "⌃" : "⌄";
+    public bool IsSetupErrorEmpty => string.IsNullOrEmpty(SetupError);
+
+    public string SystemSettingsExpandGlyph =>
+        IsSystemSettingsExpanded ? "⌃" : "⌄";
+
+    public bool ShowOwnerSetup =>
+        License.IsLicenseActivated && NeedsOwnerSetup;
+
+    public bool ShowSignIn =>
+        License.IsLicenseActivated && !NeedsOwnerSetup;
+
+    partial void OnSetupErrorChanged(string value) =>
+        OnPropertyChanged(nameof(IsSetupErrorEmpty));
+
+    partial void OnNeedsOwnerSetupChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowOwnerSetup));
+        OnPropertyChanged(nameof(ShowSignIn));
+    }
 
     partial void OnIsSystemSettingsExpandedChanged(bool value) =>
         OnPropertyChanged(nameof(SystemSettingsExpandGlyph));
@@ -144,6 +188,12 @@ public partial class MainWindowViewModel : ObservableObject
 
     public MainWindowViewModel()
     {
+        License.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(ShowOwnerSetup));
+            OnPropertyChanged(nameof(ShowSignIn));
+        };
+
         DeviceSyncService.Current.StateChanged += () => Dispatcher.UIThread.Post(License.RefreshLicenseStatus);
         PropertyChanged += (_, args) =>
         {
@@ -321,4 +371,130 @@ public partial class MainWindowViewModel : ObservableObject
             await Overview.LoadAsync();
         }
     }
+
+    [RelayCommand]
+private async Task CreateOwnerAccountAsync()
+{
+    SetupError = string.Empty;
+
+    var mobile = SetupMobileNumber.Trim();
+
+    if (string.IsNullOrWhiteSpace(SetupOwnerName))
+    {
+        SetupError = "Enter the owner's full name.";
+        return;
+    }
+
+    if (string.IsNullOrWhiteSpace(SetupBusinessName))
+    {
+        SetupError = "Enter the business name.";
+        return;
+    }
+
+    if (!LocalOwnerCredentialStore.IsMobileUsername(mobile))
+    {
+        SetupError = "Enter a valid 10-digit mobile number.";
+        return;
+    }
+
+    if (SetupPassword.Length < 8)
+    {
+        SetupError = "Password must contain at least 8 characters.";
+        return;
+    }
+
+    if (SetupPassword != SetupPasswordConfirmation)
+    {
+        SetupError = "The passwords do not match.";
+        return;
+    }
+
+    if (LocalOwnerCredentialStore.Exists)
+    {
+        NeedsOwnerSetup = false;
+        SetupError =
+            "An owner account already exists on this device. Please sign in instead.";
+        return;
+    }
+
+    var license = DeviceSyncService.Current.GetLicenseValidation();
+
+    if (!license.IsSignatureValid ||
+        license.Payload?.Kind != "license")
+    {
+        SetupError = "Activate this installation before creating an owner account.";
+        return;
+    }
+
+    try
+    {
+        LicenseRuntime.SetLicense(
+            true,
+            license.Payload.ExpiresAtUtc);
+
+        await using var database =
+            new HisabProDbContext(LocalDatabase.CreateOptions());
+
+        var existingBusiness = await database.BusinessConfigurations
+            .SingleOrDefaultAsync(configuration => configuration.Id == 1);
+
+        if (existingBusiness is not null &&
+            !string.IsNullOrWhiteSpace(existingBusiness.BusinessName))
+        {
+            SetupError =
+                "A business profile already exists. Please review it before creating an account.";
+            return;
+        }
+
+        var business = existingBusiness ?? new BusinessConfiguration
+        {
+            Id = 1
+        };
+
+        business.BusinessName = SetupBusinessName.Trim();
+        business.OwnerName = SetupOwnerName.Trim();
+        business.PhoneNumber = mobile;
+        business.EmailAddress = string.IsNullOrWhiteSpace(SetupEmail)
+            ? null
+            : SetupEmail.Trim().ToLowerInvariant();
+        business.UpdatedAtUtc = DateTime.UtcNow;
+
+        if (existingBusiness is null)
+            database.BusinessConfigurations.Add(business);
+
+        await database.SaveChangesAsync();
+
+        // Never overwrite credentials if an account appeared during setup.
+        if (LocalOwnerCredentialStore.Exists)
+        {
+            SetupError =
+                "An owner account already exists. Please sign in.";
+            return;
+        }
+
+        LocalOwnerCredentialStore.Save(mobile, SetupPassword);
+
+        Username = mobile;
+        SignedInUsername = mobile;
+        Password = string.Empty;
+        SetupPassword = string.Empty;
+        SetupPasswordConfirmation = string.Empty;
+        LoginError = string.Empty;
+
+        NeedsOwnerSetup = false;
+        IsAuthenticated = true;
+
+        await BackupImport.StartAutomaticBackupsAsync();
+        await Overview.LoadAsync();
+    }
+    catch (Exception exception) when (
+        exception is InvalidOperationException
+            or IOException
+            or UnauthorizedAccessException
+            or DbUpdateException
+            or Microsoft.Data.Sqlite.SqliteException)
+    {
+        SetupError = $"Could not complete setup: {exception.Message}";
+    }
+}
 }
