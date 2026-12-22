@@ -188,6 +188,14 @@ public partial class MainWindowViewModel : ObservableObject
 
     public MainWindowViewModel()
     {
+        if (UniversalLicensing.RegistrationDetails is { } registration)
+        {
+            SetupOwnerName = registration.CustomerName;
+            SetupMobileNumber = registration.Phone;
+            SetupEmail = registration.Email;
+            SetupBusinessName = registration.BusinessName;
+        }
+
         License.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(ShowOwnerSetup));

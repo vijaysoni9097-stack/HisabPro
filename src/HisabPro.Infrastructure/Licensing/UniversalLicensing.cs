@@ -7,7 +7,21 @@ using HisabPro.Infrastructure.Persistence;
 using HisabPro.Infrastructure.Sync;
 namespace HisabPro.Infrastructure.Licensing;
 
-public sealed record InstallationCredential(string Token, DateTime InstalledAt, bool Registered = false, string? Reference = null);
+public sealed record InstallationRegistrationDetails(
+    string CustomerName,
+    string Email,
+    string Phone,
+    string BusinessName);
+
+public sealed record InstallationCredential(
+    string Token,
+    DateTime InstalledAt,
+    bool Registered = false,
+    string? Reference = null,
+    string? CustomerName = null,
+    string? Email = null,
+    string? Phone = null,
+    string? BusinessName = null);
 public sealed record InstallationStatus(string? Id, string? Status, string? LicenseJson, string? RevocationJson, string? Message);
 public static class UniversalLicensing
 {
@@ -20,6 +34,20 @@ public static class UniversalLicensing
     public static bool IsRevoked => revoked;
     public static bool IsRegistered => ReadCredential()?.Registered == true;
     public static string? Reference => ReadCredential()?.Reference;
+    public static InstallationRegistrationDetails? RegistrationDetails
+    {
+        get
+        {
+            var credential = ReadCredential();
+            return credential?.Registered == true
+                ? new InstallationRegistrationDetails(
+                    credential.CustomerName ?? string.Empty,
+                    credential.Email ?? string.Empty,
+                    credential.Phone ?? string.Empty,
+                    credential.BusinessName ?? string.Empty)
+                : null;
+        }
+    }
     private static InstallationCredential? ReadCredential()
     {
         if (!File.Exists(CredentialPath)) return null;
@@ -80,7 +108,15 @@ public static class UniversalLicensing
             body["appVersion"]=System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)??"1.0.3";
             body["installedAt"]=credential.InstalledAt;body["consent"]=true;
             var result=await SendAsync("register",body);
-            SaveCredential(credential with { Registered=true,Reference=result.Id });
+            SaveCredential(credential with
+            {
+                Registered = true,
+                Reference = result.Id,
+                CustomerName = customer.Trim(),
+                Email = email.Trim(),
+                Phone = phone.Trim(),
+                BusinessName = business.Trim()
+            });
         } finally { Gate.Release(); }
     }
     public static async Task ActivateAsync(string code)
